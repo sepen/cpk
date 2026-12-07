@@ -1,0 +1,14 @@
+# Description: cpk test fixture (application)
+# URL: https://github.com/sepen/cpk
+# Maintainer: cpk test suite
+# Depends on: cpk-test-lib
+
+name=cpk-test-app
+version=2.0
+release=1
+source=()
+
+build() {
+    install -d $PKG/usr/share/cpk-test
+    echo "cpk-test-app $version" > $PKG/usr/share/cpk-test/app.txt
+}

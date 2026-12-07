@@ -1,0 +1,14 @@
+# Description: cpk test fixture (name that starts with another port's name)
+# URL: https://github.com/sepen/cpk
+# Maintainer: cpk test suite
+# Depends on: cpk-test-app
+
+name=cpk-test-app-extras
+version=1.0
+release=1
+source=()
+
+build() {
+    install -d $PKG/usr/share/cpk-test
+    echo "cpk-test-app-extras $version" > $PKG/usr/share/cpk-test/extras.txt
+}

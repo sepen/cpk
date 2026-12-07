@@ -1,0 +1,21 @@
+#!/bin/sh
+# cpk deptree
+. "${srcdir:-.}/tests/lib.sh"
+setup_updated_repo
+
+cpk deptree cpk-test-app-extras
+check "deptree starts with the package" output_has "[ ] cpk-test-app-extras"
+check "deptree indents direct dependencies" output_has "[ ]   cpk-test-app"
+check "deptree indents indirect dependencies deeper" output_has "[ ]     cpk-test-lib"
+
+cpk install --no-deps cpk-test-lib
+cpk deptree cpk-test-app
+check "deptree marks installed packages" output_has "[i]   cpk-test-lib"
+
+cpk deptree cpk-test-missing
+check "deptree reports unknown packages" output_has "Package not in index: cpk-test-missing"
+
+cpk deptree
+check "deptree without a package asks for one" output_has "Package name is required"
+
+finish

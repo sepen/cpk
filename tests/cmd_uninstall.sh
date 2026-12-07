@@ -1,0 +1,28 @@
+#!/bin/sh
+# cpk uninstall (and its aliases del, rm)
+. "${srcdir:-.}/tests/lib.sh"
+setup_updated_repo
+cpk install cpk-test-app
+
+cpk uninstall cpk-test-app
+check "uninstall removes the package" not_installed cpk-test-app
+check "uninstall removes its files" [ ! -f /usr/share/cpk-test/app.txt ]
+check "uninstall keeps its dependencies" installed cpk-test-lib
+
+cpk uninstall cpk-test-app
+check "uninstall reports packages that are not installed" output_has "Package cpk-test-app not installed"
+
+cpk del cpk-test-lib
+check "del is an alias for uninstall" not_installed cpk-test-lib
+
+cpk install --no-deps cpk-test-lib
+cpk rm cpk-test-lib
+check "rm is an alias for uninstall" not_installed cpk-test-lib
+
+cpk uninstall cpk-test-missing
+check "uninstall reports unknown packages" output_has "not found"
+
+cpk uninstall
+check "uninstall without a package asks for one" output_has "Package name is required"
+
+finish

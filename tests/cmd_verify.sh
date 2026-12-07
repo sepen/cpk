@@ -1,0 +1,25 @@
+#!/bin/sh
+# cpk verify
+. "${srcdir:-.}/tests/lib.sh"
+setup_updated_repo
+
+cpk verify cpk-test-app
+check "verify accepts a port signed with a trusted key" output_has "Verification successful with key: $PUBKEY"
+check "verify extracts the port into cpk_home_dir" [ -f "$HOME_DIR/cpk-test-app/2.0-1/Pkgfile" ]
+
+echo "# tampered" >> "$HOME_DIR/cpk-test-app/2.0-1/Pkgfile"
+cpk verify cpk-test-app
+check "verify rejects a modified Pkgfile" output_has "Verification failed"
+
+mv "$PUBKEY" "$WORK/trusted.pub"
+cpk verify cpk-test-lib
+check "verify rejects a port signed with an unknown key" output_has "Verification failed"
+mv "$WORK/trusted.pub" "$PUBKEY"
+
+cpk verify cpk-test-missing
+check "verify reports unknown packages" output_has "not found"
+
+cpk verify
+check "verify without a package asks for one" output_has "Package name is required"
+
+finish
