@@ -25,6 +25,37 @@ cpk diff
 ```
 
 
+### Running the test suite
+
+`make check` runs one test script per command, `tests/cmd_<command>.sh`, with
+the helpers in `tests/lib.sh`. Each script builds the fixture ports in
+`tests/ports` with `pkgmk` (signed with a throwaway signify key), publishes
+them as a local repository with `cpk archive` and `cpk index`, and runs cpk
+against it through a `file://` URL, installing and removing the `cpk-test-*`
+packages. They need root and pkgutils, so outside a CRUX container they are
+skipped.
+
+```shell
+$CONTAINER_ENGINE run --rm \
+    -v $(pwd):/src:ro \
+    docker.io/sepen/crux-multiarch:3.8 \
+    sh -c 'cp -r /src /build && cd /build && ./configure && make && make check'
+```
+
+They test the cpk built in the tree; `CPK=/usr/bin/cpk make check` tests an
+installed one. Scripts print TAP, so the summary counts every case and each
+script's details are in `tests/cmd_<command>.log`.
+
+To add a case, add a `check "what it proves" <command>` line to the script of
+that command (helpers such as `output_has`, `installed` or `version_is` are in
+`tests/lib.sh`). A known bug goes in as `check_todo`: it shows as XFAIL until
+the bug is fixed, then as XPASS, which fails the suite so the case becomes a
+plain `check`.
+
+CI (`.github/workflows/ci.yml`) builds and installs cpk in the same image and
+runs the suite against the installed cpk on every pull request and every push
+to `main`.
+
 ### Building ports
 
 Start a new CRUX container using your preferred container engine (e.g., CONTAINER_ENGINE=podman):

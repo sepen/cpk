@@ -6,3 +6,6 @@ cpk
 autom4te.*
 config.*
 
+tests/*.log
+tests/*.trs
+test-suite.log

@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    # CRUX 3.8 with pkgutils, libarchive and curl. The job runs as root in a
+    # throwaway container, so the tests can install and remove packages.
+    container: sepen/crux-multiarch:3.8
+    steps:
+      - uses: actions/checkout@v4
+
+      # The image has an older automake than the one that generated the
+      # committed files. Keep the generated files newer than their sources
+      # so make never tries to regenerate them.
+      - name: Keep generated autotools files current
+        run: touch aclocal.m4 configure Makefile.in
+
+      - name: Build
+        run: |
+          ./configure --prefix=/usr
+          make -j"$(nproc)"
+
+      - name: Install
+        run: |
+          make install
+          cpk version
+
+      - name: Test the installed cpk
+        run: CPK=/usr/bin/cpk make check
+
+      - name: Show test logs
+        if: failure()
+        run: cat tests/*.log

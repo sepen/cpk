@@ -1,0 +1,25 @@
+#!/bin/sh
+# cpk update
+. "${srcdir:-.}/tests/lib.sh"
+setup_repo
+
+cpk search cpk-test
+check "before update there is no index" output_has "Package index not found"
+
+cpk update
+check "update reports the number of packages" output_has "Packages available: 3"
+check "update stores CPKINDEX in cpk_home_dir" [ -s "$HOME_DIR/CPKINDEX" ]
+check "stored index matches the repository" cmp -s "$HOME_DIR/CPKINDEX" "$REPO/CPKINDEX"
+
+bump_port cpk-test-lib 1.1
+cpk update
+check "update counts the new version" output_has "Packages available: 4"
+check "update lists updated packages" output_has "cpk-test-lib#1.1-1"
+
+write_conf "file://$WORK/nowhere/"
+cpk update
+check "update reports a missing repository" output_has "Failed to update index file"
+check_todo "a failed update keeps the previous index" [ -s "$HOME_DIR/CPKINDEX" ]
+check_todo "a failed update exits non-zero" sh -c "! '$CPK' -c '$CONF' update >/dev/null 2>&1"
+
+finish

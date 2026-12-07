@@ -58,3 +58,32 @@ dist_zshcomp_DATA = completions/_cpk
 # still generates cpk.conf from cpk.conf.in in the build tree.
 dist-hook:
 	cp '$(srcdir)/cpk.conf.in' '$(distdir)/cpk.conf'
+
+# Test suite: `make check` runs one TAP script per cpk command (tests/cmd_*.sh).
+# They need root and pkgutils, so they run in a CRUX container
+# (.github/workflows/ci.yml) and are skipped anywhere else. They test the cpk
+# built here unless CPK is set, e.g. `CPK=/usr/bin/cpk make check`.
+dist_check_SCRIPTS = \
+              tests/cmd_version.sh \
+              tests/cmd_update.sh \
+              tests/cmd_search.sh \
+              tests/cmd_info.sh \
+              tests/cmd_deps.sh \
+              tests/cmd_deptree.sh \
+              tests/cmd_list.sh \
+              tests/cmd_diff.sh \
+              tests/cmd_verify.sh \
+              tests/cmd_build.sh \
+              tests/cmd_install.sh \
+              tests/cmd_uninstall.sh \
+              tests/cmd_upgrade.sh \
+              tests/cmd_clean.sh \
+              tests/cmd_index.sh \
+              tests/cmd_archive.sh
+TESTS = $(dist_check_SCRIPTS)
+LOG_DRIVER = env AM_TAP_AWK='$(AWK)' $(SHELL) $(top_srcdir)/tap-driver.sh
+# Results come from the TAP lines; the script's exit status would count a
+# failing case twice.
+AM_LOG_DRIVER_FLAGS = --ignore-exit
+AM_TESTS_ENVIRONMENT = srcdir='$(srcdir)'; CPK="$${CPK:-$(abs_top_builddir)/cpk}"; export srcdir CPK;
+EXTRA_DIST += tap-driver.sh tests/lib.sh tests/ports
