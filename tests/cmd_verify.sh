@@ -16,6 +16,12 @@ cpk verify cpk-test-lib
 check "verify rejects a port signed with an unknown key" output_has "Verification failed"
 mv "$WORK/trusted.pub" "$PUBKEY"
 
+tamper_cpk cpk-test-app-extras
+cpk verify cpk-test-app-extras
+check "verify refuses a .cpk that does not match its checksum" output_has "Checksum mismatch"
+check "verify does not extract a mismatching .cpk" [ ! -d "$HOME_DIR/cpk-test-app-extras" ]
+restore_cpk cpk-test-app-extras
+
 cpk verify cpk-test-missing
 check "verify reports unknown packages" output_has "not found"
 

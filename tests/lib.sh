@@ -105,6 +105,17 @@ bump_port() {
     publish
 }
 
+# Path of a package's .cpk in the repository: repo_cpk PORT.
+repo_cpk() { ls "$REPO/$1#"*.cpk; }
+
+# Append junk to a package's .cpk in the repository, keeping the original so
+# restore_cpk can put it back: tamper_cpk PORT.
+tamper_cpk() {
+    cp "$(repo_cpk "$1")" "$WORK/$1.cpk.orig"
+    echo "tampered" >> "$(repo_cpk "$1")"
+}
+restore_cpk() { cp "$WORK/$1.cpk.orig" "$(repo_cpk "$1")"; }
+
 # Run cpk with the test configuration; stdout and stderr go to $OUT.
 cpk() {
     "$CPK" -c "$CONF" "$@" >"$OUT" 2>&1
