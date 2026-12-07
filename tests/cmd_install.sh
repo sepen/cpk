@@ -35,6 +35,37 @@ cpk update
 cpk install --upgrade cpk-test-lib
 check "install --upgrade upgrades an installed package" version_is cpk-test-lib 1.1-1
 
+# Checksums: install only uses a .cpk that matches the SHA256 in its .cpk.info.
+extras_cpk=$(repo_cpk cpk-test-app-extras)
+extras_cached="$HOME_DIR/$(basename "$extras_cpk")"
+
+cpk clean
+tamper_cpk cpk-test-app-extras
+cpk install --no-deps cpk-test-app-extras
+check "install refuses a .cpk that does not match its checksum" output_has "Checksum mismatch"
+check "install does not install a mismatching package" not_installed cpk-test-app-extras
+restore_cpk cpk-test-app-extras
+
+mv "$extras_cpk.info" "$WORK/extras.info"
+rm -f "${HOME_DIR:?}"/cpk-test-app-extras#*.info
+cpk install --no-deps cpk-test-app-extras
+check "install refuses a package without a .cpk.info checksum" output_has "No checksum available"
+check "install does not install an unverified package" not_installed cpk-test-app-extras
+mv "$WORK/extras.info" "$extras_cpk.info"
+
+cp "$extras_cpk" "$extras_cached"
+echo "corrupted" >> "$extras_cached"
+cpk install --no-deps cpk-test-app-extras
+check "install downloads a corrupted cached .cpk again" installed cpk-test-app-extras
+check "the cached .cpk is replaced by the good one" cmp -s "$extras_cpk" "$extras_cached"
+pkgrm cpk-test-app-extras
+
+# Commands run without a shell: metacharacters in an argument stay literal.
+sed -i "s|^cpk_install_root .*|cpk_install_root /nonexistent;touch\${IFS}$WORK/injected|" "$CONF"
+cpk install --no-deps cpk-test-app-extras
+check "shell metacharacters in arguments are not run" [ ! -e "$WORK/injected" ]
+write_conf "file://$REPO/"
+
 cpk install cpk-test-missing
 check "install reports unknown packages" output_has "not found"
 check_todo "install of an unknown package exits non-zero" sh -c "! '$CPK' -c '$CONF' install cpk-test-missing >/dev/null 2>&1"
