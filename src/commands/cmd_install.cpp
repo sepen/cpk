@@ -220,7 +220,10 @@ int cmd_install(const std::vector<std::string>& args) {
         }
         for (const auto& spec : plan) {
             const bool allow_upgrade = upgrade && (spec == primary);
-            if (spec_resolves_installed(spec) && !allow_upgrade) {
+            // Installed dependencies are skipped quietly; the requested
+            // package goes on to install_package_spec, which says it is
+            // already installed.
+            if (spec != primary && spec_resolves_installed(spec)) {
                 continue;
             }
             if (!install_package_spec(spec, allow_upgrade)) {

@@ -17,7 +17,7 @@ check "install prints the port README" output_has "cpk-test-app README marker"
 cpk install cpk-test-app
 check "install skips packages already installed" output_lacks "Installing package"
 check "install of an installed package exits 0" exited_ok
-check_todo "install says the package is already installed" output_has "is already installed"
+check "install says the package is already installed" output_has "is already installed"
 
 pkgrm cpk-test-app
 pkgrm cpk-test-lib
