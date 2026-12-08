@@ -123,6 +123,15 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
         }
     }
 
+    // A package built for another architecture installs cleanly but breaks
+    // the system (e.g. cpk_repo_url pointing at the x86_64 repo on arm64).
+    const std::string system_arch = get_system_architecture();
+    if (pkgarch != system_arch) {
+        print_message("Package " + package + " is built for " + pkgarch + ", but this system is " +
+                      system_arch + "; not installing it (check cpk_repo_url in " + CPK_CONF_FILE + ")", RED);
+        return false;
+    }
+
     std::string upgrade_flag;
     if (is_package_installed(pkgname)) {
         if (allow_upgrade_if_installed) {
