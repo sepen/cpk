@@ -69,6 +69,13 @@ make_port() {
     fi
 }
 
+# Publish a new release of the same version: bump_release PORT RELEASE.
+bump_release() {
+    sed -i "s/^release=.*/release=$2/" "$PORTS/$1/Pkgfile"
+    make_port "$1"
+    publish
+}
+
 # Publish what is built under $PORTS into $REPO and rebuild CPKINDEX.
 publish() {
     if ! "$CPK" -c "$CONF" archive "$PORTS" "$REPO" >"$OUT" 2>&1 ||

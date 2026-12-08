@@ -49,12 +49,24 @@ int cmd_upgrade(const std::vector<std::string>& args) {
     for (const std::string& pkg : packages) {
         std::string package, pkgname, pkgver, pkgarch;
         if (find_package(pkg, package, pkgname, pkgver, pkgarch)) {
-            if (is_package_installed(pkgname)) {
-                if (cmd_install({pkgname, "--upgrade"}) != 0) failed = true;
-            }
-            else {
+            const std::string installed_ver = get_installed_version(pkgname);
+            if (installed_ver.empty()) {
                 print_message("Package " + pkgname + " is not installed", YELLOW);
+                continue;
             }
+            // Never downgrade: the index may only carry an older build than
+            // the one installed (e.g. installed 0.4-1, index 0.1dev-1).
+            const int cmp = compare_versions(installed_ver, pkgver);
+            if (cmp == 0) {
+                print_message("Package " + pkgname + " is up to date (" + installed_ver + ")", GREEN);
+                continue;
+            }
+            if (cmp > 0) {
+                print_message("Package " + pkgname + " " + installed_ver + " is newer than " + pkgver +
+                              " in the index; not downgrading", YELLOW);
+                continue;
+            }
+            if (cmd_install({pkgname, "--upgrade"}) != 0) failed = true;
         }
         else {
             print_message("Package " + pkg + " not found in index", RED);

@@ -16,6 +16,7 @@
 #include <sstream>
 #include <iostream>
 #include <cstdio>
+#include <cctype>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <cerrno>
@@ -57,48 +58,59 @@ static size_t write_data(void *ptr, size_t size, size_t nmemb, FILE *stream) {
     return written;
 }
 
-// Function to compare versions semantically
+// Compare one dotted version (or release) string segment by segment: runs of
+// digits compare as numbers, runs of letters as text, and a number is newer
+// than letters (1.0.1 > 1.0a). Separators (., _, +, ~) only split segments.
+static int compare_version_part(const std::string& a, const std::string& b) {
+    size_t i = 0, j = 0;
+    while (true) {
+        while (i < a.size() && !isalnum(static_cast<unsigned char>(a[i]))) ++i;
+        while (j < b.size() && !isalnum(static_cast<unsigned char>(b[j]))) ++j;
+        if (i >= a.size() || j >= b.size()) {
+            // The one with segments left is newer (1.0.1 > 1.0).
+            if (i < a.size()) return 1;
+            if (j < b.size()) return -1;
+            return 0;
+        }
+        const bool a_num = isdigit(static_cast<unsigned char>(a[i]));
+        const bool b_num = isdigit(static_cast<unsigned char>(b[j]));
+        if (a_num != b_num) return a_num ? 1 : -1;
+
+        auto same_kind = [a_num](char c) {
+            return a_num ? isdigit(static_cast<unsigned char>(c)) : isalpha(static_cast<unsigned char>(c));
+        };
+        size_t i_end = i, j_end = j;
+        while (i_end < a.size() && same_kind(a[i_end])) ++i_end;
+        while (j_end < b.size() && same_kind(b[j_end])) ++j_end;
+        std::string sa = a.substr(i, i_end - i), sb = b.substr(j, j_end - j);
+        if (a_num) {
+            // Compare as numbers of any length: drop leading zeros, then the
+            // longer one is bigger.
+            sa.erase(0, std::min(sa.find_first_not_of('0'), sa.size()));
+            sb.erase(0, std::min(sb.find_first_not_of('0'), sb.size()));
+            if (sa.size() != sb.size()) return sa.size() > sb.size() ? 1 : -1;
+        }
+        if (sa != sb) return sa > sb ? 1 : -1;
+        i = i_end;
+        j = j_end;
+    }
+}
+
+// Compare two "version-release" strings (e.g. 3.8-1 and 3.8-3).
 // Returns: -1 if v1 < v2, 0 if v1 == v2, 1 if v1 > v2
-// Only compares the VERSION part (before the first '-'), ignoring RELEASE
+// The version decides first; the release only breaks a tie, so a rebuild of
+// the same version (3.8-1 -> 3.8-3) also counts as newer.
 int compare_versions(const std::string& v1, const std::string& v2) {
-    std::vector<int> ver1, ver2;
-    
-    // Extract version part (before '-') if present and parse v1
-    size_t dash1 = v1.find('-');
-    std::string ver1_str = (dash1 != std::string::npos) ? v1.substr(0, dash1) : v1;
-    std::istringstream iss1(ver1_str);
-    std::string token;
-    while (std::getline(iss1, token, '.')) {
-        try {
-            ver1.push_back(std::stoi(token));
-        } catch (const std::exception& e) {
-            ver1.push_back(0);
-        }
-    }
-    
-    // Extract version part (before '-') if present and parse v2
-    size_t dash2 = v2.find('-');
-    std::string ver2_str = (dash2 != std::string::npos) ? v2.substr(0, dash2) : v2;
-    std::istringstream iss2(ver2_str);
-    while (std::getline(iss2, token, '.')) {
-        try {
-            ver2.push_back(std::stoi(token));
-        } catch (const std::exception& e) {
-            ver2.push_back(0);
-        }
-    }
-    
-    // Compare element by element
-    size_t max_len = std::max(ver1.size(), ver2.size());
-    for (size_t i = 0; i < max_len; i++) {
-        int v1_part = (i < ver1.size()) ? ver1[i] : 0;
-        int v2_part = (i < ver2.size()) ? ver2[i] : 0;
-        
-        if (v1_part < v2_part) return -1;
-        if (v1_part > v2_part) return 1;
-    }
-    
-    return 0; // They are equal
+    const size_t dash1 = v1.rfind('-');
+    const size_t dash2 = v2.rfind('-');
+    const std::string ver1 = v1.substr(0, dash1);
+    const std::string ver2 = v2.substr(0, dash2);
+    const std::string rel1 = dash1 == std::string::npos ? "" : v1.substr(dash1 + 1);
+    const std::string rel2 = dash2 == std::string::npos ? "" : v2.substr(dash2 + 1);
+
+    const int by_version = compare_version_part(ver1, ver2);
+    if (by_version != 0) return by_version;
+    return compare_version_part(rel1, rel2);
 }
 
 // URL-encodes special characters in the given string
@@ -1611,4 +1623,19 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
 
     print_message("Invalid CPKINDEX entry for \"" + package + "\"", RED);
     return false;
+}
+// Installed "version-release" of a package as `pkginfo -i` reports it, or ""
+// when it is not installed.
+std::string get_installed_version(const std::string& package_name) {
+    std::string pkginfo_output;
+    shellcmd(CPK_PKGINFO_CMD, { "-i" }, &pkginfo_output, false);
+
+    std::istringstream stream(pkginfo_output);
+    std::string name, version;
+    while (stream >> name >> version) {
+        if (name == package_name) {
+            return version;
+        }
+    }
+    return "";
 }
