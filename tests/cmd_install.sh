@@ -77,4 +77,24 @@ cpk install
 check "install without a package asks for one" output_has "Package name or path to .cpk file is required"
 check "install without a package exits non-zero" exited_failed
 
+# Architecture: a .cpk built for another architecture is never installed,
+# whether it is a local file or comes from the repository.
+extras_cpk=$(ls "$REPO"/cpk-test-app-extras#*.cpk)
+foreign_cpk=$(echo "$extras_cpk" | sed "s/\.[^./]*\.cpk\$/.foreign.cpk/")
+cp "$extras_cpk" "$WORK/$(basename "$foreign_cpk")"
+cpk install --no-deps "$WORK/$(basename "$foreign_cpk")"
+check "install refuses a local .cpk for another architecture" output_has "is built for foreign, but this system is"
+check "install of a .cpk for another architecture exits non-zero" exited_failed
+check "a .cpk for another architecture is not installed" not_installed cpk-test-app-extras
+
+mv "$extras_cpk" "$foreign_cpk"
+mv "$extras_cpk.info" "$foreign_cpk.info"
+"$CPK" -c "$CONF" index "$REPO" >/dev/null 2>&1
+cpk update
+cpk install --no-deps cpk-test-app-extras
+check "install refuses a repository package for another architecture" output_has "check cpk_repo_url"
+check "a repository package for another architecture is not installed" not_installed cpk-test-app-extras
+mv "$foreign_cpk" "$extras_cpk"
+mv "$foreign_cpk.info" "$extras_cpk.info"
+
 finish
