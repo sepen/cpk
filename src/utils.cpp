@@ -932,12 +932,15 @@ bool find_package(const std::string& package_name, std::string& package, std::st
     return result;
 }
 
-bool is_package_installed(const std::string& package_name) {
-    std::string pkginfo_cmd = "pkginfo";
-    std::vector<std::string> pkginfo_args = { "-i" };
-    std::string pkginfo_output;
+// Run `<cpk_pkginfo_cmd> -r <cpk_install_root> -i`: the packages installed in
+// the root cpk installs into, which is not the host when --root is used.
+int run_pkginfo_installed(std::string* output) {
+    return shellcmd(CPK_PKGINFO_CMD, { "-r", CPK_INSTALL_ROOT, "-i" }, output, false);
+}
 
-    shellcmd(pkginfo_cmd, pkginfo_args, &pkginfo_output, false);
+bool is_package_installed(const std::string& package_name) {
+    std::string pkginfo_output;
+    run_pkginfo_installed(&pkginfo_output);
 
     std::istringstream stream(pkginfo_output);
     std::string line;
@@ -1210,10 +1213,9 @@ std::string get_system_architecture() {
 // Function to get installed packages
 std::vector<std::string> get_installed_packages() {
     std::vector<std::string> installed_packages;
-    std::vector<std::string> pkginfo_args = { "-i" };
     std::string pkginfo_output;
 
-    if (shellcmd(CPK_PKGINFO_CMD, pkginfo_args, &pkginfo_output, false) != 0) {
+    if (run_pkginfo_installed(&pkginfo_output) != 0) {
         print_message("Failed to get list of installed packages", RED);
     }
     else {
@@ -1628,7 +1630,7 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
 // when it is not installed.
 std::string get_installed_version(const std::string& package_name) {
     std::string pkginfo_output;
-    shellcmd(CPK_PKGINFO_CMD, { "-i" }, &pkginfo_output, false);
+    run_pkginfo_installed(&pkginfo_output);
 
     std::istringstream stream(pkginfo_output);
     std::string name, version;

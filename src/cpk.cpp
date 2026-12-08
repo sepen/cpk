@@ -39,6 +39,10 @@ bool CPK_VERBOSE = false;
 int main(int argc, char* argv[]) {
     // Parse command-line arguments
     std::vector<std::string> command_args;
+    // Options given on the command line win over cpk.conf, which is read later.
+    std::string cli_install_root;
+    bool cli_color = false;
+    bool cli_verbose = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -46,11 +50,12 @@ int main(int argc, char* argv[]) {
         if ((arg == "--config" || arg == "-c") && i + 1 < argc) {
             CPK_CONF_FILE = argv[++i];  // Increment i after consuming argument
         } else if ((arg == "--root" || arg == "-r") && i + 1 < argc) {
-            CPK_INSTALL_ROOT = argv[++i];
+            cli_install_root = argv[++i];
         } else if ((arg == "--color" || arg == "-C")) {
-            CPK_COLOR_MODE = true;
+            cli_color = true;
         } else if ((arg == "--verbose" || arg == "-v")) {
-            CPK_VERBOSE = true;
+            cli_verbose = true;
+            CPK_VERBOSE = true;  // also before the config, to report a config that fails to load
         } else if (arg == "--help" || arg == "-h") {
             print_help("");
             return 0;
@@ -72,6 +77,9 @@ int main(int argc, char* argv[]) {
         }
         return 1;
     }
+    if (!cli_install_root.empty()) CPK_INSTALL_ROOT = cli_install_root;
+    if (cli_color) CPK_COLOR_MODE = true;
+    if (cli_verbose) CPK_VERBOSE = true;
 
     // Get the first argument as the command and the rest as its arguments
     std::string command = command_args[0];

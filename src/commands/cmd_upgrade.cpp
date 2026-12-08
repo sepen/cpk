@@ -18,9 +18,8 @@ int cmd_upgrade(const std::vector<std::string>& args) {
     // If no specific packages are provided, upgrade only packages with newer versions available
     if (args.empty()) {
         // Get installed packages
-        std::vector<std::string> pkginfo_args = { "-i" };
         std::string installed_packages;
-        shellcmd(CPK_PKGINFO_CMD, pkginfo_args, &installed_packages, false);
+        run_pkginfo_installed(&installed_packages);
 
         // Read installed packages line by line and split into name & version
         std::string installed_pkgname, installed_pkgver;
