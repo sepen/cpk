@@ -4,24 +4,24 @@
 #include <vector>
 #include <string>
 
-void cmd_uninstall(const std::vector<std::string>& args) {
+int cmd_uninstall(const std::vector<std::string>& args) {
 
     if (args.empty()) {
         print_message("Package name is required", RED);
-        return;
+        return 1;
     }
 
     if (!cpk_is_privileged_process()) {
         print_message("cpk uninstall must be run as root.", RED);
-        return;
+        return 1;
     }
 
     std::string package, pkgname, pkgver, pkgarch;
-    if (!find_package(args[0], package, pkgname, pkgver, pkgarch, true)) return;
+    if (!find_package(args[0], package, pkgname, pkgver, pkgarch, true)) return 1;
 
     if (!is_package_installed(pkgname)) {
         print_message("Package " + pkgname + " not installed", RED);
-        return;
+        return 1;
     }
 
     print_header("Uninstalling package " + pkgname, BLUE);
@@ -35,7 +35,7 @@ void cmd_uninstall(const std::vector<std::string>& args) {
 
     if (shellcmd(CPK_PKGRM_CMD, pkgrm_args, &pkgrm_output) != 0) {
         print_message("Failed to uninstall package", RED);
-        return;
+        return 1;
     }
-    return;
+    return 0;
 }

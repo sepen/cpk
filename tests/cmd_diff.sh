@@ -6,6 +6,7 @@ setup_updated_repo
 cpk install cpk-test-lib
 cpk diff
 check "diff reports no differences when up to date" output_has "No differences found"
+check "diff exits 0" exited_ok
 
 bump_port cpk-test-lib 1.1
 cpk diff

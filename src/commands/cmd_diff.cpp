@@ -4,7 +4,7 @@
 #include <vector>
 #include <string>
 
-void cmd_diff(const std::vector<std::string>& args) {
+int cmd_diff(const std::vector<std::string>& args) {
     // Get installed packages
     std::vector<std::string> pkginfo_args = { "-i" };
     std::string installed_packages;
@@ -38,5 +38,5 @@ void cmd_diff(const std::vector<std::string>& args) {
         print_fmt_lines(diff_packages);
     }
 
-    return;
+    return 0;
 }

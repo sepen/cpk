@@ -117,8 +117,11 @@ tamper_cpk() {
 restore_cpk() { cp "$WORK/$1.cpk.orig" "$(repo_cpk "$1")"; }
 
 # Run cpk with the test configuration; stdout and stderr go to $OUT.
+# Its exit status is kept in $STATUS for exited_ok and exited_failed.
 cpk() {
     "$CPK" -c "$CONF" "$@" >"$OUT" 2>&1
+    STATUS=$?
+    return $STATUS
 }
 
 pass() {
@@ -130,6 +133,7 @@ fail() {
     TESTS_RUN=$((TESTS_RUN + 1))
     TESTS_FAILED=$((TESTS_FAILED + 1))
     echo "not ok $TESTS_RUN - $1"
+    echo "# --- last cpk exit status: ${STATUS:-none} ---"
     echo "# --- last cpk output ---"
     sed 's/^/# /' "$OUT" 2>/dev/null
 }
@@ -158,6 +162,8 @@ check_todo() {
 output_has() { grep -qF -- "$1" "$OUT"; }
 output_lacks() { ! grep -qF -- "$1" "$OUT"; }
 output_is_empty() { [ ! -s "$OUT" ]; }
+exited_ok() { [ "$STATUS" -eq 0 ]; }
+exited_failed() { [ "$STATUS" -ne 0 ]; }
 installed() { pkginfo -i | awk '{print $1}' | grep -qx -- "$1"; }
 not_installed() { ! installed "$1"; }
 installed_version() { pkginfo -i | awk -v p="$1" '$1 == p {print $2}'; }

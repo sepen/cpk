@@ -79,35 +79,35 @@ int main(int argc, char* argv[]) {
 
     // Execute the corresponding command
     if (command == "update") {
-        cmd_update(args);
+        return cmd_update(args);
     } else if (command == "info") {
-        cmd_info(args);
+        return cmd_info(args);
     } else if (command == "deps") {
-        cmd_deps(args);
+        return cmd_deps(args);
     } else if (command == "deptree") {
-        cmd_deptree(args);
+        return cmd_deptree(args);
     } else if (command == "search") {
-        cmd_search(args);
+        return cmd_search(args);
     } else if (command == "list") {
-        cmd_list(args);
+        return cmd_list(args);
     } else if (command == "diff") {
-        cmd_diff(args);
+        return cmd_diff(args);
     } else if (command == "verify") {
-        cmd_verify(args);
+        return cmd_verify(args);
     } else if (command == "build") {
-        cmd_build(args);
+        return cmd_build(args);
     } else if (command == "install" || command == "add") {
-        cmd_install(args);
+        return cmd_install(args);
     } else if (command == "uninstall" || command == "del" || command == "rm") {
-        cmd_uninstall(args);
+        return cmd_uninstall(args);
     } else if (command == "upgrade") {
-        cmd_upgrade(args);
+        return cmd_upgrade(args);
     } else if (command == "clean") {
-        cmd_clean(args);
+        return cmd_clean(args);
     } else if (command == "index") {
-        cmd_index(args);
+        return cmd_index(args);
     } else if (command == "archive") {
-        cmd_archive(args);
+        return cmd_archive(args);
     } else if (command == "help") {
         if (args.empty()) {
             print_help("");
@@ -118,6 +118,7 @@ int main(int argc, char* argv[]) {
         print_version();
     } else {
         print_help("");
+        return 1;
     }
 
     return 0;

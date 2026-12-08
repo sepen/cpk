@@ -4,6 +4,6 @@
 #include <vector>
 #include <string>
 
-void cmd_clean(const std::vector<std::string>& args);
+int cmd_clean(const std::vector<std::string>& args);
 
 #endif

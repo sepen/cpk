@@ -5,13 +5,14 @@
 #include <vector>
 #include <string>
 
-void cmd_upgrade(const std::vector<std::string>& args) {
+int cmd_upgrade(const std::vector<std::string>& args) {
 
     if (!cpk_is_privileged_process()) {
         print_message("cpk upgrade must be run as root.", RED);
-        return;
+        return 1;
     }
 
+    bool failed = false;
     std::vector<std::string> packages;
 
     // If no specific packages are provided, upgrade only packages with newer versions available
@@ -37,7 +38,7 @@ void cmd_upgrade(const std::vector<std::string>& args) {
 
         if (packages.empty()) {
             print_message("No packages with newer versions available", GREEN);
-            return;
+            return 0;
         }
     }
     else {
@@ -49,7 +50,7 @@ void cmd_upgrade(const std::vector<std::string>& args) {
         std::string package, pkgname, pkgver, pkgarch;
         if (find_package(pkg, package, pkgname, pkgver, pkgarch)) {
             if (is_package_installed(pkgname)) {
-                cmd_install({pkgname, "--upgrade"});
+                if (cmd_install({pkgname, "--upgrade"}) != 0) failed = true;
             }
             else {
                 print_message("Package " + pkgname + " is not installed", YELLOW);
@@ -57,8 +58,9 @@ void cmd_upgrade(const std::vector<std::string>& args) {
         }
         else {
             print_message("Package " + pkg + " not found in index", RED);
+            failed = true;
         }
     }
  
-    return;
+    return failed ? 1 : 0;
 }
