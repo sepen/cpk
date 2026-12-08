@@ -35,6 +35,18 @@ static std::string index_pkgname(const std::string& pkg_line) {
     return pkg_line.substr(0, h);
 }
 
+// True if the file has at least one valid CPKINDEX package line.
+static bool index_has_packages(const std::string& index_file) {
+    std::ifstream in(index_file);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (cpk_index_line_valid(trim_index_line(line))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Map each port name to the label of its newest revision (first CPKINDEX line
 // per port name wins). Returns false only if the file cannot be opened.
 static bool read_index_labels(const std::string& index_file,
@@ -90,9 +102,27 @@ void cmd_update(const std::vector<std::string>& args) {
         read_index_labels(index_file, old_labels);
     }
 
+    // Download next to the index and only replace it once the new copy is
+    // known to be good: a failed download, or an error page served with
+    // HTTP 200, must not leave the system without its previous index.
     const std::string index_url = cpk_repo_join("CPKINDEX");
-    if (!download_file(index_url, index_file, true)) {
-        print_message("Failed to update index file " + index_file, RED);
+    const std::string new_index_file = index_file + ".new";
+    const std::string keep_note = had_index ? "; keeping the previous index" : "";
+    if (!download_file(index_url, new_index_file, true)) {
+        print_message("Failed to update index file " + index_file + keep_note, RED);
+        fs::remove(new_index_file);
+        return;
+    }
+    if (!index_has_packages(new_index_file)) {
+        print_message("Downloaded index from " + index_url + " lists no packages" + keep_note, RED);
+        fs::remove(new_index_file);
+        return;
+    }
+    std::error_code rename_error;
+    fs::rename(new_index_file, index_file, rename_error);
+    if (rename_error) {
+        print_message("Failed to replace index file " + index_file + ": " + rename_error.message(), RED);
+        fs::remove(new_index_file);
         return;
     }
     cpk_invalidate_cpkindex_deps_cache();

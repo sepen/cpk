@@ -16,10 +16,24 @@ cpk update
 check "update counts the new version" output_has "Packages available: 4"
 check "update lists updated packages" output_has "cpk-test-lib#1.1-1"
 
+no_leftover_download() { [ ! -e "$HOME_DIR/CPKINDEX.new" ]; }
+
 write_conf "file://$WORK/nowhere/"
 cpk update
 check "update reports a missing repository" output_has "Failed to update index file"
-check_todo "a failed update keeps the previous index" [ -s "$HOME_DIR/CPKINDEX" ]
+check "a failed update says it keeps the previous index" output_has "keeping the previous index"
+check "a failed update keeps the previous index" cmp -s "$HOME_DIR/CPKINDEX" "$REPO/CPKINDEX"
+check "a failed update leaves no partial download" no_leftover_download
 check_todo "a failed update exits non-zero" sh -c "! '$CPK' -c '$CONF' update >/dev/null 2>&1"
+
+# A repository that answers with something that is not an index (e.g. an
+# error page served with HTTP 200) must not replace the index either.
+mkdir -p "$WORK/broken"
+printf '<html><body><h1>404 Not Found</h1></body></html>\n' > "$WORK/broken/CPKINDEX"
+write_conf "file://$WORK/broken/"
+cpk update
+check "update rejects an index with no package lines" output_has "lists no packages"
+check "a rejected index keeps the previous one" cmp -s "$HOME_DIR/CPKINDEX" "$REPO/CPKINDEX"
+check "a rejected index leaves no partial download" no_leftover_download
 
 finish
