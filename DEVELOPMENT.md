@@ -3,7 +3,7 @@
 ### Testing cpk commands
 
 Start a new CRUX container using your preferred container engine (e.g., CONTAINER_ENGINE=podman):
-- Mount a volume to persist the working directoy.
+- Mount a volume to persist the working directory.
 ```shell
 $CONTAINER_ENGINE run -it \
     -v $(pwd):/work \
@@ -23,6 +23,45 @@ cpk update
 cpk diff
 # and more ... (Run `cpk` help for a list of available commands)
 ```
+
+
+## Building on macOS
+
+cpk builds on macOS against Homebrew's libarchive, which is keg-only, so
+point the compiler and pkgconf at it first:
+```shell
+brew install libarchive
+export LDFLAGS="-L/opt/homebrew/opt/libarchive/lib"
+export CPPFLAGS="-I/opt/homebrew/opt/libarchive/include"
+export PKG_CONFIG_PATH="/opt/homebrew/opt/libarchive/lib/pkgconfig"
+```
+
+Build and install it under `/opt/cpk`, away from the system:
+```shell
+./configure --prefix=/opt/cpk
+make
+sudo make install
+export PATH=$PATH:/opt/cpk/bin
+```
+
+Then keep its state and installs under `/opt/cpk` too, in
+`/opt/cpk/etc/cpk.conf`:
+```
+# Local directory where index file and package sources are stored
+cpk_home_dir         /opt/cpk/tmp
+
+# Root directory where packages will be installed
+cpk_install_root     /opt/cpk/sysroot
+```
+
+and try some commands:
+```shell
+cpk update
+cpk add bash
+```
+
+Commands that install or build packages need pkgutils (`pkgadd`, `pkgmk`),
+so the test suite only runs in a CRUX container (see below).
 
 
 ### Running the test suite
