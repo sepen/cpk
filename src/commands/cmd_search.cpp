@@ -4,10 +4,10 @@
 #include <fstream>
 #include <sstream>
 
-void cmd_search(const std::vector<std::string>& args) {
+int cmd_search(const std::vector<std::string>& args) {
     if (args.empty()) {
         print_message("Search argument is required");
-        return;
+        return 1;
     }
     std::string search_term = args[0];
 
@@ -15,7 +15,7 @@ void cmd_search(const std::vector<std::string>& args) {
     std::ifstream file(index_file);
     if (!file.is_open()) {
         cpk_print_missing_index_error();
-        return;
+        return 1;
     }
     std::string index_line;
     bool found = false;
@@ -39,5 +39,5 @@ void cmd_search(const std::vector<std::string>& args) {
         print_fmt_lines(search_results.str());
     }
 
-    return;
+    return 0;
 }

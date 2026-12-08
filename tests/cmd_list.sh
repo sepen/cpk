@@ -5,6 +5,7 @@ setup_updated_repo
 
 cpk list
 check "list prints a header" output_has "Package"
+check "list exits 0" exited_ok
 check "list leaves out packages that are not installed" output_lacks "cpk-test-lib"
 
 cpk install cpk-test-lib

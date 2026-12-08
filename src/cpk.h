@@ -20,20 +20,20 @@ extern bool CPK_COLOR_MODE;
 extern bool CPK_VERBOSE;
 
 // Function prototypes for package management commands
-void cmd_update(const std::vector<std::string>& args);
-void cmd_search(const std::vector<std::string>& args);
-void cmd_info(const std::vector<std::string>& args);
-void cmd_deps(const std::vector<std::string>& args);
-void cmd_deptree(const std::vector<std::string>& args);
-void cmd_install(const std::vector<std::string>& args);
-void cmd_uninstall(const std::vector<std::string>& args);
-void cmd_upgrade(const std::vector<std::string>& args);
-void cmd_list(const std::vector<std::string>& args);
-void cmd_diff(const std::vector<std::string>& args);
-void cmd_build(const std::vector<std::string>& args);
-void cmd_verify(const std::vector<std::string>& args);
-void cmd_clean(const std::vector<std::string>& args);
-void cmd_index(const std::vector<std::string>& args);
-void cmd_archive(const std::vector<std::string>& args);
+int cmd_update(const std::vector<std::string>& args);
+int cmd_search(const std::vector<std::string>& args);
+int cmd_info(const std::vector<std::string>& args);
+int cmd_deps(const std::vector<std::string>& args);
+int cmd_deptree(const std::vector<std::string>& args);
+int cmd_install(const std::vector<std::string>& args);
+int cmd_uninstall(const std::vector<std::string>& args);
+int cmd_upgrade(const std::vector<std::string>& args);
+int cmd_list(const std::vector<std::string>& args);
+int cmd_diff(const std::vector<std::string>& args);
+int cmd_build(const std::vector<std::string>& args);
+int cmd_verify(const std::vector<std::string>& args);
+int cmd_clean(const std::vector<std::string>& args);
+int cmd_index(const std::vector<std::string>& args);
+int cmd_archive(const std::vector<std::string>& args);
 
 #endif // CPK_H

@@ -5,6 +5,7 @@ setup_updated_repo
 
 cpk install cpk-test-app
 check "install reports success" output_has "Package installed successfully"
+check "install exits 0" exited_ok
 check "install installs the package" installed cpk-test-app
 check "install pulls in dependencies" installed cpk-test-lib
 check "install installs dependencies first" comes_before "Installing package cpk-test-lib" "Installing package cpk-test-app"
@@ -15,6 +16,7 @@ check "install prints the port README" output_has "cpk-test-app README marker"
 
 cpk install cpk-test-app
 check "install skips packages already installed" output_lacks "Installing package"
+check "install of an installed package exits 0" exited_ok
 check_todo "install says the package is already installed" output_has "is already installed"
 
 pkgrm cpk-test-app
@@ -43,6 +45,7 @@ cpk clean
 tamper_cpk cpk-test-app-extras
 cpk install --no-deps cpk-test-app-extras
 check "install refuses a .cpk that does not match its checksum" output_has "Checksum mismatch"
+check "install of a mismatching .cpk exits non-zero" exited_failed
 check "install does not install a mismatching package" not_installed cpk-test-app-extras
 restore_cpk cpk-test-app-extras
 
@@ -68,9 +71,10 @@ write_conf "file://$REPO/"
 
 cpk install cpk-test-missing
 check "install reports unknown packages" output_has "not found"
-check_todo "install of an unknown package exits non-zero" sh -c "! '$CPK' -c '$CONF' install cpk-test-missing >/dev/null 2>&1"
+check "install of an unknown package exits non-zero" exited_failed
 
 cpk install
 check "install without a package asks for one" output_has "Package name or path to .cpk file is required"
+check "install without a package exits non-zero" exited_failed
 
 finish

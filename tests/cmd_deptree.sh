@@ -5,6 +5,7 @@ setup_updated_repo
 
 cpk deptree cpk-test-app-extras
 check "deptree starts with the package" output_has "[ ] cpk-test-app-extras"
+check "deptree exits 0" exited_ok
 check "deptree indents direct dependencies" output_has "[ ]   cpk-test-app"
 check "deptree indents indirect dependencies deeper" output_has "[ ]     cpk-test-lib"
 
@@ -14,8 +15,10 @@ check "deptree marks installed packages" output_has "[i]   cpk-test-lib"
 
 cpk deptree cpk-test-missing
 check "deptree reports unknown packages" output_has "Package not in index: cpk-test-missing"
+check "deptree of an unknown package exits non-zero" exited_failed
 
 cpk deptree
 check "deptree without a package asks for one" output_has "Package name is required"
+check "deptree without a package exits non-zero" exited_failed
 
 finish

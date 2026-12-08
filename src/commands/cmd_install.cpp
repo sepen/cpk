@@ -193,10 +193,10 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
     return true;
 }
 
-void cmd_install(const std::vector<std::string>& args) {
+int cmd_install(const std::vector<std::string>& args) {
     if (!cpk_is_privileged_process()) {
         print_message("cpk install must be run as root.", RED);
-        return;
+        return 1;
     }
 
     std::vector<std::string> positional;
@@ -206,7 +206,7 @@ void cmd_install(const std::vector<std::string>& args) {
 
     if (positional.empty()) {
         print_message("Package name or path to .cpk file is required", RED);
-        return;
+        return 1;
     }
 
     const std::string& primary = positional[0];
@@ -216,7 +216,7 @@ void cmd_install(const std::vector<std::string>& args) {
         std::set<std::string> visit_stack, done;
         if (!visit_for_plan(primary, plan, visit_stack, done, false)) {
             print_message("Failed to resolve dependency tree", RED);
-            return;
+            return 1;
         }
         for (const auto& spec : plan) {
             const bool allow_upgrade = upgrade && (spec == primary);
@@ -224,13 +224,11 @@ void cmd_install(const std::vector<std::string>& args) {
                 continue;
             }
             if (!install_package_spec(spec, allow_upgrade)) {
-                return;
+                return 1;
             }
         }
-        return;
+        return 0;
     }
 
-    if (!install_package_spec(primary, upgrade)) {
-        return;
-    }
+    return install_package_spec(primary, upgrade) ? 0 : 1;
 }

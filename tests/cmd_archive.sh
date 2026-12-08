@@ -22,8 +22,10 @@ check ".cpk.info has the dependencies" grep -qx "dependencies: cpk-test-lib" "$i
 touch -d '2000-01-01 00:00:00 UTC' "$cpk_file"
 cpk archive "$PORTS" "$REPO"
 check "archive leaves existing .cpk files alone" [ "$(stat -c %Y "$cpk_file")" -eq 946684800 ]
+check "archive exits 0" exited_ok
 
 cpk archive
 check "archive without arguments prints its usage" output_has "Usage: cpk archive"
+check "archive without arguments exits non-zero" exited_failed
 
 finish

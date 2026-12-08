@@ -4,10 +4,10 @@
 #include <fstream>
 #include <sstream>
 
-void cmd_info(const std::vector<std::string>& args) {
+int cmd_info(const std::vector<std::string>& args) {
     if (args.empty()) {
         print_message("Package name is required", RED);
-        return;
+        return 1;
     }
 
     std::string pkg_name = args[0];
@@ -27,7 +27,7 @@ void cmd_info(const std::vector<std::string>& args) {
 
     std::string package, pkgname, pkgver, pkgarch;
     if (!find_package(pkg_name, package, pkgname, pkgver, pkgarch, true)) {
-        return;
+        return 1;
     }
 
     // Prefer .cpk.info under cpk_home_dir; otherwise download into user/writable cache
@@ -58,7 +58,7 @@ void cmd_info(const std::vector<std::string>& args) {
             package_source = cache_dir + "/" + pkgname + "/" + pkgver;
             if (!download_file(package_url, package_path) || !extract_package(package_path, cache_dir)) {
                 print_message("Failed to retrieve package info", RED);
-                return;
+                return 1;
             }
         }
         
@@ -66,13 +66,13 @@ void cmd_info(const std::vector<std::string>& args) {
         std::string pkgfile_path = package_source + "/Pkgfile";
         if (!fs::exists(pkgfile_path)) {
             print_message("Package info file not found and Pkgfile not available", RED);
-            return;
+            return 1;
         }
         
         std::string pkgname_from_file, pkgdesc, pkgurl, pkgdeps;
         if (!parse_pkgfile(pkgfile_path, pkgname_from_file, pkgdesc, pkgurl, pkgdeps)) {
             print_message("Failed to parse Pkgfile", RED);
-            return;
+            return 1;
         }
         
         // Read version and release from Pkgfile
@@ -135,5 +135,7 @@ void cmd_info(const std::vector<std::string>& args) {
     }
     else {
         print_message("Unknown field: " + field_filter, RED);
+        return 1;
     }
+    return 0;
 }

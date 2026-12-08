@@ -5,22 +5,22 @@
 #include <vector>
 #include <string>
 
-void cmd_verify(const std::vector<std::string>& args) {
+int cmd_verify(const std::vector<std::string>& args) {
     if (args.empty()) {
         print_message("Package name is required", RED);
-        return;
+        return 1;
     }
 
     {
         std::ifstream index_probe(get_cpkindex_path());
         if (!index_probe.is_open()) {
             cpk_print_missing_index_error();
-            return;
+            return 1;
         }
     }
 
     std::string package, pkgname, pkgver, pkgarch;
-    if (!find_package(args[0], package, pkgname, pkgver, pkgarch, true)) return;
+    if (!find_package(args[0], package, pkgname, pkgver, pkgarch, true)) return 1;
 
     const std::string cache_dir = get_cache_dir();
     std::string package_source = resolve_package_extract_dir(pkgname, pkgver);
@@ -30,21 +30,21 @@ void cmd_verify(const std::vector<std::string>& args) {
         package_source = cache_dir + "/" + pkgname + "/" + pkgver;
         if (!fetch_verified_package(package, package_path) || !extract_package(package_path, cache_dir)) {
             print_message("Failed to retrieve package info", RED);
-            return;
+            return 1;
         }
     }
 
     // Change to the package source directory
     if (!change_directory(package_source)) {
         print_message("Failed to change directory to: " + package_source, RED);
-        return;
+        return 1;
     }
 
     // Find public keys in /etc/ports/
     std::vector<std::string> pub_keys = find_public_keys("/etc/ports/");
     if (pub_keys.empty()) {
         print_message("No public keys found in /etc/ports/", RED);
-        return;
+        return 1;
     }
 
     // Download missing source files
@@ -55,7 +55,7 @@ void cmd_verify(const std::vector<std::string>& args) {
 
     if (ret != 0) {
         print_message("Failed to download missing source files", RED);
-        return;
+        return 1;
     }
 
     // Try each public key until one works
@@ -68,9 +68,10 @@ void cmd_verify(const std::vector<std::string>& args) {
 
         if (ret == 0) {
             print_message("Verification successful with key: " + public_key);
-            return; // Stop on first success
+            return 0; // Stop on first success
         }
     }
 
     print_message("Verification failed for all keys in /etc/ports/", RED);
+    return 1;
 }

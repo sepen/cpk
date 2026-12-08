@@ -10,16 +10,17 @@ static bool ends_with(const std::string& str, const std::string& suffix) {
            str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
 }
 
-void cmd_archive(const std::vector<std::string>& args) {
+int cmd_archive(const std::vector<std::string>& args) {
     if (args.size() != 2) {
         print_message("Usage: cpk archive <prtdir> <repo>", YELLOW);
-        return;
+        return 1;
     }
     fs::path ports_dir = args[0];
     fs::path output_dir = args[1];
     ensure_directory(output_dir);
 
     std::string arch = get_system_architecture();
+    bool failed = false;
 
     if (CPK_VERBOSE) {
         print_header("Creating .cpk archive(s) from ports in " + ports_dir.string(), BLUE);
@@ -27,7 +28,7 @@ void cmd_archive(const std::vector<std::string>& args) {
 
     if (!fs::is_directory(ports_dir)) {
         print_message("Directory does not exist: " + ports_dir.string(), RED);
-        return;
+        return 1;
     }
 
     // Iterate over port directories
@@ -125,9 +126,11 @@ void cmd_archive(const std::vector<std::string>& args) {
                             }
                         } else {
                             print_message("Failed to create .cpk.info file: " + info_path.string(), RED);
+                            failed = true;
                         }
                     } else {
                         print_message("Failed to calculate checksum for " + cpk_path.string(), RED);
+                        failed = true;
                     }
                 } else if (fs::exists(info_path)) {
                     if (CPK_VERBOSE) {
@@ -137,5 +140,5 @@ void cmd_archive(const std::vector<std::string>& args) {
             }
         }
     }
-    return;
+    return failed ? 1 : 0;
 }

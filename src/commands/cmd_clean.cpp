@@ -2,7 +2,7 @@
 #include "../utils.h"
 #include "../fs_compat.h"
 
-void cmd_clean(const std::vector<std::string>& args) {
+int cmd_clean(const std::vector<std::string>& args) {
 
     // As root: clean system cpk home except CPKINDEX; otherwise clean user cache only.
     std::string cache_dir = cpk_is_privileged_process() ? CPK_HOME_DIR : get_cache_dir();
@@ -22,7 +22,8 @@ void cmd_clean(const std::vector<std::string>& args) {
         print_message("Cache contents deleted successfully");
     } else {
         print_message("Path does not exists or is not a directory " + cache_dir, RED);
+        return 1;
     }
 
-    return;
+    return 0;
 }

@@ -68,17 +68,17 @@ static bool read_index_labels(const std::string& index_file,
     return true;
 }
 
-void cmd_update(const std::vector<std::string>& args) {
+int cmd_update(const std::vector<std::string>& args) {
     (void)args;
 
     if(!fs::is_directory(CPK_HOME_DIR)) {
         print_message("Home directory does not exists " + CPK_HOME_DIR, RED);
-        return;
+        return 1;
     }
 
     if (!cpk_is_privileged_process()) {
         print_message("cpk update must be run as root to refresh the system index under " + CPK_HOME_DIR + ".", RED);
-        return;
+        return 1;
     }
 
     const std::string index_file = get_cpkindex_path();
@@ -111,19 +111,19 @@ void cmd_update(const std::vector<std::string>& args) {
     if (!download_file(index_url, new_index_file, true)) {
         print_message("Failed to update index file " + index_file + keep_note, RED);
         fs::remove(new_index_file);
-        return;
+        return 1;
     }
     if (!index_has_packages(new_index_file)) {
         print_message("Downloaded index from " + index_url + " lists no packages" + keep_note, RED);
         fs::remove(new_index_file);
-        return;
+        return 1;
     }
     std::error_code rename_error;
     fs::rename(new_index_file, index_file, rename_error);
     if (rename_error) {
         print_message("Failed to replace index file " + index_file + ": " + rename_error.message(), RED);
         fs::remove(new_index_file);
-        return;
+        return 1;
     }
     cpk_invalidate_cpkindex_deps_cache();
 
@@ -134,7 +134,7 @@ void cmd_update(const std::vector<std::string>& args) {
     std::ifstream index_in(index_file);
     if (!index_in.is_open()) {
         print_message("Error opening index file: " + index_file, RED);
-        return;
+        return 1;
     }
 
     std::string index_line;
@@ -169,7 +169,7 @@ void cmd_update(const std::vector<std::string>& args) {
     // On the first initialization every port is trivially new; only report the
     // new/updated breakdown against a pre-existing index.
     if (!had_index) {
-        return;
+        return 0;
     }
     if (!new_labels.empty()) {
         print_message("New packages: " + std::to_string(new_labels.size()));
@@ -183,4 +183,5 @@ void cmd_update(const std::vector<std::string>& args) {
             print_message("- " + p);
         }
     }
+    return 0;
 }

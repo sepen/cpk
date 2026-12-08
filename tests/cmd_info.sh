@@ -5,6 +5,7 @@ setup_updated_repo
 
 cpk info cpk-test-app
 check "info shows the name" output_has "cpk-test-app"
+check "info exits 0" exited_ok
 check "info shows the version" output_has "2.0-1"
 check "info shows the description" output_has "cpk test fixture (application)"
 check "info shows the URL" output_has "https://github.com/sepen/cpk"
@@ -29,5 +30,6 @@ check "without .cpk.info, info reads the Pkgfile from the .cpk" output_has "cpk 
 
 cpk info cpk-test-missing
 check "info reports unknown packages" output_has "not found"
+check "info of an unknown package exits non-zero" exited_failed
 
 finish

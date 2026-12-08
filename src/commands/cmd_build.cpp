@@ -4,19 +4,19 @@
 #include <vector>
 #include <string>
 
-void cmd_build(const std::vector<std::string>& args) {
+int cmd_build(const std::vector<std::string>& args) {
     if (args.empty()) {
         print_message("Package name is required", RED);
-        return;
+        return 1;
     }
 
     if (!cpk_is_privileged_process()) {
         print_message("cpk build must be run as root.", RED);
-        return;
+        return 1;
     }
 
     std::string package, pkgname, pkgver, pkgarch;
-    if (!find_package(args[0], package, pkgname, pkgver, pkgarch, true)) return;
+    if (!find_package(args[0], package, pkgname, pkgver, pkgarch, true)) return 1;
 
     std::string package_source = CPK_HOME_DIR + "/" + pkgname + "/" + pkgver;
     std::string package_path = CPK_HOME_DIR + "/" + package;
@@ -24,14 +24,14 @@ void cmd_build(const std::vector<std::string>& args) {
     if (!fs::is_directory(package_source)) {
         if (!fetch_verified_package(package, package_path) || !extract_package(package_path, CPK_HOME_DIR)) {
             print_message("Failed to retrieve package info", RED);
-            return;
+            return 1;
         }
     }
 
     // Change to the package source directory
     if (!change_directory(package_source)) {
         print_message("Failed to change directory to: " + package_source, RED);
-        return;
+        return 1;
     }
 
     // Build the package
@@ -44,8 +44,9 @@ void cmd_build(const std::vector<std::string>& args) {
 
     if (ret != 0) {
         print_message("Failed to build package", RED);
-        return;
+        return 1;
     }
 
     print_message("Package built successfully");
+    return 0;
 }

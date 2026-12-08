@@ -38,10 +38,10 @@ static void deptree_walk(const std::string& pkg, int depth, std::set<std::string
     }
 }
 
-void cmd_deptree(const std::vector<std::string>& args) {
+int cmd_deptree(const std::vector<std::string>& args) {
     if (args.empty()) {
         print_message("Package name is required", RED);
-        return;
+        return 1;
     }
 
     const std::string& root = args[0];
@@ -49,7 +49,7 @@ void cmd_deptree(const std::vector<std::string>& args) {
 
     std::vector<std::string> probe;
     if (!get_package_dependency_names(root, probe)) {
-        return;
+        return 1;
     }
 
     std::unordered_set<std::string> installed;
@@ -62,4 +62,5 @@ void cmd_deptree(const std::vector<std::string>& args) {
     std::set<std::string> expanded;
     deptree_walk(root, 0, expanded, installed, tree);
     std::cout << tree.str();
+    return 0;
 }
