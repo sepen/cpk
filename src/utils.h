@@ -63,6 +63,7 @@ bool lookup_cpkindex_deps_by_port(const std::string& port_name, std::vector<std:
 void cpk_preload_index_deps_cache();
 void cpk_invalidate_cpkindex_deps_cache();
 std::string get_system_architecture();
+int run_pkginfo_installed(std::string* output);
 std::vector<std::string> get_installed_packages();
 std::string get_installed_version(const std::string& package_name);
 std::string calculate_sha256(const std::string &file_path);

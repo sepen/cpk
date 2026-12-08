@@ -97,4 +97,29 @@ check "a repository package for another architecture is not installed" not_insta
 mv "$foreign_cpk" "$extras_cpk"
 mv "$foreign_cpk.info" "$extras_cpk.info"
 
+# --root: packages go into another root, and every "is it installed" check
+# reads that root's package database, not the host's.
+"$CPK" -c "$CONF" index "$REPO" >/dev/null 2>&1
+cpk update
+ROOT="$WORK/root"
+mkdir -p "$ROOT/var/lib/pkg" && touch "$ROOT/var/lib/pkg/db"
+in_root() { pkginfo -r "$ROOT" -i | awk "{print \$1}" | grep -qx -- "$1"; }
+not_in_root() { ! in_root "$1"; }
+
+cpk -r "$ROOT" install --no-deps cpk-test-lib
+check "install --root installs a package the host already has" in_root cpk-test-lib
+check "install --root exits 0" exited_ok
+check "install --root leaves the host package alone" version_is cpk-test-lib 1.1-1
+
+pkgrm cpk-test-lib
+cpk -r "$ROOT" list
+check "list --root shows the packages in the root" grep -q "^cpk-test-lib " "$OUT"
+cpk list
+check "list without --root shows the host" output_lacks "cpk-test-lib"
+cpk -r "$ROOT" install --no-deps cpk-test-lib
+check "install --root says a package in the root is already installed" output_has "is already installed"
+cpk -r "$ROOT" uninstall cpk-test-lib
+check "uninstall --root removes the package from the root" not_in_root cpk-test-lib
+check "uninstall --root exits 0" exited_ok
+
 finish

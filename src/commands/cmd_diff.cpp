@@ -6,9 +6,8 @@
 
 int cmd_diff(const std::vector<std::string>& args) {
     // Get installed packages
-    std::vector<std::string> pkginfo_args = { "-i" };
     std::string installed_packages;
-    shellcmd(CPK_PKGINFO_CMD, pkginfo_args, &installed_packages, false);
+    run_pkginfo_installed(&installed_packages);
 
     // Compare and display differences
     std::istringstream installed_stream(installed_packages);
