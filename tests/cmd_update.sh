@@ -38,4 +38,19 @@ check "an update with no package lines exits non-zero" exited_failed
 check "a rejected index keeps the previous one" cmp -s "$HOME_DIR/CPKINDEX" "$REPO/CPKINDEX"
 check "a rejected index leaves no partial download" no_leftover_download
 
+# Verbose output comes from cpk.conf (cpk_verbose_mode, or the older
+# cpk_verbose) as well as from -v.
+write_conf "file://$REPO/"
+cpk update
+check "update is quiet with cpk_verbose_mode false" output_lacks "Fetching"
+sed -i 's/^cpk_verbose_mode .*/cpk_verbose_mode     true/' "$CONF"
+cpk update
+check "cpk_verbose_mode true turns on verbose output" output_has "Fetching"
+sed -i 's/^cpk_verbose_mode .*/cpk_verbose          true/' "$CONF"
+cpk update
+check "the older cpk_verbose key still works" output_has "Fetching"
+write_conf "file://$REPO/"
+cpk -v update
+check "-v turns on verbose output" output_has "Fetching"
+
 finish

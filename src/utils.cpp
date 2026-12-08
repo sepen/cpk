@@ -633,11 +633,13 @@ bool load_cpk_config(const std::string& config_file) {
             std::string colors;
             iss >> colors;
             CPK_COLOR_MODE = (colors == "true");
-        } else if (key == "cpk_verbose") {
+        } else if (key == "cpk_verbose_mode" || key == "cpk_verbose") {
+            // cpk_verbose_mode is the documented key; cpk_verbose is the name
+            // older builds read, still accepted so existing configs keep working.
             std::string verbose;
             iss >> verbose;
-            CPK_VERBOSE = ( verbose == "true");
-        } 
+            CPK_VERBOSE = (verbose == "true");
+        }
     }
 
     file.close();
