@@ -243,7 +243,9 @@ For detailed help on a specific command, use `cpk help <command>`.
 ## Contributing
 
 If you want to contribute to this project, feel free to fork the repository, make your changes, and submit a pull request. Contributions from the community are always welcome!
-See the [CONTRIBUTING](CONTRIBUTING) file for details.
+See the [CONTRIBUTING](CONTRIBUTING.md) file for details, and
+[doc/DEVELOPMENT.md](doc/DEVELOPMENT.md) for building cpk, running the test
+suite and building ports in a CRUX container.
 
 ## License
 

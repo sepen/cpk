@@ -12,6 +12,10 @@ Before forking the repo and creating a pull request for non-trivial changes, it 
 
 > Note: All contributions will be licensed under the project's license.
 
+See [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md) for building cpk and running the
+test suite (`make check`) in a CRUX container; CI runs the same suite on every
+pull request.
+
 Pull request guidelines:
 
 * **Smaller is better**. Submit one pull request per bug fix or feature. A pull request should contain isolated changes pertaining to a single bug fix or feature implementation. Do not refactor or reformat code that is unrelated to your change. It is better to submit many small pull requests rather than a single large one. Enormous pull requests will take enormous amounts of time to review, or may be rejected altogether.

@@ -1,5 +1,7 @@
 cpk.conf
 cpk
+/Makefile
+COMMIT
 *.deps
 *.dirstamp
 *.o
