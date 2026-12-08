@@ -64,6 +64,7 @@ void cpk_preload_index_deps_cache();
 void cpk_invalidate_cpkindex_deps_cache();
 std::string get_system_architecture();
 std::vector<std::string> get_installed_packages();
+std::string get_installed_version(const std::string& package_name);
 std::string calculate_sha256(const std::string &file_path);
 // Download a repository package (or reuse the cached copy) and check its
 // SHA256 against the checksum in its .cpk.info. False if it cannot be verified.
