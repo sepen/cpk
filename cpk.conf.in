@@ -22,5 +22,5 @@ cpk_pkginfo_cmd      pkginfo
 cpk_color_mode       false
 
 # Enable verbose messages
-cpk_verbose_mode     true
+cpk_verbose_mode     false
 
