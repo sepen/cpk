@@ -163,7 +163,7 @@ int cmd_update(const std::vector<std::string>& args) {
 
     // Preserve CPKINDEX line order (do not sort): index order is significant for tooling.
 
-    int package_count = get_number_of_packages();
+    int package_count = count_packages();
     print_message("Packages available: " + std::to_string(package_count));
 
     // On the first initialization every port is trivially new; only report the

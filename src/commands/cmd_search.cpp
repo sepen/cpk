@@ -36,7 +36,7 @@ int cmd_search(const std::vector<std::string>& args) {
     if (!found) {
         print_message("No matching packages found", YELLOW);
     } else {
-        print_fmt_lines(search_results.str());
+        print_formatted_lines(search_results.str());
     }
 
     return 0;

@@ -14,8 +14,8 @@ int cmd_list(const std::vector<std::string>& args) {
         if (CPK_VERBOSE) {
             print_header("Printing list of installed packages", BLUE);
         }
-        print_fmt_header("Package Version");
-        print_fmt_lines(pkginfo_output);
+        print_formatted_header("Package Version");
+        print_formatted_lines(pkginfo_output);
     }
 
     return 0;
