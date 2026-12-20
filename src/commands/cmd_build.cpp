@@ -29,7 +29,7 @@ int cmd_build(const std::vector<std::string>& args) {
     }
 
     // Change to the package source directory
-    if (!change_directory(package_source)) {
+    if (!set_working_directory(package_source)) {
         print_message("Failed to change directory to: " + package_source, RED);
         return 1;
     }
@@ -40,7 +40,7 @@ int cmd_build(const std::vector<std::string>& args) {
     if (CPK_VERBOSE) {
         print_header("Running '" + CPK_PKGMK_CMD + "' in " + package_source);
     }
-    int ret = shellcmd(CPK_PKGMK_CMD, pkgmk_args, &pkgmk_output, true);
+    int ret = run_command(CPK_PKGMK_CMD, pkgmk_args, &pkgmk_output, true);
 
     if (ret != 0) {
         print_message("Failed to build package", RED);

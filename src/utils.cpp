@@ -41,7 +41,7 @@ const std::string NONE    = "\033[0m";
 const std::string NEWLINE = "\n";
 
 // Helper function to remove left leading spaces and tabs from a string
-std::string ltrim(const std::string& str) {
+std::string trim_leading(const std::string& str) {
     std::string s = str;
     size_t first = s.find_first_not_of(" \t");
     if (first != std::string::npos) {
@@ -158,14 +158,6 @@ std::string cpk_repo_join(const std::string& path_component) {
         return base + path_component;
     }
     return base + "/" + path_component;
-}
-
-// Prompt user for confirmation
-bool prompt_user(const std::string& message) {
-    std::string response;
-    std::cout << message << " [y/N]: ";
-    std::getline(std::cin, response);
-    return (response == "y" || response == "Y");
 }
 
 // Function to download a file from a URL
@@ -592,13 +584,13 @@ bool parse_pkgfile(const std::string& pkgfile_path, std::string& name, std::stri
         line.erase(line.find_last_not_of(" \t") + 1);
 
         if (line.rfind("name=", 0) == 0) {
-            name = ltrim(line.substr(5)); // Extract after 'name=' and trim
+            name = trim_leading(line.substr(5)); // Extract after 'name=' and trim
         } else if (line.rfind("# Description:", 0) == 0) {
-            desc = ltrim(line.substr(14)); // Extract after '# Description:' and trim
+            desc = trim_leading(line.substr(14)); // Extract after '# Description:' and trim
         } else if (line.rfind("# URL:", 0) == 0) {
-            url = ltrim(line.substr(6)); // Extract after '# URL:' and trim
+            url = trim_leading(line.substr(6)); // Extract after '# URL:' and trim
         } else if (line.rfind("# Depends on:", 0) == 0) {
-            deps = ltrim(line.substr(13)); // Extract after '# Depends on:' and trim
+            deps = trim_leading(line.substr(13)); // Extract after '# Depends on:' and trim
         }
     }
 
@@ -656,7 +648,7 @@ bool load_cpk_config(const std::string& config_file) {
 // from a remote CPKINDEX cannot inject shell syntax. Empty arguments are
 // skipped (the old shell-based version dropped them through word splitting).
 // stderr is merged into stdout so both are captured.
-int shellcmd(const std::string& command, const std::vector<std::string>& args, std::string* output, bool show_output) {
+int run_command(const std::string& command, const std::vector<std::string>& args, std::string* output, bool show_output) {
     if (output) output->clear();
 
     std::vector<std::string> argv_storage;
@@ -720,7 +712,7 @@ int shellcmd(const std::string& command, const std::vector<std::string>& args, s
 }
 
 // Helper function to run scripts
-bool run_script(const std::string& script_path, const std::string& msg) {
+bool execute_script(const std::string& script_path, const std::string& msg) {
     if (!fs::exists(script_path)) {
         return false;
     }
@@ -730,7 +722,7 @@ bool run_script(const std::string& script_path, const std::string& msg) {
         return true;
     }
     print_header(msg, GREEN);
-    if (shellcmd("sh", {"-x", script_path}, nullptr) != 0) {
+    if (run_command("sh", {"-x", script_path}, nullptr) != 0) {
         print_message("Failed to execute script " + script_path, RED);
         return false;
     }
@@ -738,7 +730,7 @@ bool run_script(const std::string& script_path, const std::string& msg) {
 }
 
 // Function to find compression mode and the full path for package file
-std::string find_pkg_file(const std::string& directory, const std::string& pkgname, const std::string& pkgver) {
+std::string find_package_file(const std::string& directory, const std::string& pkgname, const std::string& pkgver) {
     std::string matched_file;
     std::vector<std::string> compression_modes = {"gz", "bz2", "xz"};
 
@@ -941,7 +933,7 @@ bool find_package(const std::string& package_name, std::string& package, std::st
 // Run `<cpk_pkginfo_cmd> -r <cpk_install_root> -i`: the packages installed in
 // the root cpk installs into, which is not the host when --root is used.
 int run_pkginfo_installed(std::string* output) {
-    return shellcmd(CPK_PKGINFO_CMD, { "-r", CPK_INSTALL_ROOT, "-i" }, output, false);
+    return run_command(CPK_PKGINFO_CMD, { "-r", CPK_INSTALL_ROOT, "-i" }, output, false);
 }
 
 bool is_package_installed(const std::string& package_name) {
@@ -966,7 +958,7 @@ bool is_package_installed(const std::string& package_name) {
     return false;  // Package not found
 }
 
-int get_number_of_packages() {
+int count_packages() {
     const std::string index_file = get_cpkindex_path();
     std::ifstream file(index_file);
     if (!file.is_open()) {
@@ -988,12 +980,12 @@ int get_number_of_packages() {
     return package_count;
 }
 
-bool change_directory(const std::string& path) {
+bool set_working_directory(const std::string& path) {
     return chdir(path.c_str()) == 0;
 }
 
 // Function to print formatted header with columns
-void print_fmt_header(const std::string& header_text) {
+void print_formatted_header(const std::string& header_text) {
     std::istringstream iss(header_text);
     std::string col1, col2, col3;
 
@@ -1013,7 +1005,7 @@ void print_fmt_header(const std::string& header_text) {
 }
 
 // Function to print lines in formatted columns
-void print_fmt_lines(const std::string& text) {
+void print_formatted_lines(const std::string& text) {
     std::string line;
     std::istringstream line_stream(text);
 
@@ -1051,7 +1043,7 @@ void ensure_directory(const fs::path &dir) {
 }
 
 // Function to get local files from sources list
-std::vector<std::string> get_local_files(const std::vector<std::string> &sources) {
+std::vector<std::string> filter_local_files(const std::vector<std::string> &sources) {
     std::vector<std::string> local_files = {"Pkgfile", ".footprint", ".signature", "pre-install", "post-install", "README"};
     std::regex url_regex("^(https?|ftp)://");
     for (const auto &item : sources) {
@@ -1075,7 +1067,7 @@ void copy_files(const fs::path &source_dir, const fs::path &dest_dir, const std:
 }
 
 // Function to package files into a .cpk archive
-void package_files(const std::string &name, const std::string &version, const std::string &release, const std::string &arch, const fs::path &output_dir) {
+void archive_package_files(const std::string &name, const std::string &version, const std::string &release, const std::string &arch, const fs::path &output_dir) {
     fs::path package_path = output_dir / (name + "#" + version + "-" + release + "." + arch + ".cpk");
 
     struct archive *a = archive_write_new();
@@ -1191,7 +1183,7 @@ std::string get_system_architecture() {
     std::string uname_output;
 
     // Run the command
-    if (shellcmd(uname_cmd, uname_args, &uname_output, false) != 0 || uname_output.empty()) {
+    if (run_command(uname_cmd, uname_args, &uname_output, false) != 0 || uname_output.empty()) {
         print_message("Failed to get system architecture, defaulting to x86_64", YELLOW);
         uname_output = "x86_64";
     }
@@ -1242,7 +1234,7 @@ std::vector<std::string> get_installed_packages() {
 }
 
 // Function to calculate SHA256 checksum of a file
-std::string calculate_sha256(const std::string &file_path) {
+std::string calculate_file_sha256(const std::string &file_path) {
     std::string checksum;
     std::vector<std::string> sha256sum_args;
 
@@ -1251,7 +1243,7 @@ std::string calculate_sha256(const std::string &file_path) {
     sha256sum_args.push_back(file_path);
     std::string sha256sum_output;
 
-    int ret = shellcmd(sha256sum_cmd, sha256sum_args, &sha256sum_output, false);
+    int ret = run_command(sha256sum_cmd, sha256sum_args, &sha256sum_output, false);
 
     if (ret != 0) {
         // Try shasum -a 256 as fallback
@@ -1260,7 +1252,7 @@ std::string calculate_sha256(const std::string &file_path) {
         sha256sum_args.push_back("-a");
         sha256sum_args.push_back("256");
         sha256sum_args.push_back(file_path);
-        ret = shellcmd(sha256sum_cmd, sha256sum_args, &sha256sum_output, false);
+        ret = run_command(sha256sum_cmd, sha256sum_args, &sha256sum_output, false);
     }
 
     if (ret == 0 && !sha256sum_output.empty()) {
@@ -1278,7 +1270,7 @@ static std::string read_cpk_info_checksum(const std::string& info_path) {
     std::string line;
     while (std::getline(infile, line)) {
         if (line.compare(0, 9, "checksum:") != 0) continue;
-        std::string value = ltrim(line.substr(9));
+        std::string value = trim_leading(line.substr(9));
         size_t end = value.find_last_not_of(" \t\r\n");
         value = (end == std::string::npos) ? std::string() : value.substr(0, end + 1);
         std::transform(value.begin(), value.end(), value.begin(), ::tolower);
@@ -1317,7 +1309,7 @@ bool fetch_verified_package(const std::string& package, const std::string& packa
         if (!download_file(package_url, package_path, attempt > 0)) {
             return false;
         }
-        const std::string actual = calculate_sha256(package_path);
+        const std::string actual = calculate_file_sha256(package_path);
         if (actual == expected) {
             if (CPK_VERBOSE) print_message("Checksum OK for " + package);
             return true;
@@ -1363,14 +1355,14 @@ bool parse_cpk_info(const std::string &info_file_path, std::string &name, std::s
         std::string value = line.substr(colon_pos + 1);
 
         // Trim whitespace from key and value
-        key = ltrim(key);
+        key = trim_leading(key);
         size_t key_end = key.find_last_not_of(" \t\r\n");
         if (key_end != std::string::npos) {
             key = key.substr(0, key_end + 1);
         } else {
             key.clear();
         }
-        value = ltrim(value);
+        value = trim_leading(value);
         size_t value_end = value.find_last_not_of(" \t\r\n");
         if (value_end != std::string::npos) {
             value = value.substr(0, value_end + 1);

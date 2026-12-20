@@ -96,17 +96,17 @@ int cmd_archive(const std::vector<std::string>& args) {
                     print_message("Packaging " + output_dir.string() + "/" + cpk_filename);
                     fs::path basedir = output_dir / name / (version + "-" + release);
                     ensure_directory(basedir);
-                    auto local_files = get_local_files(sources);
+                    auto local_files = filter_local_files(sources);
                     copy_files(package_dir, basedir, local_files);
                     fs::copy(package_path, basedir / package, fs::copy_options::overwrite_existing);
-                    package_files(name, version, release, arch, output_dir);
+                    archive_package_files(name, version, release, arch, output_dir);
                 }
 
                 // Generate .cpk.info file (only if .cpk file exists)
                 fs::path info_path = output_dir / (cpk_filename + ".info");
                 if (!fs::exists(info_path) && fs::exists(cpk_path)) {
                     // Calculate SHA256 checksum of .cpk file
-                    std::string checksum = calculate_sha256(cpk_path.string());
+                    std::string checksum = calculate_file_sha256(cpk_path.string());
 
                     if (!checksum.empty()) {
                         // Write .cpk.info file
@@ -116,9 +116,9 @@ int cmd_archive(const std::vector<std::string>& args) {
                             info_file << "name: " << name << "\n";
                             info_file << "version: " << version << "-" << release << "\n";
                             info_file << "arch: " << arch << "\n";
-                            info_file << "description: " << ltrim(pkgdesc) << "\n";
-                            info_file << "url: " << ltrim(pkgurl) << "\n";
-                            info_file << "dependencies: " << ltrim(pkgdeps) << "\n";
+                            info_file << "description: " << trim_leading(pkgdesc) << "\n";
+                            info_file << "url: " << trim_leading(pkgurl) << "\n";
+                            info_file << "dependencies: " << trim_leading(pkgdeps) << "\n";
                             info_file.close();
 
                             if (CPK_VERBOSE) {

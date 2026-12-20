@@ -33,7 +33,7 @@ int cmd_uninstall(const std::vector<std::string>& args) {
         print_message("Running " + CPK_PKGRM_CMD + " -r " + CPK_INSTALL_ROOT + " " + pkgname);
     }
 
-    if (shellcmd(CPK_PKGRM_CMD, pkgrm_args, &pkgrm_output) != 0) {
+    if (run_command(CPK_PKGRM_CMD, pkgrm_args, &pkgrm_output) != 0) {
         print_message("Failed to uninstall package", RED);
         return 1;
     }

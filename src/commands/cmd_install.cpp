@@ -189,14 +189,14 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
             return false;
         }
 
-        package_file = find_pkg_file(package_source, pkgname, pkgver);
+        package_file = find_package_file(package_source, pkgname, pkgver);
         if (!fs::exists(package_file)) {
             print_message("Package file not found", YELLOW);
             return false;
         }
     }
 
-    run_script(package_source + "/pre-install", "Running pre-install script");
+    execute_script(package_source + "/pre-install", "Running pre-install script");
 
     std::vector<std::string> pkgadd_args = { "-r", CPK_INSTALL_ROOT };
     if (!upgrade_flag.empty()) pkgadd_args.push_back(upgrade_flag);
@@ -210,17 +210,17 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
         print_message("Running " + command_line);
     }
 
-    if (shellcmd(CPK_PKGADD_CMD, pkgadd_args, &pkgadd_output) != 0) {
+    if (run_command(CPK_PKGADD_CMD, pkgadd_args, &pkgadd_output) != 0) {
         print_message("Failed to install package", RED);
         return false;
     }
 
-    run_script(package_source + "/post-install", "Running post-install script");
+    execute_script(package_source + "/post-install", "Running post-install script");
 
     std::string readme_path = package_source + "/README";
     if (fs::exists(readme_path)) {
         print_header("Printing package's README file", BLUE);
-        if (shellcmd("cat", { readme_path }, nullptr) != 0) {
+        if (run_command("cat", { readme_path }, nullptr) != 0) {
             print_message("Failed to print package's README file", RED);
             return false;
         }
