@@ -39,7 +39,7 @@ Search for packages by name or keyword in \fBcpk_home_dir\fR/CPKINDEX (read\-onl
 List all installed packages.
 .TP
 .B diff
-Show differences between installed and available packages.
+Show the installed packages that have a newer version in the index, which \fBupgrade\fR would install. Installed packages newer than the index are listed apart; \fBupgrade\fR leaves them alone.
 .TP
 .B verify <package>
 Verify integrity of package source files. Uses the system index; reuses an extracted tree under \fBcpk_home_dir\fR when available, otherwise downloads into \fB$HOME/.cpk\fR.
@@ -52,7 +52,7 @@ Must be run as \fBroot\fR. Build a package from source files.
 .br
 .B install
 [\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <path/to/package.cpk>
-Must be run as \fBroot\fR. Install or upgrade packages on the system. By default reads metadata from the repository (or the local .cpk), resolves direct dependencies recursively, and installs those dependencies before the requested package. Use \fI\-\-no\-deps\fR to install only the named package. Use \fI\-u\fR or \fI\-\-upgrade\fR to upgrade an already installed package. Use \fI\-f\fR or \fI\-\-force\fR to let the package overwrite files that other packages already own (passes \fI\-f\fR to \fBpkgadd\fR). \fI\-\-upgrade\fR and \fI\-\-force\fR apply only to the package given on the command line, not to dependencies pulled in automatically. Repository packages are checked against the SHA256 \fBchecksum\fR in their .cpk.info before they are extracted; a package that cannot be verified is not installed.
+Must be run as \fBroot\fR. Install or upgrade packages on the system. By default reads metadata from the repository (or the local .cpk), resolves direct dependencies recursively, and installs those dependencies before the requested package. Use \fI\-\-no\-deps\fR to install only the named package. Use \fI\-u\fR or \fI\-\-upgrade\fR to upgrade an already installed package. Use \fI\-f\fR or \fI\-\-force\fR to let the package overwrite files that other packages already own (passes \fI\-f\fR to \fBpkgadd\fR). With a bare package name, \fI\-\-upgrade\fR never reinstalls the same version or downgrades; name the version (\fIname#version\-release\fR) or give a local .cpk file to do that. \fI\-\-upgrade\fR and \fI\-\-force\fR apply only to the package given on the command line, not to dependencies pulled in automatically. Repository packages are checked against the SHA256 \fBchecksum\fR in their .cpk.info before they are extracted; a package that cannot be verified is not installed.
 .TP
 .B add
 [\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <package>

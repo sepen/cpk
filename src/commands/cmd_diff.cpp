@@ -9,32 +9,47 @@ int cmd_diff(const std::vector<std::string>& args) {
     std::string installed_packages;
     run_pkginfo_installed(&installed_packages);
 
-    // Compare and display differences
+    // Split differences by direction with the same comparison as upgrade:
+    // an index that only carries an older build is not an upgrade, so it is
+    // listed apart instead of mixed in with what 'cpk upgrade' will install.
     std::istringstream installed_stream(installed_packages);
-    std::string diff_packages;
-    bool found_difference = false;
+    std::string upgrades;
+    std::string older_in_index;
 
-    // Read installed packages line by line and split into name & version
     std::string installed_pkgname, installed_pkgver;
     std::string package, pkgname, pkgver, pkgarch;
     while (installed_stream >> installed_pkgname >> installed_pkgver) {
-        if (find_package(installed_pkgname, package, pkgname, pkgver, pkgarch)) {
-            if (installed_pkgname == pkgname && installed_pkgver != pkgver) {
-                found_difference = true;
-                diff_packages += installed_pkgname + " " + installed_pkgver + " " + pkgver + "\n";
-            }
+        if (!find_package(installed_pkgname, package, pkgname, pkgver, pkgarch)) continue;
+        if (installed_pkgname != pkgname) continue;
+        const int cmp = compare_versions(installed_pkgver, pkgver);
+        const std::string line = installed_pkgname + " " + installed_pkgver + " " + pkgver + "\n";
+        if (cmp < 0) {
+            upgrades += line;
+        } else if (cmp > 0) {
+            older_in_index += line;
         }
     }
 
-    if (!found_difference) {
+    if (upgrades.empty() && older_in_index.empty()) {
         print_message("No differences found", GREEN);
+        return 0;
     }
-    else {
+
+    if (!upgrades.empty()) {
         if (CPK_VERBOSE) {
             print_header("Differences between installed and available packages", BLUE);
         }
         print_fmt_header("Package Installed Available");
-        print_fmt_lines(diff_packages);
+        print_fmt_lines(upgrades);
+    } else {
+        print_message("No packages with newer versions available", GREEN);
+    }
+
+    if (!older_in_index.empty()) {
+        print_message("");
+        print_message("Installed packages newer than the index (cpk upgrade leaves them alone):", YELLOW);
+        print_fmt_header("Package Installed Available");
+        print_fmt_lines(older_in_index);
     }
 
     return 0;

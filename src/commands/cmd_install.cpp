@@ -140,6 +140,24 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
     std::string upgrade_flag;
     if (is_package_installed(pkgname)) {
         if (allow_upgrade_if_installed) {
+            // A bare name means "the newest in the index", which may be older
+            // than what is installed: only a pinned name#version or a local
+            // .cpk file may reinstall the same version or downgrade.
+            const bool pinned = is_local_file || spec.find('#') != std::string::npos;
+            if (!pinned) {
+                const std::string installed_ver = get_installed_version(pkgname);
+                const int cmp = compare_versions(installed_ver, pkgver);
+                if (cmp == 0) {
+                    print_message("Package " + pkgname + " is up to date (" + installed_ver + ")", GREEN);
+                    return true;
+                }
+                if (cmp > 0) {
+                    print_message("Package " + pkgname + " " + installed_ver + " is newer than " + pkgver +
+                                  " in the index; not downgrading (install " + pkgname + "#" + pkgver +
+                                  " --upgrade to force it)", YELLOW);
+                    return true;
+                }
+            }
             print_header("Upgrading package " + pkgname, BLUE);
             upgrade_flag = "-u";
         } else {

@@ -145,7 +145,8 @@ For detailed help on a specific command, use `cpk help <command>`.
 
 - Loads installed packages using `pkginfo -i`.
 - For each one, looks up the version in the remote index (`CPKINDEX`).
-- Shows all entries where the local version differs from the repository version.
+- Lists the packages with a newer version in the index: what `cpk upgrade` would install.
+- Lists apart, under "Installed packages newer than the index", the ones where the index only has an older build. `cpk upgrade` leaves those alone.
 
 ### `cpk verify <package>`
 
@@ -185,6 +186,7 @@ For detailed help on a specific command, use `cpk help <command>`.
   - Extracts the package to access pre/post install scripts and README.
 - If already installed:
   - Continues only if `--upgrade` is specified; otherwise prints a warning.
+  - With a bare name, `--upgrade` follows the same rule as `cpk upgrade`: it does nothing when the installed version is the same as the index or newer. To reinstall or downgrade, name the version (`cpk install vim#9.0-1 --upgrade`) or give a local `.cpk` file.
 - Ensures the package archive exists locally.
 - Executes pre-install and post-install scripts when present.
 - Runs `pkgadd -r <CPK_INSTALL_ROOT> [ -u ] [ -f ] <package_file>` to install or upgrade.
