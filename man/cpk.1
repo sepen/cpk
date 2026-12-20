@@ -112,6 +112,18 @@ package that is not installed is an error.
 Download the package's port into \fBcpk_home_dir\fR and run \fBpkgmk \-d\fR
 in it. The package is built, not installed.
 .TP
+.B unpack \fIpackage\fR [\fIdir\fR]
+Download the package's \fB.cpk\fR and its \fB.cpk.info\fR into \fIdir\fR
+(default: the current directory), check the \fB.cpk\fR against the
+checksum in the \fB.cpk.info\fR and extract it, so the port is in
+\fIdir\fB/\fIname\fB/\fIversion\-release\fR ready to edit and build with
+\fBpkgmk\fR. An existing port directory is never overwritten. Nothing is
+installed; works as any user.
+.TP
+.B download \fIpackage\fR [\fIdir\fR]
+Like \fBunpack\fR, then run \fBpkgmk \-do\fR in the port to fetch its
+sources. A port already unpacked (and maybe edited) is used as it is.
+.TP
 .B verify \fIpackage\fR
 Fetch the port's sources (\fBpkgmk \-do\fR) and check its \fB.signature\fR
 with the public keys in \fI/etc/ports/\fR. Succeeds if any key verifies it.
