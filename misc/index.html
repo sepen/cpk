@@ -348,6 +348,102 @@
       color: var(--text-muted);
     }
 
+    /* Documentation: the README from GitHub in a dialog over the page */
+    .docs-toggle { justify-self: start; }
+    html.no-js .docs-toggle { visibility: hidden; }
+    .docs-dialog {
+      width: min(900px, 92vw);
+      height: 86vh;
+      max-height: 86vh;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      overflow: hidden;
+    }
+    .docs-dialog[open] { display: flex; flex-direction: column; }
+    .docs-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+    .docs-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .docs-bar h2 {
+      margin: 0;
+      flex: 1;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-soft);
+    }
+    .docs-bar a {
+      color: var(--accent);
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .docs-bar a:hover { text-decoration: underline; }
+    .docs-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-soft);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .docs-close:hover { color: var(--accent); border-color: var(--accent); }
+    .docs-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 28px 28px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-soft);
+    }
+    .docs-body h1, .docs-body h2, .docs-body h3, .docs-body h4 {
+      color: var(--text);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 1.6em 0 0.6em;
+    }
+    .docs-body h1 { font-size: 1.7rem; }
+    .docs-body h2 { font-size: 1.35rem; padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
+    .docs-body h3 { font-size: 1.1rem; }
+    .docs-body .markdown-heading { position: relative; scroll-margin-top: 16px; }
+    .docs-body .markdown-heading .anchor { display: none; }
+    .docs-body a { color: var(--accent); text-decoration: none; }
+    .docs-body a:hover { text-decoration: underline; }
+    .docs-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.1em 0.35em;
+    }
+    .docs-body pre {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+    .docs-body pre code { background: none; border: 0; padding: 0; font-size: 0.85em; }
+    .docs-body .highlight pre span { color: inherit; }
+    .docs-body table { border-collapse: collapse; margin: 1em 0; display: block; overflow-x: auto; }
+    .docs-body th, .docs-body td { border: 1px solid var(--border); padding: 6px 12px; text-align: left; vertical-align: top; }
+    .docs-body th { background: var(--bg-card); color: var(--text); font-weight: 600; }
+    .docs-body blockquote { margin: 1em 0; padding: 0 1em; border-left: 3px solid var(--border); color: var(--text-muted); }
+    .docs-body ul, .docs-body ol { padding-left: 1.6em; }
+    .docs-body img { max-width: 100%; }
+    .docs-status { color: var(--text-muted); padding: 24px 0; }
+
     .site-footer {
       flex-shrink: 0;
       margin-top: auto;
@@ -668,7 +764,12 @@
     </style>
   </noscript>
   <header>
-    <div class="header-spacer" aria-hidden="true"></div>
+    <button type="button" id="docsToggle" class="theme-toggle docs-toggle" aria-label="Show the documentation" title="Documentation">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+        <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+      </svg>
+    </button>
     <h1 class="site-title">
       <span class="brand">CPK</span>
       <span class="subtitle"> — CRUX Package Keeper</span>
@@ -769,8 +870,18 @@
   -->
   </main>
 
+  <dialog id="docsDialog" class="docs-dialog" aria-labelledby="docsTitle">
+    <div class="docs-bar">
+      <h2 id="docsTitle">cpk documentation</h2>
+      <a href="https://github.com/sepen/cpk#readme" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+      <button type="button" class="docs-close" id="docsClose" aria-label="Close the documentation">&times;</button>
+    </div>
+    <div class="docs-body" id="docsBody"></div>
+  </dialog>
+
   <footer class="site-footer">
-    <a href="https://github.com/sepen/cpk" target="_blank" rel="noopener noreferrer">cpk on GitHub</a>
+    <a href="https://github.com/sepen/cpk#readme" id="docsLink" target="_blank" rel="noopener noreferrer">Documentation</a>
+    · <a href="https://github.com/sepen/cpk" target="_blank" rel="noopener noreferrer">cpk on GitHub</a>
     · CRUX Package Keeper for
     <a href="https://crux.nu" target="_blank" rel="noopener noreferrer">CRUX Linux</a>.
   </footer>
@@ -1067,6 +1178,88 @@ document.getElementById("archSelect").addEventListener("change", applyFilters);
     syncAria();
   });
   syncAria();
+})();
+
+// Documentation: the README of sepen/cpk, rendered by GitHub, in a dialog.
+// GitHub returns it as sanitized HTML; links between sections stay in the
+// dialog and relative links go to the file on GitHub.
+(function initDocs() {
+  const REPO = "sepen/cpk";
+  const README_API = `https://api.github.com/repos/${REPO}/readme`;
+  const BLOB = `https://github.com/${REPO}/blob/HEAD/`;
+  const RAW = `https://raw.githubusercontent.com/${REPO}/HEAD/`;
+  const dialog = document.getElementById("docsDialog");
+  const body = document.getElementById("docsBody");
+  let loaded = false;
+
+  function clean(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("script, style, iframe, object, embed, form").forEach(el => el.remove());
+    doc.querySelectorAll("*").forEach(el => {
+      for (const attr of [...el.attributes]) {
+        if (/^on/i.test(attr.name)) el.removeAttribute(attr.name);
+      }
+    });
+    doc.querySelectorAll("a[href]").forEach(a => {
+      const href = a.getAttribute("href");
+      if (href.startsWith("#")) return;
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(href)) a.setAttribute("href", BLOB + href.replace(/^\.?\//, ""));
+      if (!/^(https?|mailto):/i.test(a.getAttribute("href"))) { a.removeAttribute("href"); return; }
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    });
+    doc.querySelectorAll("img[src]").forEach(img => {
+      const src = img.getAttribute("src");
+      if (!/^https?:/i.test(src)) img.setAttribute("src", RAW + src.replace(/^\.?\//, ""));
+    });
+    return doc.body.innerHTML;
+  }
+
+  async function load() {
+    body.innerHTML = "<p class='docs-status'>Loading the documentation...</p>";
+    try {
+      let html = sessionStorage.getItem("cpk-readme");
+      if (!html) {
+        const res = await fetch(README_API, { headers: { Accept: "application/vnd.github.html+json" } });
+        if (!res.ok) throw new Error("GitHub answered " + res.status);
+        html = clean(await res.text());
+        try { sessionStorage.setItem("cpk-readme", html); } catch (e) {}
+      }
+      body.innerHTML = html;
+      loaded = true;
+    } catch (err) {
+      console.error("Failed to load the README:", err);
+      body.innerHTML = "<p class='docs-status'>Could not load the documentation. " +
+        "<a href='https://github.com/" + REPO + "#readme' target='_blank' rel='noopener noreferrer'>Read it on GitHub</a>.</p>";
+    }
+  }
+
+  function open(e) {
+    if (e) e.preventDefault();
+    if (!loaded) load();
+    dialog.showModal();
+    body.focus();
+  }
+
+  // "#section" links: GitHub prefixes heading ids with "user-content-"
+  body.addEventListener("click", function (e) {
+    const a = e.target.closest("a[href^='#']");
+    if (!a) return;
+    e.preventDefault();
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    const target = document.getElementById("user-content-" + id) || document.getElementById(id);
+    // The anchor itself is hidden: scroll to its heading
+    const heading = target && (target.closest(".markdown-heading") || target);
+    if (heading) heading.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  // Close on a click on the backdrop
+  dialog.addEventListener("click", function (e) {
+    if (e.target === dialog) dialog.close();
+  });
+  document.getElementById("docsClose").addEventListener("click", () => dialog.close());
+  document.getElementById("docsToggle").addEventListener("click", open);
+  document.getElementById("docsLink").addEventListener("click", open);
+  body.tabIndex = -1;
 })();
 
 // Start: replace noscript fallback with loading text, then fetch indexes
