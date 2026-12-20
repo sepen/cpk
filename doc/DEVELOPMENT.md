@@ -1,3 +1,26 @@
+## Building from source
+
+cpk needs a C++17 compiler, pkg-config, libcurl and libarchive. To run it,
+it also needs pkgutils (`pkgadd`, `pkgrm`, `pkginfo`, `pkgmk`), so it is
+only useful on CRUX; elsewhere it builds but can only be tested in a CRUX
+container (see below).
+
+On CRUX everything is in core. On Debian or Ubuntu:
+```shell
+sudo apt install build-essential pkg-config libarchive-dev libcurl4-openssl-dev
+```
+
+`configure` and `Makefile.in` are in the repository, so a fresh checkout
+builds with:
+```shell
+./configure
+make
+```
+
+After changing `configure.ac` or `Makefile.am`, regenerate them with
+`autoreconf -fi` (needs autoconf and automake) and commit the results.
+
+
 ## Working with CRUX Containers
 
 ### Testing cpk commands
@@ -16,7 +39,7 @@ Common workflow inside the container:
 cd /work && \
     ./configure && \
     make && make install
-install -D -m 0755 /var/lib/cpk
+install -d -m 0755 /var/lib/cpk
 # Run cpk commands
 cpk list
 cpk update
@@ -127,7 +150,7 @@ prt-get diff
 prt-get sysup
 # Archive packages and update repository index
 cpk archive /usr/ports /cpk-repo
-cpk index /cpk-repo
+cpk index --aliases /etc/prt-get.aliases /cpk-repo
 ```
 
 The repository files created inside the container are automatically available on the host system at:
