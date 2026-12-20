@@ -48,17 +48,17 @@ Verify integrity of package source files. Uses the system index; reuses an extra
 Must be run as \fBroot\fR. Build a package from source files.
 .TP
 .B install
-[\fI\-\-upgrade\fR] [\fI\-\-no\-deps\fR] <package>
+[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <package>
 .br
 .B install
-[\fI\-\-upgrade\fR] [\fI\-\-no\-deps\fR] <path/to/package.cpk>
-Must be run as \fBroot\fR. Install or upgrade packages on the system. By default reads metadata from the repository (or the local .cpk), resolves direct dependencies recursively, and installs those dependencies before the requested package. Use \fI\-\-no\-deps\fR to install only the named package. Use \fI\-\-upgrade\fR to upgrade an already installed package; \fI\-\-upgrade\fR applies only to the package given on the command line, not to dependencies pulled in automatically. Repository packages are checked against the SHA256 \fBchecksum\fR in their .cpk.info before they are extracted; a package that cannot be verified is not installed.
+[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <path/to/package.cpk>
+Must be run as \fBroot\fR. Install or upgrade packages on the system. By default reads metadata from the repository (or the local .cpk), resolves direct dependencies recursively, and installs those dependencies before the requested package. Use \fI\-\-no\-deps\fR to install only the named package. Use \fI\-u\fR or \fI\-\-upgrade\fR to upgrade an already installed package. Use \fI\-f\fR or \fI\-\-force\fR to let the package overwrite files that other packages already own (passes \fI\-f\fR to \fBpkgadd\fR). \fI\-\-upgrade\fR and \fI\-\-force\fR apply only to the package given on the command line, not to dependencies pulled in automatically. Repository packages are checked against the SHA256 \fBchecksum\fR in their .cpk.info before they are extracted; a package that cannot be verified is not installed.
 .TP
 .B add
-[\fI\-\-upgrade\fR] [\fI\-\-no\-deps\fR] <package>
+[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <package>
 .br
 .B add
-[\fI\-\-upgrade\fR] [\fI\-\-no\-deps\fR] <path/to/package.cpk>
+[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <path/to/package.cpk>
 Alias for \fBinstall\fR (same options and behavior).
 .TP
 .B uninstall
@@ -141,7 +141,10 @@ Install a package from a local .cpk file:
 Upgrade an installed package:
 .B cpk install --upgrade htop
 .br
-.B cpk add --upgrade htop
+.B cpk add -u htop
+.TP
+Install a package over files another package already owns:
+.B cpk add --force u-boot-tools
 .TP
 Uninstall a package:
 .B cpk uninstall htop

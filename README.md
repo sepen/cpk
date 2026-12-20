@@ -164,17 +164,19 @@ For detailed help on a specific command, use `cpk help <command>`.
 - Runs `pkgmk -d` inside the source directory to build the package.
 - Prints a success message or an error if the build fails.
 
-### `cpk install <package> [--upgrade] [--no-deps]`
-### `cpk install <path/to/package.cpk> [--upgrade] [--no-deps]`
-### `cpk add <package> [--upgrade] [--no-deps]`
-### `cpk add <path/to/package.cpk> [--upgrade] [--no-deps]`
+### `cpk install <package> [-u|--upgrade] [-f|--force] [--no-deps]`
+### `cpk install <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]`
+### `cpk add <package> [-u|--upgrade] [-f|--force] [--no-deps]`
+### `cpk add <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]`
 
 **Usage**: one required argument (package name or path to `.cpk`), optional flags
 
 - Can install from repository or from a local `.cpk` file.
 - `add` is an alias for `install` (same options and behavior).
 - **Dependency order**: by default, resolves dependencies from `CPKINDEX` recursively before installing the requested package. Local `.cpk` paths use `Pkgfile`. Use **`--no-deps`** to install only that package.
-- **`--upgrade`** applies only to the package named on the command line, not to dependencies pulled in automatically.
+- **`-u`/`--upgrade`** upgrades the package if it is already installed.
+- **`-f`/`--force`** passes `-f` to `pkgadd`, so the package may overwrite files that other packages already own (`pkgadd` then removes those files from the other packages' entries in its database).
+- `--upgrade` and `--force` apply only to the package named on the command line, not to dependencies pulled in automatically.
 - If installing from repository:
   - Finds the package in `CPKINDEX` (newest version, or an exact **`pkgname#version-release`** if you specify it).
   - Downloads the `.cpk` and checks its SHA256 against the `checksum` field of its `.cpk.info` before extracting it. A package without a `.cpk.info` checksum, or whose archive does not match, is not installed. `cpk build` and `cpk verify` apply the same check.
@@ -185,12 +187,14 @@ For detailed help on a specific command, use `cpk help <command>`.
   - Continues only if `--upgrade` is specified; otherwise prints a warning.
 - Ensures the package archive exists locally.
 - Executes pre-install and post-install scripts when present.
-- Runs `pkgadd -r <CPK_INSTALL_ROOT> [ -u ] <package_file>` to install or upgrade.
+- Runs `pkgadd -r <CPK_INSTALL_ROOT> [ -u ] [ -f ] <package_file>` to install or upgrade.
 - Displays the README (if available) after installation.
 - Examples:
   - `cpk install vim` - Install from repository (dependencies first)
   - `cpk install vim --no-deps` - Install only `vim`
   - `cpk install bash#5.2-1` - Install a specific version from the index
+  - `cpk add vim -u` - Upgrade `vim` if it is installed
+  - `cpk add u-boot-tools --force` - Install over files another package already owns
   - `cpk install /tmp/mypackage#4.1.0-1.i686.cpk` - Install from local file
   - `sudo cpk add /tmp/mypackage#4.1.0-1.i686.cpk` - Same as `install` with sudo
 
