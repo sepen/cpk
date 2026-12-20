@@ -45,4 +45,16 @@ check "upgrade <package> that is newer exits 0" exited_ok
 cpk upgrade
 check "upgrade without packages does not downgrade" version_is cpk-test-lib 9.9-1
 
+# install --upgrade with a bare name follows the same rule as upgrade; a
+# pinned name#version is an explicit request and may downgrade.
+cpk install --upgrade cpk-test-lib
+check "install --upgrade <name> does not downgrade" version_is cpk-test-lib 9.9-1
+check "install --upgrade <name> says it is not downgrading" output_has "not downgrading"
+check "install --upgrade <name> that is newer exits 0" exited_ok
+cpk install --upgrade cpk-test-lib#1.1-3
+check "install --upgrade <name#version> downgrades on request" version_is cpk-test-lib 1.1-3
+cpk install --upgrade cpk-test-lib
+check "install --upgrade <name> says when it is up to date" output_has "Package cpk-test-lib is up to date (1.1-3)"
+check "install --upgrade <name> up to date does not reinstall" output_lacks "Upgrading package"
+
 finish
