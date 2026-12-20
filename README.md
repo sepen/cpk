@@ -91,7 +91,7 @@ gvim  9.1.1918-1
 
 ```
 cpk info <package> [--name | --version | --arch | --description | --url | --dependencies
-                    | --runtime-dependencies | --built-with]
+                    | --runtime-dependencies]
 ```
 
 Shows a package's metadata, read from its `.cpk.info` in the repository
@@ -110,7 +110,6 @@ Description  | Vi IMproved, a highly configurable text editor
 URL          | https://www.vim.org
 Dependencies | acl ncurses
 Runtime deps | acl glibc ncurses
-Built with   | 
 
 $ cpk info vim --version
 9.1.1918-1
@@ -446,10 +445,9 @@ url: https://www.vim.org
 dependencies: acl ncurses
 runtime-dependencies: acl glibc ncurses
 needed: libacl.so.1 libncursesw.so.6 libm.so.6 libc.so.6
-built-with:
 ```
 
-`dependencies` is the `Pkgfile`'s `# Depends on:` line; the last three are
+`dependencies` is the `Pkgfile`'s `# Depends on:` line; the last two are
 explained below. Packages archived by older versions of cpk lack them.
 
 ### Runtime dependencies
@@ -469,15 +467,11 @@ packages for any architecture can be archived anywhere) and records in the
 - `runtime-dependencies`: the packages that own those libraries, looked up
   in the package database of the machine `cpk archive` runs on, which
   should be the one that built the ports. A library no installed package
-  owns is reported with a warning;
-- `built-with`: the packages of the `# Optional:` line that were
-  installed there. They are shown by `cpk info` and never installed
-  automatically: many are only needed to build.
+  owns is reported with a warning.
 
 `cpk index` writes the `Pkgfile` dependencies plus the runtime ones to
 `CPKINDEX`, so `install`, `deps` and `deptree` include them. Libraries
-loaded with `dlopen` and files read at run time are not detected; for those
-`built-with` shows what the package was built with.
+loaded with `dlopen` and files read at run time are not detected.
 
 `CPKINDEX` lists one package per line with its dependencies
 (see [doc/CPKINDEX.example](doc/CPKINDEX.example)):

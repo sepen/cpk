@@ -39,7 +39,7 @@ int cmd_info(const std::vector<std::string>& args) {
     bool info_from_file = false;
 
     std::string name, version, arch, description, url, dependencies;
-    std::map<std::string, std::string> extra;  // runtime-dependencies, built-with, ...
+    std::map<std::string, std::string> extra;  // runtime-dependencies, needed
 
     if (cpk_file_readable(info_read) && parse_cpk_info(info_read, name, version, arch, description, url, dependencies)) {
         info_from_file = true;
@@ -118,9 +118,6 @@ int cmd_info(const std::vector<std::string>& args) {
         if (extra.count("runtime-dependencies")) {
             print_message(bold("Runtime deps ") + "| " + extra["runtime-dependencies"]);
         }
-        if (extra.count("built-with")) {
-            print_message(bold("Built with   ") + "| " + extra["built-with"]);
-        }
     }
     else if (field_filter == "name") {
         print_message(name);
@@ -148,9 +145,6 @@ int cmd_info(const std::vector<std::string>& args) {
     }
     else if (field_filter == "runtime-dependencies") {
         print_message(extra["runtime-dependencies"]);
-    }
-    else if (field_filter == "built-with") {
-        print_message(extra["built-with"]);
     }
     else {
         print_error("Unknown field: " + field_filter);

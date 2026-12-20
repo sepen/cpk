@@ -1,7 +1,6 @@
 # Description: cpk test fixture (hand-made ELF files of every class and byte order)
 # URL: https://github.com/sepen/cpk
 # Maintainer: cpk test suite
-# Optional: cpk-test-provider cpk-test-absent
 
 name=cpk-test-elf
 version=1.0

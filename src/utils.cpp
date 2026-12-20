@@ -308,7 +308,6 @@ void print_help_info() {
     print_message("  --url                    Show package URL only");
     print_message("  --dependencies           Show what install pulls in: Pkgfile plus runtime dependencies");
     print_message("  --runtime-dependencies   Show the packages its binaries link against only");
-    print_message("  --built-with             Show the optional dependencies it was built with only");
     print_message("\nExamples:");
     print_message("  cpk info vim");
     print_message("  cpk info vim --version");

@@ -17,8 +17,7 @@ static bool ends_with(const std::string& str, const std::string& suffix) {
 
 // Installed packages and the shared libraries they own, read from the
 // pkgutils database of the system cpk archive runs on: the builder, where
-// each port was just built with its dependencies (optional ones included)
-// installed.
+// each port was just built with its dependencies installed.
 struct InstalledPackages {
     std::set<std::string> names;
     // library file name (e.g. libz.so.1) -> (path, package) for every owner
@@ -66,7 +65,6 @@ static std::string library_owner(const InstalledPackages& db, const std::string&
 struct RuntimeInfo {
     std::vector<std::string> needed;                // libraries from outside the package
     std::vector<std::string> runtime_dependencies;  // packages that own them
-    std::vector<std::string> built_with;            // optional deps installed at build time
 };
 
 static void append_unique(std::vector<std::string>& list, const std::string& value) {
@@ -85,7 +83,7 @@ static std::string join(const std::vector<std::string>& list) {
 // DT_NEEDED entries of its ELF files and find which installed package owns
 // each library. Libraries the package ships itself are left out.
 static RuntimeInfo runtime_info(const fs::path& package_path, const std::string& name,
-                                const std::string& optional, const InstalledPackages& db) {
+                                const InstalledPackages& db) {
     RuntimeInfo info;
     std::vector<ElfDynInfo> elfs;
     std::vector<std::string> files;
@@ -115,11 +113,6 @@ static RuntimeInfo runtime_info(const fs::path& package_path, const std::string&
     }
     std::sort(info.runtime_dependencies.begin(), info.runtime_dependencies.end());
 
-    std::istringstream optional_in(optional);
-    std::string candidate;
-    while (optional_in >> candidate) {
-        if (db.names.count(candidate)) append_unique(info.built_with, candidate);
-    }
     return info;
 }
 
@@ -170,7 +163,7 @@ int cmd_archive(const std::vector<std::string>& args) {
 
             // Parse Pkgfile once to get all needed values
             std::string name, version, release;
-            std::string pkgdesc, pkgurl, pkgdeps, pkgoptional;
+            std::string pkgdesc, pkgurl, pkgdeps;
             std::vector<std::string> sources;
             std::string line;
             while (std::getline(pkgfile, line)) {
@@ -194,8 +187,6 @@ int cmd_archive(const std::vector<std::string>& args) {
                     pkgurl = trimmed_line.substr(6); // Extract after '# URL:'
                 } else if (trimmed_line.find("# Depends on:") == 0) {
                     pkgdeps = trimmed_line.substr(13); // Extract after '# Depends on:'
-                } else if (trimmed_line.find("# Optional:") == 0) {
-                    pkgoptional = trimmed_line.substr(11);
                 }
             }
             pkgfile.close();
@@ -230,7 +221,7 @@ int cmd_archive(const std::vector<std::string>& args) {
                             db = read_package_database();
                             db_loaded = true;
                         }
-                        const RuntimeInfo runtime = runtime_info(package_path, name, pkgoptional, db);
+                        const RuntimeInfo runtime = runtime_info(package_path, name, db);
                         // Write .cpk.info file
                         std::ofstream info_file(info_path);
                         if (info_file.is_open()) {
@@ -243,7 +234,6 @@ int cmd_archive(const std::vector<std::string>& args) {
                             info_file << "dependencies: " << trim_leading(pkgdeps) << "\n";
                             info_file << "runtime-dependencies: " << join(runtime.runtime_dependencies) << "\n";
                             info_file << "needed: " << join(runtime.needed) << "\n";
-                            info_file << "built-with: " << join(runtime.built_with) << "\n";
                             info_file.close();
 
                             if (CPK_VERBOSE) {

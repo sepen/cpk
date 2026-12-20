@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runtime dependencies: cpk archive reads the ELF files of each package and
 # records, in its .cpk.info, the packages that own the libraries they link
-# against and the optional dependencies installed at build time; cpk index
+# against; cpk index
 # adds those packages to the dependencies in CPKINDEX.
 . "${srcdir:-.}/tests/lib.sh"
 
@@ -36,7 +36,7 @@ check "needed reads a string table past the first MiB" field_has "$ELF_INFO" nee
 check "needed keeps a library no package provides" field_has "$ELF_INFO" needed libcpkmissing.so.9
 check "needed leaves out the package's own libraries" field_lacks "$ELF_INFO" needed libcpkself.so.1
 check "runtime-dependencies names the owner of the libraries" field_is "$ELF_INFO" runtime-dependencies cpk-test-provider
-check "built-with lists the installed optional dependencies" field_is "$ELF_INFO" built-with cpk-test-provider
+check "no built-with field" file_lacks "$ELF_INFO" "built-with"
 check "Pkgfile dependencies stay apart" field_is "$ELF_INFO" dependencies ""
 
 check "a real binary needs its shared library" field_has "$BIN_INFO" needed libcpktestso.so.1
@@ -52,9 +52,6 @@ check "index adds runtime dependencies to CPKINDEX" grep -q "^cpk-test-bin#1.0-1
 cpk update
 cpk info cpk-test-bin
 check "info shows the runtime dependencies" output_has "Runtime deps"
-check "info shows what it was built with" output_has "Built with"
-cpk info cpk-test-bin --built-with
-check "info --built-with prints the field" output_has "cpk-test-so"
 cpk deps cpk-test-bin
 check "deps includes runtime dependencies" output_has "cpk-test-so"
 cpk info cpk-test-bin --runtime-dependencies

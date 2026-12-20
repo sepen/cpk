@@ -81,7 +81,6 @@ info)
 		'--url[show url only]'
 		'--dependencies[show dependencies only]'
 		'--runtime-dependencies[show the packages its binaries link against]'
-		'--built-with[show the optional dependencies it was built with]'
 	)
 	_describe -t options 'info option' _cpk_info_flags
 	;;
