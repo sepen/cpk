@@ -28,7 +28,8 @@ and rebuilt, from what was downloaded, with no separate source package.
 - **Verified**: checked against its SHA-256 before it is installed.
 - **Complete dependencies**: the libraries its binaries link against are
   dependencies too ([details](#runtime-dependencies)).
-- **Rebuildable**: `cpk build` rebuilds it from the embedded port.
+- **Rebuildable**: `cpk download` gives its port and sources, ready for
+  `pkgmk` ([recipe](#customize-a-package)).
 - **Any version**: `cpk install name#version-release`
   ([recipe](#go-back-to-an-older-version)).
 - **Architecture-aware**: packages for another architecture are refused.
@@ -577,13 +578,15 @@ cpk search vim                               # which versions are there?
 sudo cpk install --upgrade vim#9.1.1270-1    # install that one
 ```
 
-If the version you want needs building, for example because it is not
-published for your architecture or you want it built against what you have
-installed, build it from its port instead:
+To have it built against what you have installed, rebuild it from its port
+instead; only installing needs root:
 
 ```sh
-sudo cpk build vim#9.1.1270-1
-sudo pkgadd -u /var/lib/cpk/vim/9.1.1270-1/vim#9.1.1270-1.pkg.tar.gz
+cd ~/ports
+cpk download vim#9.1.1270-1    # its port and sources in ~/ports/vim/9.1.1270-1
+cd vim/9.1.1270-1
+fakeroot pkgmk -f              # rebuild it as yourself
+sudo pkgadd -u vim#9.1.1270-1.pkg.tar.gz
 ```
 
 `cpk diff` keeps reporting the newer version, and `cpk upgrade` installs it
