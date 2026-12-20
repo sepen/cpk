@@ -12,7 +12,7 @@ static bool ends_with(const std::string& str, const std::string& suffix) {
 
 int cmd_archive(const std::vector<std::string>& args) {
     if (args.size() != 2) {
-        print_message("Usage: cpk archive <prtdir> <repo>", YELLOW);
+        print_message("Usage: cpk archive <prtdir> <repo>");
         return 1;
     }
     fs::path ports_dir = args[0];
@@ -23,11 +23,11 @@ int cmd_archive(const std::vector<std::string>& args) {
     bool failed = false;
 
     if (CPK_VERBOSE) {
-        print_header("Creating .cpk archive(s) from ports in " + ports_dir.string(), BLUE);
+        print_header("Creating .cpk archive(s) from ports in " + ports_dir.string());
     }
 
     if (!fs::is_directory(ports_dir)) {
-        print_message("Directory does not exist: " + ports_dir.string(), RED);
+        print_error("Directory does not exist: " + ports_dir.string());
         return 1;
     }
 
@@ -125,11 +125,11 @@ int cmd_archive(const std::vector<std::string>& args) {
                                 print_message("Generated " + info_path.string());
                             }
                         } else {
-                            print_message("Failed to create .cpk.info file: " + info_path.string(), RED);
+                            print_error("Failed to create .cpk.info file: " + info_path.string());
                             failed = true;
                         }
                     } else {
-                        print_message("Failed to calculate checksum for " + cpk_path.string(), RED);
+                        print_error("Failed to calculate checksum for " + cpk_path.string());
                         failed = true;
                     }
                 } else if (fs::exists(info_path)) {

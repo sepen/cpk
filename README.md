@@ -85,6 +85,21 @@ General Options:
 
 For detailed help on a specific command, use `cpk help <command>`.
 
+### Output
+
+Output follows the style of Homebrew:
+
+```
+==> Upgrading cpk-test-lib 1.0-1 -> 1.1-1      a step (blue arrow with --color)
+==> Upgraded cpk-test-lib to 1.1-1             the result (green arrow with --color)
+Warning: vim 9.1-1 is already installed        on stderr ("Warning" yellow with --color)
+Error: No package named nope in the index      on stderr ("Error" red with --color)
+```
+
+Other lines are plain. With `--verbose` cpk also shows each download, the
+files it extracts and the `pkgadd`/`pkgrm`/`pkgmk` command lines it runs.
+Colors are off unless `-C`/`--color` or `cpk_color_mode true` turns them on.
+
 ## Command Reference
 
 ### `cpk update`

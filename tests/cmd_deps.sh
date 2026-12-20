@@ -14,7 +14,7 @@ cpk deps cpk-test-lib
 check "deps reports packages without dependencies" output_has "No dependencies"
 
 cpk deps cpk-test-missing
-check "deps reports unknown packages" output_has "not found"
+check "deps reports unknown packages" output_has "No package named"
 check "deps of an unknown package exits non-zero" exited_failed
 
 finish

@@ -26,7 +26,7 @@ check "verify does not extract a mismatching .cpk" [ ! -d "$HOME_DIR/cpk-test-ap
 restore_cpk cpk-test-app-extras
 
 cpk verify cpk-test-missing
-check "verify reports unknown packages" output_has "not found"
+check "verify reports unknown packages" output_has "No package named"
 check "verify of an unknown package exits non-zero" exited_failed
 
 cpk verify

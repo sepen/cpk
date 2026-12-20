@@ -4,18 +4,18 @@
 setup_updated_repo
 
 cpk install cpk-test-app
-check "install reports success" output_has "Package installed successfully"
+check "install reports success" output_has "Installed cpk-test-app"
 check "install exits 0" exited_ok
 check "install installs the package" installed cpk-test-app
 check "install pulls in dependencies" installed cpk-test-lib
-check "install installs dependencies first" comes_before "Installing package cpk-test-lib" "Installing package cpk-test-app"
+check "install installs dependencies first" comes_before "Installing cpk-test-lib" "Installing cpk-test-app"
 check "install matches the exact name, not a prefix" not_installed cpk-test-app-extras
 check "install puts the package files on the system" [ -f /usr/share/cpk-test/app.txt ]
 check "install runs the post-install script" [ -f /var/lib/cpk-test-app.post-install ]
 check "install prints the port README" output_has "cpk-test-app README marker"
 
 cpk install cpk-test-app
-check "install skips packages already installed" output_lacks "Installing package"
+check "install skips packages already installed" output_lacks "==> Installing"
 check "install of an installed package exits 0" exited_ok
 check "install says the package is already installed" output_has "is already installed"
 
@@ -70,7 +70,7 @@ check "shell metacharacters in arguments are not run" [ ! -e "$WORK/injected" ]
 write_conf "file://$REPO/"
 
 cpk install cpk-test-missing
-check "install reports unknown packages" output_has "not found"
+check "install reports unknown packages" output_has "No package named"
 check "install of an unknown package exits non-zero" exited_failed
 
 cpk install

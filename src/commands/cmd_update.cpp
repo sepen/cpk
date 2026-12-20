@@ -72,12 +72,12 @@ int cmd_update(const std::vector<std::string>& args) {
     (void)args;
 
     if(!fs::is_directory(CPK_HOME_DIR)) {
-        print_message("Home directory does not exists " + CPK_HOME_DIR, RED);
+        print_error("Home directory does not exist: " + CPK_HOME_DIR);
         return 1;
     }
 
     if (!cpk_is_privileged_process()) {
-        print_message("cpk update must be run as root to refresh the system index under " + CPK_HOME_DIR + ".", RED);
+        print_error("cpk update must be run as root to refresh the system index under " + CPK_HOME_DIR);
         return 1;
     }
 
@@ -85,10 +85,10 @@ int cmd_update(const std::vector<std::string>& args) {
     const bool had_index = fs::exists(index_file);
     if (CPK_VERBOSE) {
         if (!had_index) {
-            print_header("Initializing index of available packages", BLUE);
+            print_header("Initializing index of available packages");
         }
         else {
-            print_header("Updating index of available packages", BLUE);
+            print_header("Updating index of available packages");
         }
     }
 
@@ -109,19 +109,19 @@ int cmd_update(const std::vector<std::string>& args) {
     const std::string new_index_file = index_file + ".new";
     const std::string keep_note = had_index ? "; keeping the previous index" : "";
     if (!download_file(index_url, new_index_file, true)) {
-        print_message("Failed to update index file " + index_file + keep_note, RED);
+        print_error("Failed to update index file " + index_file + keep_note);
         fs::remove(new_index_file);
         return 1;
     }
     if (!index_has_packages(new_index_file)) {
-        print_message("Downloaded index from " + index_url + " lists no packages" + keep_note, RED);
+        print_error("Downloaded index from " + index_url + " lists no packages" + keep_note);
         fs::remove(new_index_file);
         return 1;
     }
     std::error_code rename_error;
     fs::rename(new_index_file, index_file, rename_error);
     if (rename_error) {
-        print_message("Failed to replace index file " + index_file + ": " + rename_error.message(), RED);
+        print_error("Failed to replace index file " + index_file + ": " + rename_error.message());
         fs::remove(new_index_file);
         return 1;
     }
@@ -133,7 +133,7 @@ int cmd_update(const std::vector<std::string>& args) {
 
     std::ifstream index_in(index_file);
     if (!index_in.is_open()) {
-        print_message("Error opening index file: " + index_file, RED);
+        print_error("Cannot open index file " + index_file);
         return 1;
     }
 
@@ -172,15 +172,15 @@ int cmd_update(const std::vector<std::string>& args) {
         return 0;
     }
     if (!new_labels.empty()) {
-        print_message("New packages: " + std::to_string(new_labels.size()));
+        print_header("New packages (" + std::to_string(new_labels.size()) + ")");
         for (const std::string& p : new_labels) {
-            print_message("- " + p);
+            print_message(p);
         }
     }
     if (!updated_labels.empty()) {
-        print_message("Updated packages: " + std::to_string(updated_labels.size()));
+        print_header("Updated packages (" + std::to_string(updated_labels.size()) + ")");
         for (const std::string& p : updated_labels) {
-            print_message("- " + p);
+            print_message(p);
         }
     }
     return 0;

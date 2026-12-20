@@ -82,7 +82,7 @@ static bool visit_for_plan(const std::string& spec,
             visit_stack.erase(spec);
             return false;
         }
-        print_message("Warning: dependency \"" + spec + "\" is not in the package index (skipping; often a virtual or footprint name).", YELLOW);
+        print_warning("Dependency " + spec + " is not in the index; skipping it (often a virtual or footprint name)");
         visit_stack.erase(spec);
         done.insert(spec);
         return true;
@@ -90,7 +90,7 @@ static bool visit_for_plan(const std::string& spec,
 
     std::vector<std::string> deps;
     if (!get_package_dependency_names(spec, deps)) {
-        print_message("Failed to read dependency metadata for \"" + spec + "\" while resolving the install plan.", RED);
+        print_error("Failed to read the dependencies of " + spec);
         visit_stack.erase(spec);
         return false;
     }
@@ -119,7 +119,7 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
             package_file = spec;
             package = fs::path(spec).filename().string();
         } else {
-            print_message("Invalid .cpk file format: " + spec, RED);
+            print_error("Invalid .cpk file format: " + spec);
             return false;
         }
     } else {
@@ -132,41 +132,44 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
     // the system (e.g. cpk_repo_url pointing at the x86_64 repo on arm64).
     const std::string system_arch = get_system_architecture();
     if (pkgarch != system_arch) {
-        print_message("Package " + package + " is built for " + pkgarch + ", but this system is " +
-                      system_arch + "; not installing it (check cpk_repo_url in " + CPK_CONF_FILE + ")", RED);
+        print_error(package + " is built for " + pkgarch + ", but this system is " + system_arch +
+                    "; not installing it (check cpk_repo_url in " + CPK_CONF_FILE + ")");
         return false;
     }
 
     std::string upgrade_flag;
+    std::string done_message;
     if (is_package_installed(pkgname)) {
+        const std::string installed_ver = get_installed_version(pkgname);
+        const int cmp = compare_versions(installed_ver, pkgver);
         if (allow_upgrade_if_installed) {
             // A bare name means "the newest in the index", which may be older
             // than what is installed: only a pinned name#version or a local
             // .cpk file may reinstall the same version or downgrade.
             const bool pinned = is_local_file || spec.find('#') != std::string::npos;
-            if (!pinned) {
-                const std::string installed_ver = get_installed_version(pkgname);
-                const int cmp = compare_versions(installed_ver, pkgver);
-                if (cmp == 0) {
-                    print_message("Package " + pkgname + " is up to date (" + installed_ver + ")", GREEN);
-                    return true;
-                }
-                if (cmp > 0) {
-                    print_message("Package " + pkgname + " " + installed_ver + " is newer than " + pkgver +
-                                  " in the index; not downgrading (install " + pkgname + "#" + pkgver +
-                                  " --upgrade to force it)", YELLOW);
-                    return true;
-                }
+            if (!pinned && cmp == 0) {
+                print_warning(pkgname + " " + installed_ver + " is already installed and up-to-date");
+                return true;
             }
-            print_header("Upgrading package " + pkgname, BLUE);
+            if (!pinned && cmp > 0) {
+                print_warning(pkgname + " " + installed_ver + " is newer than " + pkgver +
+                              " in the index; not downgrading");
+                print_message("To downgrade it, run:\n  cpk install --upgrade " + pkgname + "#" + pkgver);
+                return true;
+            }
+            print_header("Upgrading " + pkgname + " " + installed_ver + " -> " + pkgver);
             upgrade_flag = "-u";
+            done_message = "Upgraded " + pkgname + " to " + pkgver;
         } else {
-            print_message("Package " + pkgname + " is already installed", YELLOW);
+            print_warning(pkgname + " " + installed_ver + " is already installed");
+            if (cmp < 0) {
+                print_message("To upgrade to " + pkgver + ", run:\n  cpk install --upgrade " + pkgname);
+            }
             return true;
         }
     } else {
-        print_header("Installing package " + pkgname, BLUE);
-        upgrade_flag = "";
+        print_header("Installing " + pkgname + " " + pkgver);
+        done_message = "Installed " + pkgname + " " + pkgver;
     }
 
     std::string cache_dir = get_cache_dir();
@@ -175,7 +178,7 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
     if (is_local_file) {
         if (!fs::is_directory(package_source)) {
             if (!extract_package(package_file, cache_dir)) {
-                print_message("Failed to extract package sources", RED);
+                print_error("Failed to extract " + package_file);
                 return false;
             }
         }
@@ -185,13 +188,13 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
         // Always verify the archive and re-extract it: an extracted tree left
         // in the cache (e.g. by 'cpk info') may not have been verified.
         if (!fetch_verified_package(package, package_path) || !extract_package(package_path, cache_dir)) {
-            print_message("Failed to retrieve package sources", RED);
+            print_error("Failed to retrieve " + package);
             return false;
         }
 
         package_file = find_package_file(package_source, pkgname, pkgver);
         if (!fs::exists(package_file)) {
-            print_message("Package file not found", YELLOW);
+            print_error("No package file for " + pkgname + " " + pkgver + " in " + package_source);
             return false;
         }
     }
@@ -207,11 +210,11 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
     if (CPK_VERBOSE) {
         std::string command_line = CPK_PKGADD_CMD;
         for (const auto& a : pkgadd_args) command_line += " " + a;
-        print_message("Running " + command_line);
+        print_message(command_line);
     }
 
     if (run_command(CPK_PKGADD_CMD, pkgadd_args, &pkgadd_output) != 0) {
-        print_message("Failed to install package", RED);
+        print_error("Failed to install " + pkgname + " " + pkgver);
         return false;
     }
 
@@ -219,20 +222,20 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
 
     std::string readme_path = package_source + "/README";
     if (fs::exists(readme_path)) {
-        print_header("Printing package's README file", BLUE);
+        print_header("README");
         if (run_command("cat", { readme_path }, nullptr) != 0) {
-            print_message("Failed to print package's README file", RED);
+            print_error("Failed to print " + readme_path);
             return false;
         }
     }
 
-    print_message("Package installed successfully");
+    print_success(done_message);
     return true;
 }
 
 int cmd_install(const std::vector<std::string>& args) {
     if (!cpk_is_privileged_process()) {
-        print_message("cpk install must be run as root.", RED);
+        print_error("cpk install must be run as root");
         return 1;
     }
 
@@ -243,7 +246,7 @@ int cmd_install(const std::vector<std::string>& args) {
     parse_install_flags(args, positional, upgrade, no_deps, force);
 
     if (positional.empty()) {
-        print_message("Package name or path to .cpk file is required", RED);
+        print_error("Package name or path to .cpk file is required");
         return 1;
     }
 
@@ -253,8 +256,7 @@ int cmd_install(const std::vector<std::string>& args) {
         std::vector<std::string> plan;
         std::set<std::string> visit_stack, done;
         if (!visit_for_plan(primary, plan, visit_stack, done, false)) {
-            print_message("Failed to resolve dependency tree", RED);
-            return 1;
+            return 1;  // visit_for_plan has said why
         }
         for (const auto& spec : plan) {
             // --upgrade and --force apply to the requested package only.

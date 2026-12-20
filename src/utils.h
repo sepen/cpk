@@ -29,8 +29,15 @@ bool extract_package(const std::string &tar_file, const std::string &dest_dir);
 bool parse_pkgfile(const std::string &pkgfile_path, std::string &pkgname, std::string &pkgdesc, std::string &pkgurl, std::string &pkgdeps);
 int run_command(const std::string& command, const std::vector<std::string>& args, std::string* output, bool show_output = true);
 bool execute_script(const std::string& script_path, const std::string& msg);
-void print_header(const std::string &message, const std::string &color = NONE);
-void print_message(const std::string &message, const std::string &color = NONE);
+// Output helpers (Homebrew style; see utils.cpp)
+void print_header(const std::string &message);
+void print_success(const std::string &message);
+void print_warning(const std::string &message);
+void print_error(const std::string &message);
+void print_message(const std::string &message);
+// text in bold when color output is on
+std::string bold(const std::string &text);
+std::string missing_package_message(const std::string &name);
 void print_version();
 void print_help(const std::string& command = "");
 void print_general_options();

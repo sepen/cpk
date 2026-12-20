@@ -58,36 +58,32 @@ shadow                                  4.19.0-1            4.19.2-1
 Upgrade all packages
 ```
 $ sudo cpk upgrade -v
-==> Upgrading package glibc
-Fetching https://cpk.user.ninja/3.8/armhf-efikamx/glibc#2.40-3.armhf.cpk
-Extracting: glibc/2.40-3/.footprint
-Extracting: glibc/2.40-3/post-install
-Extracting: glibc/2.40-3/.signature
-Extracting: glibc/2.40-3/Pkgfile
-Extracting: glibc/2.40-3/glibc#2.40-3.pkg.tar.gz
-Running pkgadd -r / -u /var/lib/cpk/glibc/2.40-3/glibc#2.40-3.pkg.tar.gz
+==> Upgrading 3 outdated packages
+glibc 2.40-2 -> 2.40-3
+less 685-1 -> 691-1
+shadow 4.19.0-1 -> 4.19.2-1
+==> Upgrading glibc 2.40-2 -> 2.40-3
+==> Downloading https://cpk.user.ninja/3.8/armhf-efikamx/glibc#2.40-3.armhf.cpk.info
+==> Downloading https://cpk.user.ninja/3.8/armhf-efikamx/glibc#2.40-3.armhf.cpk
+Checksum OK for glibc#2.40-3.armhf.cpk
+Extracting glibc/2.40-3/.footprint
+Extracting glibc/2.40-3/post-install
+Extracting glibc/2.40-3/.signature
+Extracting glibc/2.40-3/Pkgfile
+Extracting glibc/2.40-3/glibc#2.40-3.pkg.tar.gz
+pkgadd -r / -u /var/lib/cpk/glibc/2.40-3/glibc#2.40-3.pkg.tar.gz
 pkgadd: rejecting etc/localtime, keeping existing version
 pkgadd: rejecting etc/hosts, keeping existing version
 pkgadd: rejecting etc/resolv.conf, keeping existing version
 pkgadd: rejecting etc/ld.so.cache, keeping existing version
 pkgadd: rejecting etc/locale.gen, keeping existing version
-Skipping script /var/lib/cpk/glibc/2.40-3/post-install
-Package installed successfully
-==> Upgrading package less
-Fetching https://cpk.user.ninja/3.8/armhf-efikamx/less#691-1.armhf.cpk
-Extracting: less/691-1/.footprint
-Extracting: less/691-1/less#691-1.pkg.tar.gz
-Extracting: less/691-1/.signature
-Extracting: less/691-1/Pkgfile
-Running pkgadd -r / -u /var/lib/cpk/less/691-1/less#691-1.pkg.tar.gz
-Package installed successfully
-==> Upgrading package shadow
-Fetching https://cpk.user.ninja/3.8/armhf-efikamx/shadow#4.19.2-1.armhf.cpk
-Extracting: shadow/4.19.2-1/.footprint
-Extracting: shadow/4.19.2-1/shadow#4.19.2-1.pkg.tar.gz
-Extracting: shadow/4.19.2-1/.signature
-Extracting: shadow/4.19.2-1/Pkgfile
-Running pkgadd -r / -u /var/lib/cpk/shadow/4.19.2-1/shadow#4.19.2-1.pkg.tar.gz
-Package installed successfully
+==> Running post-install script
+==> Upgraded glibc to 2.40-3
+==> Upgrading less 685-1 -> 691-1
+...
+==> Upgraded less to 691-1
+==> Upgrading shadow 4.19.0-1 -> 4.19.2-1
+...
+==> Upgraded shadow to 4.19.2-1
 ```
 

@@ -7,7 +7,7 @@
 
 int cmd_verify(const std::vector<std::string>& args) {
     if (args.empty()) {
-        print_message("Package name is required", RED);
+        print_error("Package name is required");
         return 1;
     }
 
@@ -29,21 +29,21 @@ int cmd_verify(const std::vector<std::string>& args) {
     if (!fs::is_directory(package_source) || !fs::exists(package_source + "/Pkgfile")) {
         package_source = cache_dir + "/" + pkgname + "/" + pkgver;
         if (!fetch_verified_package(package, package_path) || !extract_package(package_path, cache_dir)) {
-            print_message("Failed to retrieve package info", RED);
+            print_error("Failed to retrieve package info");
             return 1;
         }
     }
 
     // Change to the package source directory
     if (!set_working_directory(package_source)) {
-        print_message("Failed to change directory to: " + package_source, RED);
+        print_error("Cannot change to directory " + package_source);
         return 1;
     }
 
     // Find public keys in /etc/ports/
     std::vector<std::string> pub_keys = find_public_keys("/etc/ports/");
     if (pub_keys.empty()) {
-        print_message("No public keys found in /etc/ports/", RED);
+        print_error("No public keys in /etc/ports/");
         return 1;
     }
 
@@ -54,7 +54,7 @@ int cmd_verify(const std::vector<std::string>& args) {
     int ret = run_command(CPK_PKGMK_CMD, pkgmk_args, &pkgmk_output, false);
 
     if (ret != 0) {
-        print_message("Failed to download missing source files", RED);
+        print_error("Failed to download missing source files");
         return 1;
     }
 
@@ -67,11 +67,11 @@ int cmd_verify(const std::vector<std::string>& args) {
         int ret = run_command(signature_cmd, signature_args, &signature_output, false);
 
         if (ret == 0) {
-            print_message("Verification successful with key: " + public_key);
+            print_success("Verification successful with key: " + public_key);
             return 0; // Stop on first success
         }
     }
 
-    print_message("Verification failed for all keys in /etc/ports/", RED);
+    print_error("Verification failed for all keys in /etc/ports/");
     return 1;
 }

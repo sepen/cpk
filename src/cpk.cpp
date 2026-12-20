@@ -73,7 +73,7 @@ int main(int argc, char* argv[]) {
     // Load the configuration file
     if (!load_cpk_config(CPK_CONF_FILE)) {
         if (CPK_VERBOSE) {
-            print_message("Failed to load config file " + CPK_CONF_FILE, RED);
+            print_error("Failed to load config file " + CPK_CONF_FILE);
         }
         return 1;
     }

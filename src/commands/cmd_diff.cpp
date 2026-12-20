@@ -31,23 +31,22 @@ int cmd_diff(const std::vector<std::string>& args) {
     }
 
     if (upgrades.empty() && older_in_index.empty()) {
-        print_message("No differences found", GREEN);
+        print_message("No differences found");
         return 0;
     }
 
     if (!upgrades.empty()) {
         if (CPK_VERBOSE) {
-            print_header("Differences between installed and available packages", BLUE);
+            print_header("Packages with newer versions available");
         }
         print_formatted_header("Package Installed Available");
         print_formatted_lines(upgrades);
     } else {
-        print_message("No packages with newer versions available", GREEN);
+        print_message("No packages with newer versions available");
     }
 
     if (!older_in_index.empty()) {
-        print_message("");
-        print_message("Installed packages newer than the index (cpk upgrade leaves them alone):", YELLOW);
+        print_header("Installed packages newer than the index (cpk upgrade leaves them alone)");
         print_formatted_header("Package Installed Available");
         print_formatted_lines(older_in_index);
     }
