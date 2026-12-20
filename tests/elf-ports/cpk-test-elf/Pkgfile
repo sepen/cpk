@@ -1,0 +1,22 @@
+# Description: cpk test fixture (hand-made ELF files of every class and byte order)
+# URL: https://github.com/sepen/cpk
+# Maintainer: cpk test suite
+# Optional: cpk-test-provider cpk-test-absent
+
+name=cpk-test-elf
+version=1.0
+release=1
+source=(mkelf.c)
+
+build() {
+    gcc -o mkelf mkelf.c
+    install -d $PKG/usr/bin $PKG/usr/lib
+    ./mkelf $PKG/usr/bin/le64 64 le 0 - libcpkle64.so.1 libcpkself.so.1
+    ./mkelf $PKG/usr/bin/be64 64 be 0 - libcpkbe64.so.1
+    ./mkelf $PKG/usr/bin/le32 32 le 0 - libcpkle32.so.1
+    ./mkelf $PKG/usr/bin/be32 32 be 0 - libcpkbe32.so.1
+    ./mkelf $PKG/usr/bin/far 64 le 1 - libcpkfar.so.1 libcpkmissing.so.9
+    ./mkelf $PKG/usr/lib/libcpkself.so.1 64 le 0 libcpkself.so.1
+    echo '#!/bin/sh' > $PKG/usr/bin/script
+    chmod 0755 $PKG/usr/bin/*
+}

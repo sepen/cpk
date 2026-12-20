@@ -306,7 +306,9 @@ void print_help_info() {
     print_message("  --arch                   Show package architecture only");
     print_message("  --description            Show package description only");
     print_message("  --url                    Show package URL only");
-    print_message("  --dependencies           Show package dependencies only");
+    print_message("  --dependencies           Show what install pulls in: Pkgfile plus runtime dependencies");
+    print_message("  --runtime-dependencies   Show the packages its binaries link against only");
+    print_message("  --built-with             Show the optional dependencies it was built with only");
     print_message("\nExamples:");
     print_message("  cpk info vim");
     print_message("  cpk info vim --version");
@@ -1148,6 +1150,9 @@ static bool dependencies_from_local_cpk(const fs::path& cpk_path, std::string& d
     const std::string info_path = cpk_path.string() + ".info";
     std::string name, ver, arch, desc, url;
     if (fs::exists(info_path) && parse_cpk_info(info_path, name, ver, arch, desc, url, deps_str)) {
+        const auto fields = read_cpk_info_fields(info_path);
+        const auto runtime = fields.find("runtime-dependencies");
+        if (runtime != fields.end()) deps_str = merge_dependencies(deps_str, runtime->second);
         return true;
     }
 
@@ -1490,6 +1495,36 @@ bool parse_cpk_info(const std::string &info_file_path, std::string &name, std::s
     
     // Return true only if we found at least one valid field (name and version are required)
     return found_valid_field && !name.empty() && !version.empty();
+}
+
+std::map<std::string, std::string> read_cpk_info_fields(const std::string& info_file_path) {
+    std::map<std::string, std::string> fields;
+    std::ifstream infile(info_file_path);
+    std::string line;
+    while (std::getline(infile, line)) {
+        const auto colon = line.find(':');
+        if (line.empty() || line[0] == '#' || colon == std::string::npos) continue;
+        std::string key = line.substr(0, colon);
+        std::string value = trim_leading(line.substr(colon + 1));
+        key.erase(key.find_last_not_of(" \t\r") + 1);
+        value.erase(value.find_last_not_of(" \t\r") + 1);
+        fields[key] = value;
+    }
+    return fields;
+}
+
+// Pkgfile dependencies followed by the runtime ones cpk archive found in the
+// binaries, without repeating any.
+std::string merge_dependencies(const std::string& pkgfile_deps, const std::string& runtime_deps) {
+    std::vector<std::string> merged;
+    std::istringstream in(pkgfile_deps + " " + runtime_deps);
+    std::string dep;
+    while (in >> dep) {
+        if (std::find(merged.begin(), merged.end(), dep) == merged.end()) merged.push_back(dep);
+    }
+    std::string out;
+    for (const auto& d : merged) out += (out.empty() ? "" : " ") + d;
+    return out;
 }
 
 std::string get_cpkindex_path() {

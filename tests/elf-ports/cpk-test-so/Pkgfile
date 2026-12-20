@@ -1,0 +1,15 @@
+# Description: cpk test fixture (a real shared library)
+# URL: https://github.com/sepen/cpk
+# Maintainer: cpk test suite
+
+name=cpk-test-so
+version=1.0
+release=1
+source=()
+
+build() {
+    echo 'int cpk_test_so(void) { return 42; }' > lib.c
+    gcc -shared -fPIC -Wl,-soname,libcpktestso.so.1 -o libcpktestso.so.1 lib.c
+    install -D -m 0755 libcpktestso.so.1 $PKG/usr/lib/libcpktestso.so.1
+    ln -s libcpktestso.so.1 $PKG/usr/lib/libcpktestso.so
+}
