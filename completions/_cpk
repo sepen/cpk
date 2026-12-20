@@ -60,7 +60,10 @@ install | add)
 	if [[ $words[CURRENT] == -* ]]; then
 		local -a _cpk_install_flags
 		_cpk_install_flags=(
+			'-u[upgrade if already installed]'
 			'--upgrade[upgrade if already installed]'
+			'-f[overwrite files owned by other packages]'
+			'--force[overwrite files owned by other packages]'
 			'--no-deps[do not install dependencies]'
 		)
 		_describe -t options 'install option' _cpk_install_flags

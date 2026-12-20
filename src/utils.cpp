@@ -415,7 +415,8 @@ void print_help_list() {
 void print_help_diff() {
     print_message("Usage: cpk diff");
     print_message("\nDescription:");
-    print_message("  Show differences between installed and available packages");
+    print_message("  Show installed packages with a newer version in the index (what upgrade installs)");
+    print_message("  Installed packages newer than the index are listed apart");
     print_message("\nExamples:");
     print_message("  cpk diff");
     print_general_options();
@@ -450,6 +451,7 @@ void print_help_upgrade() {
     print_message("  Must be run as root");
     print_message("  Upgrade all installed packages to the latest versions");
     print_message("  If package names are provided, only upgrade those packages");
+    print_message("  Never downgrades: packages newer than the index are left alone");
     print_message("\nArguments:");
     print_message("  <package>                Optional: specific package(s) to upgrade");
     print_message("\nExamples:");
@@ -508,7 +510,7 @@ void print_help(const std::string& command) {
         print_message("  deptree     Show recursive dependency tree for a package");
         print_message("  search      Search for packages by name or keyword");
         print_message("  list        List all installed packages");
-        print_message("  diff        Show differences between installed and available packages");
+        print_message("  diff        Show installed packages with a newer version available");
         print_message("  verify      Verify integrity of package source files");
         print_message("  build       Build a package from source files");
         print_message("  install     Install or upgrade packages on the system");

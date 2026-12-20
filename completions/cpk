@@ -39,7 +39,7 @@ _cpk() {
 	case $cmd in
 	install | add)
 		if [[ $cur == -* ]]; then
-			COMPREPLY=($(compgen -W "--upgrade --no-deps" -- "$cur"))
+			COMPREPLY=($(compgen -W "-u --upgrade -f --force --no-deps" -- "$cur"))
 		else
 			compopt -o filenames 2>/dev/null
 			COMPREPLY=($(compgen -f -- "$cur"))

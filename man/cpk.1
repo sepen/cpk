@@ -1,169 +1,267 @@
 .\" Manpage for cpk
-.TH CPK 1 "July 2026" "cpk 0.4" "CRUX Package Keeper Manual"
+.TH CPK 1 "December 20, 2026" "cpk 0.4" "CRUX Package Keeper Manual"
 .SH NAME
-cpk \- CRUX Package Keeper - Package management tool for CRUX Linux
+cpk \- CRUX Package Keeper, package management tool for CRUX Linux
 .SH SYNOPSIS
 .B cpk
-<command> [options]
+[\fIoptions\fR] \fIcommand\fR [\fIarguments\fR]
 .br
 .B cpk help
-[<command>]
+[\fIcommand\fR]
 .SH DESCRIPTION
-CRUX Package Keeper is a toolset designed to efficiently manage packages and their sources in CRUX environments.
+.B cpk
+installs, builds and upgrades CRUX packages from a binary repository. Each
+package (\fB.cpk\fR) carries its port with it: Pkgfile, footprint,
+signature, install scripts, README and local sources.
+.B cpk
+does not replace pkgutils:
+.BR pkgadd (8),
+.BR pkgrm (8),
+.BR pkginfo (8)
+and
+.BR pkgmk (8)
+do the actual work.
+.PP
+Commands that change the system (\fBupdate\fR, \fBinstall\fR,
+\fBuninstall\fR, \fBupgrade\fR, \fBbuild\fR) must run as root. The others
+only read the index and work as any user.
 
 .SH COMMANDS
 .TP
 .B update
-Must be run as \fBroot\fR. Download the index of available packages (CPKINDEX) under \fBcpk_home_dir\fR. Each index line already embeds the \fB.cpk\fR file name and its dependencies, so no \fB.cpk.info\fR metadata is fetched here; the extra fields (description and URL) are downloaded on demand by the commands that need them, such as \fBcpk info\fR. Prints the number of available packages and, when a previous index existed, the new and updated packages detected by diffing the previous CPKINDEX (each label shown without the \fB.cpk\fR suffix).
+Download the index of available packages (\fBCPKINDEX\fR) from
+\fBcpk_repo_url\fR into \fBcpk_home_dir\fR. If the download fails, or what
+comes back lists no packages, the previous index is kept. Prints the number
+of available packages and, when there was a previous index, the packages
+that are new or have a new version.
 .TP
-.B info
-<package> [\fI\-\-name\fR | \fI\-\-version\fR | \fI\-\-arch\fR | \fI\-\-description\fR | \fI\-\-url\fR | \fI\-\-dependencies\fR]
-Uses the index at \fBcpk_home_dir\fR/CPKINDEX (run \fBsudo cpk update\fR if unreadable). Reads \fB.cpk.info\fR from \fBcpk_home_dir\fR when present, otherwise downloads metadata into \fB$HOME/.cpk\fR. Falls back to the full \fB.cpk\fR when needed. Use field filters to show only specific information.
+.B search \fItext\fR
+List the packages in the index whose file name contains \fItext\fR.
 .TP
-.B deps
-<package>
-Show package dependencies (alias for \fBinfo\fR \fI\-\-dependencies\fR).
+.B info \fIpackage\fR [\fB\-\-name\fR | \fB\-\-version\fR | \fB\-\-arch\fR | \fB\-\-description\fR | \fB\-\-url\fR | \fB\-\-dependencies\fR]
+Show a package's metadata, read from its \fB.cpk.info\fR (or from the
+Pkgfile inside the \fB.cpk\fR when there is none). A field option prints
+only that field.
 .TP
-.B deptree
-<package>
-.br
-.B deptree
-<path/to/package.cpk>
-Print a recursive dependency tree using repository metadata (or a local .cpk), similar to \fBprt\-get deptree\fR. Each line is prefixed with \fB[i]\fR if the package appears installed, \fB[ ]\fR otherwise. A dependency already shown earlier in the tree is listed again with \fB\-\->\fR instead of expanding its subtree.
+.B deps \fIpackage\fR
+Same as \fBinfo\fR \fIpackage\fR \fB\-\-dependencies\fR.
 .TP
-.B search
-<keyword>
-Search for packages by name or keyword in \fBcpk_home_dir\fR/CPKINDEX (read\-only; no root required).
+.B deptree \fIpackage\fR|\fIpath/to/package.cpk\fR
+Print the dependencies recursively, like \fBprt\-get deptree\fR. \fB[i]\fR
+marks installed packages; a dependency already shown higher up is listed
+again with \fB\-\->\fR instead of repeating its subtree.
+.TP
+.B install \fR[\fB\-u\fR|\fB\-\-upgrade\fR] [\fB\-f\fR|\fB\-\-force\fR] [\fB\-\-no\-deps\fR] \fIpackage\fR|\fIpath/to/package.cpk\fR
+Install a package, its dependencies first. \fIpackage\fR is a name (the
+newest version in the index) or \fIname\fB#\fIversion\-release\fR. For each
+package,
+.B cpk
+downloads the \fB.cpk\fR, checks its SHA256 against the \fBchecksum\fR in
+its \fB.cpk.info\fR (a package it cannot verify is never installed), runs
+the \fBpre\-install\fR script, calls \fBpkgadd\fR, runs \fBpost\-install\fR
+and prints the port's README. Packages built for another architecture are
+refused.
+.RS
+.TP
+.BR \-u ", " \-\-upgrade
+Upgrade the package if it is already installed. With a bare name this
+never reinstalls the same version or downgrades; name the version, or give
+a \fB.cpk\fR file, to do that.
+.TP
+.BR \-f ", " \-\-force
+Let the package overwrite files that other packages own (\fBpkgadd \-f\fR).
+.TP
+.B \-\-no\-deps
+Install only the named package.
+.PP
+\fB\-\-upgrade\fR and \fB\-\-force\fR apply to the named package only, never
+to the dependencies installed with it.
+.RE
+.TP
+.B add
+Same as \fBinstall\fR.
+.TP
+.B uninstall \fIpackage\fR
+Remove a package with \fBpkgrm\fR. \fBdel\fR and \fBrm\fR are the same
+command.
 .TP
 .B list
-List all installed packages.
+List the installed packages and their versions.
 .TP
 .B diff
-Show the installed packages that have a newer version in the index, which \fBupgrade\fR would install. Installed packages newer than the index are listed apart; \fBupgrade\fR leaves them alone.
+List the installed packages that have a newer version in the index, which
+\fBupgrade\fR would install. Installed packages newer than the index are
+listed apart; \fBupgrade\fR leaves them alone.
 .TP
-.B verify <package>
-Verify integrity of package source files. Uses the system index; reuses an extracted tree under \fBcpk_home_dir\fR when available, otherwise downloads into \fB$HOME/.cpk\fR.
+.B upgrade \fR[\fIpackage\fR...]
+Without arguments, upgrade every installed package that has a newer
+version in the index; with names, only those. It never downgrades: a
+package newer than the index is left alone with a warning. Naming a
+package that is not installed is an error.
 .TP
-.B build <package>
-Must be run as \fBroot\fR. Build a package from source files.
+.B build \fIpackage\fR
+Download the package's port into \fBcpk_home_dir\fR and run \fBpkgmk \-d\fR
+in it. The package is built, not installed.
 .TP
-.B install
-[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <package>
-.br
-.B install
-[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <path/to/package.cpk>
-Must be run as \fBroot\fR. Install or upgrade packages on the system. By default reads metadata from the repository (or the local .cpk), resolves direct dependencies recursively, and installs those dependencies before the requested package. Use \fI\-\-no\-deps\fR to install only the named package. Use \fI\-u\fR or \fI\-\-upgrade\fR to upgrade an already installed package. Use \fI\-f\fR or \fI\-\-force\fR to let the package overwrite files that other packages already own (passes \fI\-f\fR to \fBpkgadd\fR). With a bare package name, \fI\-\-upgrade\fR never reinstalls the same version or downgrades; name the version (\fIname#version\-release\fR) or give a local .cpk file to do that. \fI\-\-upgrade\fR and \fI\-\-force\fR apply only to the package given on the command line, not to dependencies pulled in automatically. Repository packages are checked against the SHA256 \fBchecksum\fR in their .cpk.info before they are extracted; a package that cannot be verified is not installed.
-.TP
-.B add
-[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <package>
-.br
-.B add
-[\fI\-u\fR|\fI\-\-upgrade\fR] [\fI\-f\fR|\fI\-\-force\fR] [\fI\-\-no\-deps\fR] <path/to/package.cpk>
-Alias for \fBinstall\fR (same options and behavior).
-.TP
-.B uninstall
-<package>
-Must be run as \fBroot\fR. Remove packages from the system.
-.TP
-.B del
-<package>
-Alias for \fBuninstall\fR.
-.TP
-.B rm
-<package>
-Alias for \fBuninstall\fR.
-.TP
-.B upgrade
-[<package>...]
-Must be run as \fBroot\fR. Upgrade all or specific installed packages to the latest versions. If no package names are provided, upgrades all installed packages.
+.B verify \fIpackage\fR
+Fetch the port's sources (\fBpkgmk \-do\fR) and check its \fB.signature\fR
+with the public keys in \fI/etc/ports/\fR. Succeeds if any key verifies it.
 .TP
 .B clean
-As \fBroot\fR, removes cached files under \fBcpk_home_dir\fR except \fBCPKINDEX\fR; otherwise cleans \fB$HOME/.cpk\fR.
+As root, empty \fBcpk_home_dir\fR except \fBCPKINDEX\fR; as any other
+user, empty \fI$HOME/.cpk\fR.
 .TP
-.B index <repo>
-Create \fBCPKINDEX\fR for a local repository.
+.B archive \fIportsdir repo\fR
+For repository maintainers. For every port under \fIportsdir\fR that has a
+built package (\fB*.pkg.tar.{gz,bz2,xz}\fR), write to \fIrepo\fR one
+\fB.cpk\fR (the built package plus its port) and its \fB.cpk.info\fR.
+Packages already in \fIrepo\fR are skipped.
 .TP
-.B archive <prtdir> <repo>
-Create .cpk archive(s) from a directory containing ports.
+.B index \fIrepo\fR
+For repository maintainers. Write \fIrepo\fB/CPKINDEX\fR from the
+\fB.cpk\fR files in \fIrepo\fR.
 .TP
-.B help
-[<command>]
-Show help message or detailed help for a specific command. Use \fBcpk help <command>\fR to see detailed information about a specific command.
+.B help \fR[\fIcommand\fR]
+Show the help, or the detailed help of \fIcommand\fR.
 .TP
 .B version
-Show version information.
+Show the version.
 
 .SH OPTIONS
+Options can go before or after the command. They win over \fBcpk.conf\fR.
 .TP
-.B \-c, \-\-config <file>
-Set an alternative configuration file (default: /etc/cpk.conf).
+.BR \-c ", " \-\-config " \fIfile\fR"
+Use another configuration file (default \fI/etc/cpk.conf\fR).
 .TP
-.B \-r, \-\-root <path>
-Set an alternative installation root (default: /).
+.BR \-r ", " \-\-root " \fIpath\fR"
+Install into, and read installed packages from, another root (default
+\fI/\fR). Install scripts are skipped there.
 .TP
-.B \-C, \-\-color
-Show colorized output messages.
+.BR \-C ", " \-\-color
+Color the output.
 .TP
-.B \-v, \-\-verbose
-Show verbose output messages.
+.BR \-v ", " \-\-verbose
+Also show each download, the files extracted and the pkgutils command lines
+run.
 .TP
-.B \-h, \-\-help
-Print this help information.
+.BR \-h ", " \-\-help
+Show the help.
+
+.SH CONFIGURATION
+\fI/etc/cpk.conf\fR holds one \fIkey value\fR pair per line:
+.TP
+.B cpk_repo_url
+Repository to install from (default
+\fIhttps://cpk.user.ninja/3.8/x86_64/\fR). It must match the system's
+architecture;
+.B cpk
+refuses packages built for another one.
+.TP
+.B cpk_home_dir
+Where the index and downloaded packages go (default \fI/var/lib/cpk\fR).
+.TP
+.B cpk_install_root
+Root to install into (default \fI/\fR); same as \fB\-\-root\fR.
+.TP
+.BR cpk_pkgmk_cmd ", " cpk_pkgadd_cmd ", " cpk_pkgrm_cmd ", " cpk_pkginfo_cmd
+pkgutils commands to run (default \fBpkgmk\fR, \fBpkgadd\fR, \fBpkgrm\fR,
+\fBpkginfo\fR).
+.TP
+.B cpk_color_mode
+\fBtrue\fR to color the output (default \fBfalse\fR); same as
+\fB\-\-color\fR.
+.TP
+.B cpk_verbose_mode
+\fBtrue\fR for verbose output (default \fBfalse\fR); same as
+\fB\-\-verbose\fR. The older name \fBcpk_verbose\fR is also accepted.
+
+.SH OUTPUT
+Output follows the style of Homebrew:
+.TP
+.B ==> \fItitle\fR
+A step, such as \fB==> Upgrading less 685\-1 \-> 691\-1\fR. With
+\fB\-\-color\fR the arrow is blue and the title bold; the line that reports
+the result (\fB==> Upgraded less to 691\-1\fR) has a green arrow.
+.TP
+.B Warning: \fImessage\fR
+Something was not done but is not an error, such as a package that is
+already installed. Printed on standard error; with \fB\-\-color\fR,
+"Warning" is yellow and underlined.
+.TP
+.B Error: \fImessage\fR
+Printed on standard error; with \fB\-\-color\fR, "Error" is red and
+underlined.
+.PP
+Other lines are plain. Colors are off unless \fB\-\-color\fR or
+\fBcpk_color_mode true\fR turns them on.
+
+.SH EXIT STATUS
+.B 0
+on success,
+.B 1
+on any error. A package that is already installed or up to date is not an
+error.
+
+.SH FILES
+.TP
+.I /etc/cpk.conf
+Configuration.
+.TP
+.I /var/lib/cpk/CPKINDEX
+Index of available packages (in \fBcpk_home_dir\fR). One line per package:
+\fIname\fB#\fIversion\-release\fB.\fIarch\fB.cpk: \fIdep1 dep2\fR.
+Non\-root users need read access to it.
+.TP
+.I /var/lib/cpk/\fIname\fI/\fIversion\fI/
+Extracted packages: package file, Pkgfile, scripts, README.
+.TP
+.I $HOME/.cpk/
+Downloads and extracted packages for commands run as a user.
+.TP
+.I /etc/ports/*.pub
+Public keys \fBverify\fR checks signatures with.
+.TP
+.IR PREFIX /share/bash-completion/completions/cpk ", " PREFIX /share/zsh/site-functions/_cpk
+Shell completions installed from the source distribution. For
+.BR zsh (1),
+add the site\-functions directory to \fBfpath\fR before \fBcompinit\fR if
+needed.
 
 .SH EXAMPLES
 .TP
-Update package index:
-.B cpk update
-.TP
-Show all information about a package:
-.B cpk info vim
-.TP
-Show only the version of a package:
-.B cpk info vim --version
-.TP
-Show package dependencies:
-.B cpk deps vim
-.TP
-Show recursive dependency tree:
-.B cpk deptree vim
-.TP
-Search for a package:
-.B cpk search curl
-.TP
-Install a package:
-.B cpk install htop
-.TP
-Install a package from a local .cpk file:
-.B cpk install /tmp/mypackage#4.1.0-1.i686.cpk
+Fetch the index, then find and install a package:
+.B sudo cpk update
 .br
-.B sudo cpk add /tmp/mypackage#4.1.0-1.i686.cpk
-.TP
-Upgrade an installed package:
-.B cpk install --upgrade htop
+.B cpk search vim
 .br
-.B cpk add -u htop
+.B sudo cpk install vim
 .TP
-Install a package over files another package already owns:
-.B cpk add --force u-boot-tools
+Show a package's version only:
+.B cpk info vim \-\-version
 .TP
-Uninstall a package:
-.B cpk uninstall htop
+Install a specific version, or a local .cpk file:
+.B sudo cpk install vim#9.1.1918\-1
 .br
-.B cpk rm htop
+.B sudo cpk install ./mypackage#4.1.0\-1.x86_64.cpk
 .TP
-Upgrade all packages:
-.B cpk upgrade
+Install over files another package already owns:
+.B sudo cpk add \-\-force u\-boot\-tools
 .TP
-Upgrade specific packages:
-.B cpk upgrade vim htop
-.TP
-List installed packages:
-.B cpk list
-.TP
-Get detailed help for a command:
-.B cpk help info
+See and apply pending upgrades:
+.B cpk diff
 .br
-.B cpk help install
+.B sudo cpk upgrade
+.TP
+Upgrade one package, showing every step:
+.B sudo cpk \-v upgrade vim
+.TP
+Install into another root:
+.B sudo cpk \-r /mnt/newroot install bash
+.TP
+Publish a repository from built ports:
+.B cpk archive /usr/ports/core /srv/cpk/3.8/x86_64
+.br
+.B cpk index /srv/cpk/3.8/x86_64
 
 .SH AUTHOR
 Written by Jose Beneyto (https://github.com/sepen/cpk)
@@ -172,48 +270,5 @@ Written by Jose Beneyto (https://github.com/sepen/cpk)
 .BR pkgmk (8),
 .BR pkgadd (8),
 .BR pkgrm (8),
-.BR prt-get (8)
-
-.SH FILES
-When installed from the source distribution, shell completion files are installed as
-\fIPREFIX\fR/share/bash-completion/completions/cpk
-and
-\fIPREFIX\fR/share/zsh/site-functions/_cpk .
-For
-.BR bash (1),
-ensure bash-completion loads files from that directory (many distributions do by default).
-For
-.BR zsh (1),
-add the site-functions directory to
-.B fpath
-before
-.B compinit
-if needed.
-The repository index
-.B CPKINDEX
-is read from
-.BR cpk_home_dir /CPKINDEX\fR;
-non\-root users need read access (after a privileged
-.BR cpk update ).
-.B cpk deptree
-and
-.B cpk deps
-use dependency data from
-.B CPKINDEX
-when resolving repository packages.
-.B cpk search
-prints package names from the index.
-Sidecar
-.B .cpk.info
-files and extracted trees may live under
-.B cpk_home_dir
-when present, or under
-.B $HOME/.cpk
-for downloads by unprivileged users.
-.B cpk clean
-removes cache under
-.B cpk_home_dir
-when run as root (except
-.BR CPKINDEX ),
-otherwise it cleans
-.BR $HOME/.cpk .
+.BR pkginfo (8),
+.BR prt\-get (8)
