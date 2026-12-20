@@ -1,273 +1,459 @@
-# CRUX Package Keeper (cpk)
+# cpk — CRUX Package Keeper
 
-CRUX Package Keeper is a toolset designed to efficiently manage packages and their sources in CRUX environments.
-
-
-## Features
-
-- Centralized and standardized package + source management.
-- Safe reuse of pre-built packages across different machines.
-- Clear metadata about the source and build process of each package.
-- Native multi-architecture support with explicit architecture identifiers.
-
-
-## Motivation
-
-In CRUX, binary packages (`.pkg.tar.gz`, `.pkg.tar.bz2`, `.pkg.tar.xz`) are intentionally minimal. While this design keeps packages lightweight, it also comes with some drawbacks:
-
-- No record of the build-time dependencies used during compilation.
-- No inclusion of the local sources provided by the port, which are sometimes required to build or properly configure the package.
-- No pre-install or post-install scripts that may be required for proper setup.
-- No inclusion of the README file that often provides important usage or configuration notes.
-- No explicit reference to the target architecture, which makes it harder to manage multi-architecture environments (e.g., `x86_64`, `arm64`, `armhf`).
-
-Because of these limitations, binary packages alone are not fully self-descriptive. Installing them without access to the corresponding port source may reduce portability and reliability, as important contextual information is missing.
-
-`cpk` addresses these issues by embedding the complete port source within the package and extending the package format to include the target architecture in its name. This makes packages:
-- **Self-contained** — all relevant metadata and sources are included.
-- **Reproducible** — rebuilds can be performed reliably using the embedded port.
-- **Auditable** — users can inspect the exact sources and instructions used to build the package.
-- **Multi-architecture aware** — different builds of the same package (e.g., `pkgname#1.0-1.x86_64.cpk`, `pkgname#1.0-1.arm64.cpk`).
-
-
-## Relation to pkgutils
-
-`cpk` is not a replacement for `pkgutils` but an extension built on top of it.
-All low-level package management tasks (installation, removal, querying, etc.) are still handled by `pkgadd`, `pkgrm`, `pkginfo`, `pkgmk` and related tools from `pkgutils`.
-
-What `cpk` adds on top is:
-
-- A richer package format (`.cpk`) that embeds port sources, metadata, and architecture information.
-- Higher-level commands (`cpk search`, `cpk deptree`, `cpk verify`, `cpk diff`, etc.) that extend the functionality of `pkgutils`.
-- Improved portability and reproducibility while maintaining full compatibility with the existing CRUX ecosystem.
-
-In short, `pkgutils` does the heavy lifting, while `cpk` provides the missing context and metadata.
-
-
-## Basic Usage
+Install, build and upgrade CRUX packages from a binary repository, keeping
+each package's port (Pkgfile, scripts, README, signature) with it.
 
 ```
-CRUX Package Keeper - package management tool for CRUX Linux
-
-Usage:
-  cpk <command> [options]
-  cpk help <command>   Show detailed help for a specific command
-
-Commands:
-  update      Update the index of available packages
-  info        Show information about installed or available packages
-  deps        Show package dependencies
-  deptree     Show recursive dependency tree for a package
-  search      Search for packages by name or keyword
-  list        List all installed packages
-  diff        Show differences between installed and available packages
-  verify      Verify integrity of package source files
-  build       Build a package from source files
-  install     Install or upgrade packages on the system
-  add         Alias for install
-  uninstall   Remove packages from the system
-  del         Alias for uninstall
-  rm          Alias for uninstall
-  upgrade     Upgrade all installed packages to the latest versions
-  clean       Clean up package source files and temporary directories
-  index       Create CPKINDEX for a local repository
-  archive     Create .cpk archive(s) from a directory containing ports
-  help        Show this help message or detailed help for a command
-  version     Show version information
-
-General Options:
-  -c, --config <file>      Set an alternative configuration file (default: /etc/cpk.conf)
-  -r, --root <path>        Set an alternative installation root (default: /)
-  -C, --color              Show colorized output messages
-  -v, --verbose            Show verbose output messages
-  -h, --help               Print this help information
+cpk [options] <command> [arguments]
+cpk help [<command>]
 ```
 
-For detailed help on a specific command, use `cpk help <command>`.
+**Contents:** [Quick start](#quick-start) ·
+[Commands](#commands) · [Options](#options) ·
+[Configuration](#configuration) · [Output](#output) · [Files](#files) ·
+[Package format](#package-format) · [Exit status](#exit-status) ·
+[Why cpk](#why-cpk) · [Contributing](#contributing)
 
-### Output
+
+## Quick start
+
+```sh
+sudo cpk update              # fetch the package index
+cpk search vim               # find a package
+cpk info vim                 # see what it is
+sudo cpk install vim         # install it, dependencies first
+cpk diff                     # what has a newer version?
+sudo cpk upgrade             # upgrade everything that does
+```
+
+Commands that change the system (`update`, `install`, `uninstall`,
+`upgrade`, `build`) must run as root. The others only read the index and
+work as any user.
+
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| [`update`](#update) | Download the index of available packages |
+| [`search`](#search) | Find packages by name |
+| [`info`](#info) | Show a package's metadata |
+| [`deps`](#deps) | Show a package's dependencies |
+| [`deptree`](#deptree) | Show the full dependency tree |
+| [`install`](#install), `add` | Install packages, dependencies first |
+| [`uninstall`](#uninstall), `del`, `rm` | Remove a package |
+| [`list`](#list) | List installed packages |
+| [`diff`](#diff) | Show installed packages with a newer version |
+| [`upgrade`](#upgrade) | Upgrade installed packages |
+| [`build`](#build) | Build a package from its port with pkgmk |
+| [`verify`](#verify) | Check a port's signature and sources |
+| [`clean`](#clean) | Remove downloaded and extracted packages |
+| [`archive`](#archive) | Turn built ports into `.cpk` packages |
+| [`index`](#index) | Write the `CPKINDEX` of a local repository |
+| `help`, `version` | Show help or the version |
+
+### update
+
+```
+sudo cpk update
+```
+
+Downloads `CPKINDEX` from `cpk_repo_url` into `cpk_home_dir`. If the
+download fails, or what comes back lists no packages, the previous index is
+kept. From the second run on it also lists the packages that are new or
+have a new version.
+
+```
+$ sudo cpk update
+Packages available: 145
+==> Updated packages (2)
+less#691-1.x86_64
+shadow#4.19.2-1.x86_64
+```
+
+### search
+
+```
+cpk search <text>
+```
+
+Lists the packages in the index whose file name contains `<text>`.
+
+```
+$ cpk search vim
+vim#9.1.1918-1.x86_64.cpk
+gvim#9.1.1918-1.x86_64.cpk
+```
+
+### info
+
+```
+cpk info <package> [--name | --version | --arch | --description | --url | --dependencies]
+```
+
+Shows a package's metadata, read from its `.cpk.info` in the repository
+(or from the `Pkgfile` inside the `.cpk` when there is no `.cpk.info`). A
+field option prints only that field, which is handy in scripts.
+
+```
+$ cpk info vim
+Name         | vim
+Version      | 9.1.1918-1
+Arch         | x86_64
+Description  | Vi IMproved, a highly configurable text editor
+URL          | https://www.vim.org
+Dependencies | acl ncurses
+
+$ cpk info vim --version
+9.1.1918-1
+```
+
+### deps
+
+```
+cpk deps <package>
+```
+
+Same as `cpk info <package> --dependencies`.
+
+```
+$ cpk deps vim
+acl ncurses
+```
+
+### deptree
+
+```
+cpk deptree <package>
+cpk deptree <path/to/package.cpk>
+```
+
+Prints the dependencies recursively, like `prt-get deptree`. `[i]` marks
+installed packages; a dependency already shown higher up is listed again
+with `-->` instead of repeating its subtree.
+
+```
+$ cpk deptree vim
+-- dependencies ([i] = installed, '-->' = seen before)
+[ ] vim
+[i]   acl
+[i]     attr
+[i]   ncurses
+```
+
+### install
+
+```
+sudo cpk install [-u|--upgrade] [-f|--force] [--no-deps] <package>
+sudo cpk install [-u|--upgrade] [-f|--force] [--no-deps] <path/to/package.cpk>
+```
+
+`add` is the same command. `<package>` is a name (the newest version in the
+index) or `name#version-release` for a specific one.
+
+Installs the dependencies first, then the package. For each package cpk
+downloads the `.cpk`, checks its SHA256 against the `checksum` in its
+`.cpk.info` (a package it cannot verify is never installed), runs the
+port's `pre-install` script, calls `pkgadd`, runs `post-install` and prints
+the port's `README`. Packages built for another architecture are refused.
+
+| Option | Meaning |
+|---|---|
+| `-u`, `--upgrade` | Upgrade the package if it is already installed. With a bare name this never reinstalls the same version or downgrades; name the version, or give a `.cpk` file, to do that. |
+| `-f`, `--force` | Let the package overwrite files other packages own (`pkgadd -f`). |
+| `--no-deps` | Install only the named package. |
+
+`--upgrade` and `--force` apply to the named package only, never to the
+dependencies installed with it.
+
+```
+$ sudo cpk install vim
+==> Installing acl 2.3.2-1
+==> Installed acl 2.3.2-1
+==> Installing vim 9.1.1918-1
+==> Installed vim 9.1.1918-1
+
+$ sudo cpk install vim
+Warning: vim 9.1.1918-1 is already installed
+
+$ sudo cpk install --upgrade vim#9.1.1270-1      # go back to an older build
+$ sudo cpk install ./mypackage#4.1.0-1.x86_64.cpk
+$ sudo cpk add u-boot-tools --force
+```
+
+### uninstall
+
+```
+sudo cpk uninstall <package>
+```
+
+`del` and `rm` are the same command. Removes the package with `pkgrm`.
+
+```
+$ sudo cpk uninstall vim
+==> Uninstalling vim 9.1.1918-1
+==> Uninstalled vim 9.1.1918-1
+```
+
+### list
+
+```
+cpk list
+```
+
+Lists the installed packages and their versions (from `pkginfo -i`).
+
+```
+$ cpk list
+Package                                 Version
+-------                                 -------
+acl                                     2.3.2-1
+attr                                    2.5.2-1
+bash                                    5.2.37-1
+...
+```
+
+### diff
+
+```
+cpk diff
+```
+
+Lists the installed packages that have a newer version in the index: what
+`cpk upgrade` would install. Installed packages newer than the index are
+listed apart, because `upgrade` leaves them alone.
+
+```
+$ cpk diff
+Package                                 Installed           Available
+-------                                 ---------           ---------
+less                                    685-1               691-1
+shadow                                  4.19.0-1            4.19.2-1
+```
+
+### upgrade
+
+```
+sudo cpk upgrade [<package>...]
+```
+
+Without arguments, upgrades every installed package that has a newer
+version in the index. With names, upgrades only those. It never downgrades:
+a package newer than the index is left alone with a warning.
+
+```
+$ sudo cpk upgrade
+==> Upgrading 2 outdated packages
+less 685-1 -> 691-1
+shadow 4.19.0-1 -> 4.19.2-1
+==> Upgrading less 685-1 -> 691-1
+==> Upgraded less to 691-1
+==> Upgrading shadow 4.19.0-1 -> 4.19.2-1
+==> Upgraded shadow to 4.19.2-1
+```
+
+### build
+
+```
+sudo cpk build <package>
+```
+
+Downloads the package's port into `cpk_home_dir` and runs `pkgmk -d` in it
+to rebuild the package locally. It does not install it.
+
+```
+$ sudo cpk build vim
+==> Building vim 9.1.1918-1
+=======> Building '/var/lib/cpk/vim/9.1.1918-1/vim#9.1.1918-1.pkg.tar.gz'.
+...
+==> Built vim 9.1.1918-1
+```
+
+### verify
+
+```
+cpk verify <package>
+```
+
+Fetches the port's sources (`pkgmk -do`) and checks its `.signature` with
+the public keys in `/etc/ports/`. It succeeds if any key verifies it.
+
+```
+$ cpk verify vim
+==> Verification successful with key: /etc/ports/core.pub
+```
+
+### clean
+
+```
+cpk clean
+```
+
+As root, empties `cpk_home_dir` except `CPKINDEX`. As any other user,
+empties the user cache (`~/.cpk`).
+
+```
+$ sudo cpk clean
+==> Cleaned /var/lib/cpk
+```
+
+### archive
+
+```
+cpk archive <portsdir> <repo>
+```
+
+For repository maintainers. Finds every port under `<portsdir>` that has a
+built package (`*.pkg.tar.{gz,bz2,xz}`) and writes to `<repo>` one `.cpk`
+per package (the built package plus its port) and its `.cpk.info`.
+Packages already in `<repo>` are skipped.
+
+```
+$ cpk archive /usr/ports/core /srv/cpk/3.8/x86_64
+Packaging /srv/cpk/3.8/x86_64/acl#2.3.2-1.x86_64.cpk
+Packaging /srv/cpk/3.8/x86_64/vim#9.1.1918-1.x86_64.cpk
+```
+
+### index
+
+```
+cpk index <repo>
+```
+
+For repository maintainers. Writes `<repo>/CPKINDEX` from the `.cpk` files
+in `<repo>`. Publish the directory over HTTP(S) and point `cpk_repo_url` at
+it; [doc/HOWITWORKS.md](doc/HOWITWORKS.md) walks through the whole flow.
+
+```
+$ cpk index /srv/cpk/3.8/x86_64
+==> Generated CPKINDEX in /srv/cpk/3.8/x86_64
+```
+
+
+## Options
+
+Options can go before or after the command.
+
+| Option | Meaning |
+|---|---|
+| `-c`, `--config <file>` | Use another configuration file (default `/etc/cpk.conf`) |
+| `-r`, `--root <path>` | Install into, and read installed packages from, another root (default `/`). Install scripts are skipped there. |
+| `-C`, `--color` | Color the output |
+| `-v`, `--verbose` | Also show downloads, extracted files and the pkgutils commands run |
+| `-h`, `--help` | Show the help |
+
+```
+cpk -v upgrade
+cpk -r /mnt/newroot install bash
+cpk help install
+```
+
+
+## Configuration
+
+`/etc/cpk.conf` has one `key value` pair per line. Command-line options win
+over it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `cpk_repo_url` | `https://cpk.user.ninja/3.8/x86_64/` | Repository to install from. **It must match the system's architecture**: cpk refuses packages built for another one. |
+| `cpk_home_dir` | `/var/lib/cpk` | Where the index and downloaded packages go |
+| `cpk_install_root` | `/` | Root to install into (same as `--root`) |
+| `cpk_pkgmk_cmd`, `cpk_pkgadd_cmd`, `cpk_pkgrm_cmd`, `cpk_pkginfo_cmd` | `pkgmk`, `pkgadd`, `pkgrm`, `pkginfo` | pkgutils commands to run |
+| `cpk_color_mode` | `false` | Color the output (same as `--color`) |
+| `cpk_verbose_mode` | `false` | Verbose output (same as `--verbose`) |
+
+
+## Output
 
 Output follows the style of Homebrew:
 
 ```
-==> Upgrading cpk-test-lib 1.0-1 -> 1.1-1      a step (blue arrow with --color)
-==> Upgraded cpk-test-lib to 1.1-1             the result (green arrow with --color)
-Warning: vim 9.1-1 is already installed        on stderr ("Warning" yellow with --color)
-Error: No package named nope in the index      on stderr ("Error" red with --color)
+==> Upgrading less 685-1 -> 691-1             a step (blue arrow with --color)
+==> Upgraded less to 691-1                    the result (green arrow with --color)
+Warning: vim 9.1-1 is already installed       on stderr ("Warning" yellow with --color)
+Error: No package named nope in the index     on stderr ("Error" red with --color)
 ```
 
-Other lines are plain. With `--verbose` cpk also shows each download, the
-files it extracts and the `pkgadd`/`pkgrm`/`pkgmk` command lines it runs.
-Colors are off unless `-C`/`--color` or `cpk_color_mode true` turns them on.
+Other lines are plain. Colors are off unless `--color` or
+`cpk_color_mode true` turns them on.
 
-## Command Reference
 
-### `cpk update`
+## Files
 
-**Usage**: (no arguments)
+| Path | What it is |
+|---|---|
+| `/etc/cpk.conf` | Configuration |
+| `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
+| `/var/lib/cpk/<name>/<version>/` | Extracted packages: package file, Pkgfile, scripts, README |
+| `~/.cpk/` | Cache for commands run as a user |
+| `/etc/ports/*.pub` | Public keys `cpk verify` checks signatures with |
 
-- Ensures `CPK_HOME_DIR` exists; otherwise prints an error.
-- Downloads `CPKINDEX` from `${CPK_REPO_URL}/CPKINDEX` into `CPK_HOME_DIR`.
-- Counts packages in the index and prints the total.
 
-### `cpk info <package> [--field]`
+## Package format
 
-**Usage**: one required argument (package name), optional field filter
+A `.cpk` is a tar archive named `name#version-release.arch.cpk`. It holds
+the CRUX package (`name#version-release.pkg.tar.gz`) together with its port:
+`Pkgfile`, `.footprint`, `.signature`, the `pre-install`/`post-install`
+scripts, `README` and the port's local source files.
 
-- Finds the package in `CPKINDEX`.
-- Attempts to download the `.cpk.info` file directly from the repository (faster).
-- If `.cpk.info` is not available, falls back to downloading and extracting the `.cpk` archive and parsing the `Pkgfile`.
-- Displays all fields by default: Name, Version, Arch, Description, URL, and Dependencies.
-- Field filters: `--name`, `--version`, `--arch`, `--description`, `--url`, `--dependencies`
-- Examples:
-  - `cpk info vim` - Shows all package information
-  - `cpk info vim --version` - Shows only the version
-  - `cpk info vim --dependencies` - Shows only dependencies
+Next to it, `name#version-release.arch.cpk.info` carries the metadata and
+the checksum cpk verifies before installing:
 
-### `cpk deps <package>`
+```
+checksum: 3f1c…e9a2
+name: vim
+version: 9.1.1918-1
+arch: x86_64
+description: Vi IMproved, a highly configurable text editor
+url: https://www.vim.org
+dependencies: acl ncurses
+```
 
-**Usage**: one argument (package name)
+`CPKINDEX` lists one package per line with its dependencies
+(see [doc/CPKINDEX.example](doc/CPKINDEX.example)):
 
-- Shows package dependencies (alias for `cpk info <package> --dependencies`).
-- Finds the package in `CPKINDEX` and displays its dependencies.
+```
+vim#9.1.1918-1.x86_64.cpk: acl ncurses
+bash#5.3.3-1.x86_64.cpk: glibc ncurses readline
+```
 
-### `cpk deptree <package>`
 
-**Usage**: one argument (package name, `pkgname#version-release`, or path to a `.cpk` file)
+## Exit status
 
-- Prints a recursive dependency tree (similar to `prt-get deptree`).
-- For repository packages, resolves dependencies from `CPKINDEX`. Local `.cpk` paths use `Pkgfile` inside the archive.
-- Lines use `[i]` when the package appears installed and `[ ]` otherwise.
-- If a dependency was already expanded earlier in the tree, it is shown again with `-->` instead of repeating its subtree (shared or diamond dependencies).
+`0` on success, `1` on any error. A package that is already installed or up
+to date is not an error.
 
-### `cpk search <term>`
 
-**Usage**: one argument (substring to match)
+## Why cpk
 
-- Opens `CPKINDEX` and searches for the given term; lists matching package names.
-- Displays all matches in a formatted list, or shows a "no matches found" message.
+CRUX binary packages (`.pkg.tar.*`) are deliberately minimal: they carry no
+build dependencies, no local sources from the port, no install scripts, no
+README and no target architecture. Installed without their port, they lose
+that context.
 
-### `cpk list`
+A `.cpk` keeps the port inside the package and the architecture in its
+name, so packages are:
 
-**Usage**: (no arguments)
+- **Self-contained**: the port travels with the package.
+- **Reproducible**: `cpk build` rebuilds from the embedded port.
+- **Auditable**: the exact sources and build instructions can be inspected.
+- **Architecture-aware**: `vim#9.1-1.x86_64.cpk` and `vim#9.1-1.arm64.cpk` live side by side.
 
-- Runs `pkginfo -i` to list installed packages on the system.
-- Prints a formatted table of package names and versions.
-
-### `cpk diff`
-
-**Usage**: (no arguments)
-
-- Loads installed packages using `pkginfo -i`.
-- For each one, looks up the version in the remote index (`CPKINDEX`).
-- Lists the packages with a newer version in the index: what `cpk upgrade` would install.
-- Lists apart, under "Installed packages newer than the index", the ones where the index only has an older build. `cpk upgrade` leaves those alone.
-
-### `cpk verify <package>`
-
-**Usage**: one argument (package name or key)
-
-- Locates the package in the index and downloads it if missing.
-- Runs `pkgmk -do` to ensure all source files are fetched.
-- Attempts to verify the `.signature` using public keys found under `/etc/ports/`.
-- Reports success if any key verifies, otherwise shows an error.
-
-### `cpk build <package>`
-
-**Usage**: one argument (package name or key)
-
-- Finds the package and downloads/extracts it if needed.
-- Runs `pkgmk -d` inside the source directory to build the package.
-- Prints a success message or an error if the build fails.
-
-### `cpk install <package> [-u|--upgrade] [-f|--force] [--no-deps]`
-### `cpk install <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]`
-### `cpk add <package> [-u|--upgrade] [-f|--force] [--no-deps]`
-### `cpk add <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]`
-
-**Usage**: one required argument (package name or path to `.cpk`), optional flags
-
-- Can install from repository or from a local `.cpk` file.
-- `add` is an alias for `install` (same options and behavior).
-- **Dependency order**: by default, resolves dependencies from `CPKINDEX` recursively before installing the requested package. Local `.cpk` paths use `Pkgfile`. Use **`--no-deps`** to install only that package.
-- **`-u`/`--upgrade`** upgrades the package if it is already installed.
-- **`-f`/`--force`** passes `-f` to `pkgadd`, so the package may overwrite files that other packages already own (`pkgadd` then removes those files from the other packages' entries in its database).
-- `--upgrade` and `--force` apply only to the package named on the command line, not to dependencies pulled in automatically.
-- If installing from repository:
-  - Finds the package in `CPKINDEX` (newest version, or an exact **`pkgname#version-release`** if you specify it).
-  - Downloads the `.cpk` and checks its SHA256 against the `checksum` field of its `.cpk.info` before extracting it. A package without a `.cpk.info` checksum, or whose archive does not match, is not installed. `cpk build` and `cpk verify` apply the same check.
-- If installing from local file:
-  - Parses the `.cpk` filename to extract package name, version, and architecture.
-  - Extracts the package to access pre/post install scripts and README.
-- If already installed:
-  - Continues only if `--upgrade` is specified; otherwise prints a warning.
-  - With a bare name, `--upgrade` follows the same rule as `cpk upgrade`: it does nothing when the installed version is the same as the index or newer. To reinstall or downgrade, name the version (`cpk install vim#9.0-1 --upgrade`) or give a local `.cpk` file.
-- Ensures the package archive exists locally.
-- Executes pre-install and post-install scripts when present.
-- Runs `pkgadd -r <CPK_INSTALL_ROOT> [ -u ] [ -f ] <package_file>` to install or upgrade.
-- Displays the README (if available) after installation.
-- Examples:
-  - `cpk install vim` - Install from repository (dependencies first)
-  - `cpk install vim --no-deps` - Install only `vim`
-  - `cpk install bash#5.2-1` - Install a specific version from the index
-  - `cpk add vim -u` - Upgrade `vim` if it is installed
-  - `cpk add u-boot-tools --force` - Install over files another package already owns
-  - `cpk install /tmp/mypackage#4.1.0-1.i686.cpk` - Install from local file
-  - `sudo cpk add /tmp/mypackage#4.1.0-1.i686.cpk` - Same as `install` with sudo
-
-### `cpk uninstall <package>`
-### `cpk del <package>`
-### `cpk rm <package>`
-
-**Usage**: one argument (package name)
-
-- Checks if the package is installed; exits if not.
-- Executes `pkgrm -r <CPK_INSTALL_ROOT> <pkgname>` to remove it.
-- Reports errors or success accordingly.
-- `del` and `rm` are aliases for `uninstall`.
-
-### `cpk upgrade [<package>...]`
-
-**Usage**: zero or more package names
-
-- If no arguments: upgrades all installed packages that have newer versions available.
-- If package names are provided: upgrades only those specific packages.
-- For each package:
-  - Checks if an update exists in the repo and calls `cpk install --upgrade` when needed.
-  - Skips missing or uninstalled packages and logs them in verbose mode.
-
-### `cpk clean`
-
-**Usage**: (no arguments)
-
-- Scans `CPK_HOME_DIR` and removes all files and directories except `CPKINDEX`.
-- Prints status messages for each deletion and confirms cleanup completion.
-
-### `cpk index <repo>`
-
-**Usage**: one argument (local repository path)
-
-- Validates that the argument is a directory.
-- Rebuild the local `CPKINDEX` from `.cpk` files in the repository directory.
-
-### `cpk archive <portsdir> <repo>`
-
-**Usage**: two arguments (<portsdir> <repo>)
-
-- Recursively scans `<portsdir>` for built packages (*.pkg.tar.gz, .bz2, .xz).
-- Reads Pkgfile in each directory to extract name, version, release, and source fields.
-- Validates package filename format (`name#version-release.pkg.tar.*`).
-- Copies files and metadata into `<repo>/<name>/<version-release>` and creates `.cpk` archives.
-- Prints progress and summary messages (verbose mode supported).
+cpk does not replace pkgutils: `pkgadd`, `pkgrm`, `pkginfo` and `pkgmk` do
+the actual work, and cpk adds the repository, the metadata and the
+dependency handling around them.
 
 
 ## Contributing
 
-If you want to contribute to this project, feel free to fork the repository, make your changes, and submit a pull request. Contributions from the community are always welcome!
-See the [CONTRIBUTING](CONTRIBUTING.md) file for details, and
+Contributions are welcome: fork the repository, make your changes and open
+a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md), and
 [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md) for building cpk, running the test
-suite and building ports in a CRUX container.
+suite and building ports in a CRUX container. `man cpk` documents the same
+commands.
+
 
 ## License
 
-This project is licensed under the GPL-3.0 License. See the [LICENSE](LICENSE) file for details.
+GPL-3.0. See [LICENSE](LICENSE).
