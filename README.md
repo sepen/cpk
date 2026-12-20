@@ -17,11 +17,18 @@ cpk help [<command>]
 
 ## Why cpk
 
-CRUX binary packages (`.pkg.tar.*`) are deliberately minimal: they carry no
-build dependencies, no local sources from the port, no install scripts, no
-README and no target architecture. Installed without their port, they lose
-that context.
+Containers made it routine to start from a base image and add what a job
+needs on the spot. On CRUX that means compiling every package inside the
+container, or keeping a different image for each set of compiled packages,
+and both keep CRUX away from containers. cpk installs prebuilt packages
+from a repository instead: start from a plain CRUX image and
+`cpk install` what the container needs, with nothing to compile and no
+extra images to maintain.
 
+Sharing built packages is only part of it. CRUX binary packages
+(`.pkg.tar.*`) are deliberately minimal: they carry no build dependencies,
+no local sources from the port, no install scripts, no README and no
+target architecture. Installed without their port, they lose that context.
 A `.cpk` keeps the port inside the package and the architecture in its
 name, so packages are:
 
