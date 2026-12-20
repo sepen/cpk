@@ -46,8 +46,8 @@ work as any user.
 | [`diff`](#diff) | Show installed packages with a newer version |
 | [`upgrade`](#upgrade) | Upgrade installed packages |
 | [`build`](#build) | Build a package from its port with pkgmk |
-| [`download`](#download) | Download a package's `.cpk` and `.cpk.info` |
 | [`unpack`](#unpack) | Download a package and extract its port |
+| [`download`](#download) | Unpack a package and fetch its port's sources |
 | [`verify`](#verify) | Check a port's signature and sources |
 | [`clean`](#clean) | Remove downloaded and extracted packages |
 | [`archive`](#archive) | Turn built ports into `.cpk` packages |
@@ -286,37 +286,42 @@ $ sudo cpk build vim
 ==> Built vim 9.1.1918-1
 ```
 
-### download
-
-```
-cpk download <package> [<dir>]
-```
-
-Downloads the package's `.cpk` and its `.cpk.info` into `<dir>` (the
-current directory by default) and checks the `.cpk` against the checksum
-in the `.cpk.info`. `<package>` is a name or `name#version-release`.
-Nothing is installed, so it works as any user.
-
-```
-$ cpk download vim
-==> Downloaded ./vim#9.1.1918-1.x86_64.cpk
-```
-
 ### unpack
 
 ```
 cpk unpack <package> [<dir>]
 ```
 
-Downloads the package like `download` and extracts the `.cpk` in `<dir>`,
-so its port (`Pkgfile`, `.footprint`, `.signature`, scripts, `README` and
-the built package) is in `<dir>/<name>/<version-release>/`, ready to edit
-and build with `pkgmk`. It never overwrites a port directory that is
-already there, which may hold your changes.
+Downloads the package's `.cpk` and its `.cpk.info` into `<dir>` (the
+current directory by default), checks the `.cpk` against the checksum in
+the `.cpk.info` and extracts it there, so its port (`Pkgfile`,
+`.footprint`, `.signature`, scripts, `README` and the built package) is in
+`<dir>/<name>/<version-release>/`, ready to edit and build with `pkgmk`.
+`<package>` is a name or `name#version-release`. It never extracts over a
+port directory that is already there, which may hold your changes.
+Nothing is installed, so it works as any user.
 
 ```
 $ cpk unpack vim
-==> Unpacked vim 9.1.1918-1 in ./vim/9.1.1918-1
+==> Unpacked ./vim/9.1.1918-1
+```
+
+### download
+
+```
+cpk download <package> [<dir>]
+```
+
+Does what `unpack` does, then runs `pkgmk -do` in the port to fetch its
+sources, so everything needed to build the package is at hand. If the port
+is already unpacked (and maybe edited), it uses it as it is instead of
+extracting the `.cpk` over it, and fetches the sources that `Pkgfile`
+asks for. pkgmk puts them in `PKGMK_SOURCE_DIR`, the port directory by
+default.
+
+```
+$ cpk download vim
+==> Downloaded ./vim/9.1.1918-1 and its sources
 ```
 
 ### verify

@@ -438,34 +438,35 @@ void print_help_verify() {
     print_general_options();
 }
 
-void print_help_download() {
-    print_message("Usage: cpk download <package> [<dir>]");
-    print_message("\nDescription:");
-    print_message("  Download a package's .cpk and its .cpk.info into <dir> (default: the");
-    print_message("  current directory), checking the .cpk against the checksum in the");
-    print_message("  .cpk.info. Nothing is installed; works as any user.");
-    print_message("\nArguments:");
-    print_message("  <package>                Package name, or name#version-release");
-    print_message("  <dir>                    Where to write the files");
-    print_message("\nExamples:");
-    print_message("  cpk download vim");
-    print_message("  cpk download vim#9.1.1270-1 ~/pkgs");
-    print_general_options();
-}
-
 void print_help_unpack() {
     print_message("Usage: cpk unpack <package> [<dir>]");
     print_message("\nDescription:");
-    print_message("  Download a package like 'cpk download' and extract the .cpk in <dir>");
-    print_message("  (default: the current directory), so its port is in");
-    print_message("  <dir>/<name>/<version-release>/ ready to edit and build with pkgmk.");
-    print_message("  An existing port directory is never overwritten.");
+    print_message("  Download a package's .cpk and .cpk.info into <dir> (default: the current");
+    print_message("  directory), check the .cpk against the checksum in the .cpk.info and");
+    print_message("  extract it, so its port is in <dir>/<name>/<version-release>/ ready to");
+    print_message("  edit and build with pkgmk. An existing port directory is never");
+    print_message("  overwritten. Nothing is installed; works as any user.");
     print_message("\nArguments:");
     print_message("  <package>                Package name, or name#version-release");
     print_message("  <dir>                    Where to extract it");
     print_message("\nExamples:");
     print_message("  cpk unpack vim");
-    print_message("  cpk unpack vim ~/ports");
+    print_message("  cpk unpack vim#9.1.1270-1 ~/ports");
+    print_general_options();
+}
+
+void print_help_download() {
+    print_message("Usage: cpk download <package> [<dir>]");
+    print_message("\nDescription:");
+    print_message("  Like 'cpk unpack', then run 'pkgmk -do' in the port to fetch its");
+    print_message("  sources. A port already unpacked (and maybe edited) is used as it is.");
+    print_message("  Nothing is installed; works as any user.");
+    print_message("\nArguments:");
+    print_message("  <package>                Package name, or name#version-release");
+    print_message("  <dir>                    Where to put it");
+    print_message("\nExamples:");
+    print_message("  cpk download vim");
+    print_message("  cpk download vim ~/ports");
     print_general_options();
 }
 
@@ -552,8 +553,8 @@ void print_help(const std::string& command) {
         print_message("  search      Search for packages by name or keyword");
         print_message("  list        List all installed packages");
         print_message("  diff        Show installed packages with a newer version available");
-        print_message("  download    Download a package's .cpk and .cpk.info");
         print_message("  unpack      Download a package and extract its port");
+        print_message("  download    Unpack a package and fetch its port's sources");
         print_message("  verify      Verify integrity of package source files");
         print_message("  build       Build a package from source files");
         print_message("  install     Install or upgrade packages on the system");
