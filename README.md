@@ -46,6 +46,8 @@ work as any user.
 | [`diff`](#diff) | Show installed packages with a newer version |
 | [`upgrade`](#upgrade) | Upgrade installed packages |
 | [`build`](#build) | Build a package from its port with pkgmk |
+| [`download`](#download) | Download a package's `.cpk` and `.cpk.info` |
+| [`unpack`](#unpack) | Download a package and extract its port |
 | [`verify`](#verify) | Check a port's signature and sources |
 | [`clean`](#clean) | Remove downloaded and extracted packages |
 | [`archive`](#archive) | Turn built ports into `.cpk` packages |
@@ -282,6 +284,39 @@ $ sudo cpk build vim
 =======> Building '/var/lib/cpk/vim/9.1.1918-1/vim#9.1.1918-1.pkg.tar.gz'.
 ...
 ==> Built vim 9.1.1918-1
+```
+
+### download
+
+```
+cpk download <package> [<dir>]
+```
+
+Downloads the package's `.cpk` and its `.cpk.info` into `<dir>` (the
+current directory by default) and checks the `.cpk` against the checksum
+in the `.cpk.info`. `<package>` is a name or `name#version-release`.
+Nothing is installed, so it works as any user.
+
+```
+$ cpk download vim
+==> Downloaded ./vim#9.1.1918-1.x86_64.cpk
+```
+
+### unpack
+
+```
+cpk unpack <package> [<dir>]
+```
+
+Downloads the package like `download` and extracts the `.cpk` in `<dir>`,
+so its port (`Pkgfile`, `.footprint`, `.signature`, scripts, `README` and
+the built package) is in `<dir>/<name>/<version-release>/`, ready to edit
+and build with `pkgmk`. It never overwrites a port directory that is
+already there, which may hold your changes.
+
+```
+$ cpk unpack vim
+==> Unpacked vim 9.1.1918-1 in ./vim/9.1.1918-1
 ```
 
 ### verify

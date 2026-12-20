@@ -5,7 +5,7 @@
 
 local -a _cpk_cmds
 _cpk_cmds=(
-	update info deps deptree search list diff verify build
+	update info deps deptree search list diff download unpack verify build
 	install add uninstall del rm upgrade clean index archive help version
 )
 
@@ -91,6 +91,9 @@ deps | deptree | verify | build | uninstall | del | rm)
 	;;
 upgrade)
 	(( CURRENT > cmd_i )) && _default
+	;;
+download | unpack)
+	(( CURRENT > cmd_i + 1 )) && _directories
 	;;
 index)
 	if (( CURRENT > cmd_i )); then

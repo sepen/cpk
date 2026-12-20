@@ -8,6 +8,7 @@
 #include "commands/cmd_list.h"
 #include "commands/cmd_diff.h"
 #include "commands/cmd_verify.h"
+#include "commands/cmd_download.h"
 #include "commands/cmd_build.h"
 #include "commands/cmd_install.h"
 #include "commands/cmd_uninstall.h"
@@ -102,6 +103,10 @@ int main(int argc, char* argv[]) {
         return cmd_diff(args);
     } else if (command == "verify") {
         return cmd_verify(args);
+    } else if (command == "download") {
+        return cmd_download(args);
+    } else if (command == "unpack") {
+        return cmd_unpack(args);
     } else if (command == "build") {
         return cmd_build(args);
     } else if (command == "install" || command == "add") {

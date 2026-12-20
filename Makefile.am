@@ -11,6 +11,7 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp \
               src/commands/cmd_list.cpp \
               src/commands/cmd_diff.cpp \
               src/commands/cmd_verify.cpp \
+              src/commands/cmd_download.cpp \
               src/commands/cmd_build.cpp \
               src/commands/cmd_install.cpp \
               src/commands/cmd_uninstall.cpp \
@@ -26,6 +27,7 @@ noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h \
               src/commands/cmd_deps.h \
               src/commands/cmd_deptree.h \
               src/commands/cmd_diff.h \
+              src/commands/cmd_download.h \
               src/commands/cmd_index.h \
               src/commands/cmd_info.h \
               src/commands/cmd_install.h \
@@ -74,6 +76,7 @@ dist_check_SCRIPTS = \
               tests/cmd_list.sh \
               tests/cmd_diff.sh \
               tests/cmd_verify.sh \
+              tests/cmd_download.sh \
               tests/cmd_build.sh \
               tests/cmd_install.sh \
               tests/cmd_uninstall.sh \

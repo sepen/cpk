@@ -119,6 +119,7 @@ am_cpk_OBJECTS = src/cpk-cpk.$(OBJEXT) src/cpk-utils.$(OBJEXT) \
 	src/commands/cpk-cmd_list.$(OBJEXT) \
 	src/commands/cpk-cmd_diff.$(OBJEXT) \
 	src/commands/cpk-cmd_verify.$(OBJEXT) \
+	src/commands/cpk-cmd_download.$(OBJEXT) \
 	src/commands/cpk-cmd_build.$(OBJEXT) \
 	src/commands/cpk-cmd_install.$(OBJEXT) \
 	src/commands/cpk-cmd_uninstall.$(OBJEXT) \
@@ -152,6 +153,7 @@ am__depfiles_remade = src/$(DEPDIR)/cpk-cpk.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_deps.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_deptree.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_diff.Po \
+	src/commands/$(DEPDIR)/cpk-cmd_download.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_index.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_info.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_install.Po \
@@ -551,6 +553,7 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp \
               src/commands/cmd_list.cpp \
               src/commands/cmd_diff.cpp \
               src/commands/cmd_verify.cpp \
+              src/commands/cmd_download.cpp \
               src/commands/cmd_build.cpp \
               src/commands/cmd_install.cpp \
               src/commands/cmd_uninstall.cpp \
@@ -567,6 +570,7 @@ noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h \
               src/commands/cmd_deps.h \
               src/commands/cmd_deptree.h \
               src/commands/cmd_diff.h \
+              src/commands/cmd_download.h \
               src/commands/cmd_index.h \
               src/commands/cmd_info.h \
               src/commands/cmd_install.h \
@@ -605,6 +609,7 @@ dist_check_SCRIPTS = \
               tests/cmd_list.sh \
               tests/cmd_diff.sh \
               tests/cmd_verify.sh \
+              tests/cmd_download.sh \
               tests/cmd_build.sh \
               tests/cmd_install.sh \
               tests/cmd_uninstall.sh \
@@ -732,6 +737,8 @@ src/commands/cpk-cmd_diff.$(OBJEXT): src/commands/$(am__dirstamp) \
 	src/commands/$(DEPDIR)/$(am__dirstamp)
 src/commands/cpk-cmd_verify.$(OBJEXT): src/commands/$(am__dirstamp) \
 	src/commands/$(DEPDIR)/$(am__dirstamp)
+src/commands/cpk-cmd_download.$(OBJEXT): src/commands/$(am__dirstamp) \
+	src/commands/$(DEPDIR)/$(am__dirstamp)
 src/commands/cpk-cmd_build.$(OBJEXT): src/commands/$(am__dirstamp) \
 	src/commands/$(DEPDIR)/$(am__dirstamp)
 src/commands/cpk-cmd_install.$(OBJEXT): src/commands/$(am__dirstamp) \
@@ -768,6 +775,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_deps.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_deptree.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_diff.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_download.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_index.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_info.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_install.Po@am__quote@ # am--include-marker
@@ -939,6 +947,20 @@ src/commands/cpk-cmd_verify.obj: src/commands/cmd_verify.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/commands/cmd_verify.cpp' object='src/commands/cpk-cmd_verify.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/commands/cpk-cmd_verify.obj `if test -f 'src/commands/cmd_verify.cpp'; then $(CYGPATH_W) 'src/commands/cmd_verify.cpp'; else $(CYGPATH_W) '$(srcdir)/src/commands/cmd_verify.cpp'; fi`
+
+src/commands/cpk-cmd_download.o: src/commands/cmd_download.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/commands/cpk-cmd_download.o -MD -MP -MF src/commands/$(DEPDIR)/cpk-cmd_download.Tpo -c -o src/commands/cpk-cmd_download.o `test -f 'src/commands/cmd_download.cpp' || echo '$(srcdir)/'`src/commands/cmd_download.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/commands/$(DEPDIR)/cpk-cmd_download.Tpo src/commands/$(DEPDIR)/cpk-cmd_download.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/commands/cmd_download.cpp' object='src/commands/cpk-cmd_download.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/commands/cpk-cmd_download.o `test -f 'src/commands/cmd_download.cpp' || echo '$(srcdir)/'`src/commands/cmd_download.cpp
+
+src/commands/cpk-cmd_download.obj: src/commands/cmd_download.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/commands/cpk-cmd_download.obj -MD -MP -MF src/commands/$(DEPDIR)/cpk-cmd_download.Tpo -c -o src/commands/cpk-cmd_download.obj `if test -f 'src/commands/cmd_download.cpp'; then $(CYGPATH_W) 'src/commands/cmd_download.cpp'; else $(CYGPATH_W) '$(srcdir)/src/commands/cmd_download.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/commands/$(DEPDIR)/cpk-cmd_download.Tpo src/commands/$(DEPDIR)/cpk-cmd_download.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/commands/cmd_download.cpp' object='src/commands/cpk-cmd_download.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/commands/cpk-cmd_download.obj `if test -f 'src/commands/cmd_download.cpp'; then $(CYGPATH_W) 'src/commands/cmd_download.cpp'; else $(CYGPATH_W) '$(srcdir)/src/commands/cmd_download.cpp'; fi`
 
 src/commands/cpk-cmd_build.o: src/commands/cmd_build.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/commands/cpk-cmd_build.o -MD -MP -MF src/commands/$(DEPDIR)/cpk-cmd_build.Tpo -c -o src/commands/cpk-cmd_build.o `test -f 'src/commands/cmd_build.cpp' || echo '$(srcdir)/'`src/commands/cmd_build.cpp
@@ -1439,6 +1461,13 @@ tests/cmd_verify.sh.log: tests/cmd_verify.sh
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
 	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/cmd_download.sh.log: tests/cmd_download.sh
+	@p='tests/cmd_download.sh'; \
+	b='tests/cmd_download.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
 tests/cmd_build.sh.log: tests/cmd_build.sh
 	@p='tests/cmd_build.sh'; \
 	b='tests/cmd_build.sh'; \
@@ -1737,6 +1766,7 @@ distclean: distclean-am
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_deps.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_deptree.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_diff.Po
+	-rm -f src/commands/$(DEPDIR)/cpk-cmd_download.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_index.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_info.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_install.Po
@@ -1802,6 +1832,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_deps.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_deptree.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_diff.Po
+	-rm -f src/commands/$(DEPDIR)/cpk-cmd_download.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_index.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_info.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_install.Po
