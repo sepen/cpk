@@ -12,46 +12,29 @@ cpk help [<command>]
 [Commands](#commands) · [Options](#options) ·
 [Configuration](#configuration) · [Output](#output) · [Files](#files) ·
 [Package format](#package-format) · [Recipes](#recipes) ·
-[Contributing](#contributing)
+[Contributing](#contributing) · [Credits](#credits)
 
 
 ## Why cpk
 
-Containers made it routine to start from a base image and add what a job
-needs on the spot. On CRUX that means compiling every package inside the
-container, or keeping a different image for each set of compiled packages,
-and both keep CRUX away from containers. cpk installs prebuilt packages
-from a repository instead: start from a plain CRUX image and
-`cpk install` what the container needs, with nothing to compile and no
-extra images to maintain.
+CRUX builds its packages from ports, which suits a system you maintain but
+not a container started from an image and thrown away. cpk closes part of
+that gap: it distributes packages built from CRUX ports, so a container can
+`cpk install` what it needs instead of compiling it.
 
-Sharing built packages is only part of it. CRUX binary packages
-(`.pkg.tar.*`) are deliberately minimal: they carry no build dependencies,
-no local sources from the port, no install scripts, no README and no
-target architecture. Installed without their port, they lose that context.
-A `.cpk` keeps the port inside the package and the architecture in its
-name, so packages are:
+Each `.cpk` also carries its port, so the package can be rebuilt, or changed
+and rebuilt, from what was downloaded, with no separate source package.
 
-- **Self-contained**: the port (`Pkgfile`, `.footprint`, `.signature`,
-  install scripts, `README`) travels with the package; `pre-install` and
-  `post-install` run, and the `README` is shown after installing.
-- **Reproducible**: `cpk build` rebuilds from the embedded port.
-- **Auditable**: the exact sources and build instructions can be inspected.
-- **Architecture-aware**: `vim#9.1-1.x86_64.cpk` and `vim#9.1-1.arm64.cpk`
-  live side by side, and packages built for another architecture are
-  refused.
-- **Verified**: every package is checked against its SHA-256 before it is
-  installed; one that cannot be verified never is.
-- **Versioned**: `cpk install name#version-release` installs or goes back
-  to a specific build ([recipe](#go-back-to-an-older-version)), and
-  `cpk install ./package.cpk` installs a local file.
-- **Easy to publish**: `cpk archive` and `cpk index` turn built ports into
-  a repository any web server can host.
+- **Verified**: checked against its SHA-256 before it is installed.
+- **Complete dependencies**: the libraries its binaries link against are
+  dependencies too ([details](#runtime-dependencies)).
+- **Rebuildable**: `cpk build` rebuilds it from the embedded port.
+- **Any version**: `cpk install name#version-release`
+  ([recipe](#go-back-to-an-older-version)).
+- **Architecture-aware**: packages for another architecture are refused.
+- **Easy to publish**: `cpk archive` and `cpk index` make a repository.
 
-cpk does not replace pkgutils: `pkgadd`, `pkgrm`, `pkginfo` and `pkgmk` do
-the actual work, and cpk adds the repository, the metadata and the
-dependency handling around them. It needs no ports tree, only pkgutils,
-libcurl and libarchive.
+pkgutils (`pkgadd`, `pkgrm`, `pkginfo`, `pkgmk`) does the actual work.
 
 
 ## Quick start
@@ -575,6 +558,14 @@ a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md), and
 [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md) for building cpk, running the test
 suite and building ports in a CRUX container. `man cpk` documents the same
 commands.
+
+
+## Credits
+
+cpk is only a way to distribute packages; the packages come from
+[CRUX](https://crux.nu). Thanks to its maintainers and community, who keep
+thousands of Pkgfiles up to date and patched, and to the ports tree,
+[portdb](https://crux.nu/portdb/) and pkgutils that cpk builds on.
 
 
 ## License
