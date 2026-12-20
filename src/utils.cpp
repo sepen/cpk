@@ -167,17 +167,17 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
         return true;
     }
 
-    if (CPK_VERBOSE) print_message("Fetching " + url_decode(url));
+    if (CPK_VERBOSE) print_header("Downloading " + url_decode(url));
     
     FILE *fp = fopen(file_path.c_str(), "wb");
     if (fp == nullptr) {
-        print_message("Failed to file for writting " + file_path, RED);
+        print_error("Cannot write " + file_path);
         return false;
     }
 
     CURL *curl = curl_easy_init();
     if (!curl) {
-        print_message("Failed to initialize CURL", RED);
+        print_error("Failed to initialize CURL");
         fclose(fp);
         return false;
     }
@@ -200,7 +200,7 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
     fclose(fp);
 
     if (res != CURLE_OK) {
-        print_message("Download error: " + std::string(curl_easy_strerror(res)), RED);
+        print_error("Failed to download " + url_decode(url) + ": " + std::string(curl_easy_strerror(res)));
         fs::remove(file_path); // Remove partial file
         return false;
     }
@@ -208,7 +208,7 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
     // Check HTTP response code
     if (http_code >= 400) {
         if (CPK_VERBOSE) {
-            print_message("HTTP error " + std::to_string(http_code) + " for " + url_decode(url), RED);
+            print_error("HTTP error " + std::to_string(http_code) + " for " + url_decode(url));
         }
         fs::remove(file_path); // Remove error response file
         return false;
@@ -217,24 +217,60 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
     return true;
 }
 
-// Function to print colored header (if enabled in config)
-void print_header(const std::string& message, const std::string& color) {
+// Output in the style of Homebrew. Colors only with --color or
+// cpk_color_mode true:
+//   ==> Step title          blue bold arrow, bold title (stdout)
+//   ==> Result              green bold arrow, bold title (stdout)
+//   Warning: message        "Warning" yellow and underlined (stderr)
+//   Error: message          "Error" red and underlined (stderr)
+//   plain message           no color (stdout)
+static const std::string UNDERLINE = "\033[4m";
+
+static void print_arrow(const std::string& message, const std::string& color) {
     if (CPK_COLOR_MODE) {
-        std::cout << color << "==> \033[0m\033[1m" << message << "\033[0m" << std::endl;
+        std::cout << color << BOLD << "==>" << NONE << " " << BOLD << message << NONE << std::endl;
     } else {
         std::cout << "==> " << message << std::endl;
     }
-    return;
 }
 
-// Function to print colored messages (if enabled in config)
-void print_message(const std::string& message, const std::string& color) {
+static void print_labelled(std::ostream& out, const std::string& label, const std::string& color,
+                           const std::string& message) {
+    std::cout.flush();  // keep stdout and stderr lines in order when both go to one place
     if (CPK_COLOR_MODE) {
-        std::cout << color << message << "\033[0m" << std::endl;
+        out << color << UNDERLINE << label << NONE << ": " << message << std::endl;
     } else {
-        std::cout << message << std::endl;
+        out << label << ": " << message << std::endl;
     }
-    return;
+}
+
+void print_header(const std::string& message) {
+    print_arrow(message, BLUE);
+}
+
+void print_success(const std::string& message) {
+    print_arrow(message, GREEN);
+}
+
+void print_warning(const std::string& message) {
+    print_labelled(std::cerr, "Warning", YELLOW, message);
+}
+
+void print_error(const std::string& message) {
+    print_labelled(std::cerr, "Error", RED, message);
+}
+
+void print_message(const std::string& message) {
+    std::cout << message << std::endl;
+}
+
+// The one wording for a package that is not in CPKINDEX.
+std::string missing_package_message(const std::string& name) {
+    return "No package named " + name + " in the index";
+}
+
+std::string bold(const std::string& text) {
+    return CPK_COLOR_MODE ? BOLD + text + NONE : text;
 }
 
 // Function to show version information
@@ -521,7 +557,7 @@ void print_help(const std::string& command) {
         } else if (command == "archive") {
             print_help_archive();
         } else {
-            print_message("Unknown command: " + command);
+            print_error("Unknown command: " + command);
             print_message("Run 'cpk help' to see available commands");
             print_general_options();
         }
@@ -549,7 +585,7 @@ bool extract_package(const std::string& tar_file, const std::string& dest_dir) {
     while (archive_read_next_header(a, &entry) == ARCHIVE_OK) {
         const char* entry_name = archive_entry_pathname(entry);
         if (CPK_VERBOSE > 0) {
-            std::cout << "Extracting: " << entry_name << std::endl;
+            print_message(std::string("Extracting ") + entry_name);
         }
 
         // Modify the entry's path to include the destination directory
@@ -601,7 +637,7 @@ bool parse_pkgfile(const std::string& pkgfile_path, std::string& name, std::stri
 bool load_cpk_config(const std::string& config_file) {
     std::ifstream file(config_file);
     if (!file.is_open()) {
-        print_message("Error opening config file " + config_file, RED);
+        print_error("Cannot open config file " + config_file);
         return false;
     }
 
@@ -662,7 +698,7 @@ int run_command(const std::string& command, const std::vector<std::string>& args
 
     int pipefd[2];
     if (pipe(pipefd) != 0) {
-        print_message("Error creating pipe for command: " + command, RED);
+        print_error("Cannot run " + command);
         return -1;
     }
 
@@ -671,7 +707,7 @@ int run_command(const std::string& command, const std::vector<std::string>& args
     if (pid < 0) {
         close(pipefd[0]);
         close(pipefd[1]);
-        print_message("Error executing command: " + command, RED);
+        print_error("Failed to run " + command);
         return -1;
     }
 
@@ -718,12 +754,12 @@ bool execute_script(const std::string& script_path, const std::string& msg) {
     }
     // pre-install and post-install scripts do not support alternative installation root
     if (CPK_INSTALL_ROOT != "/") {
-        print_message("Skipping script " + script_path + " (not supported with alternative root)", YELLOW);
+        print_warning("Skipping script " + script_path + " (not supported with alternative root)");
         return true;
     }
-    print_header(msg, GREEN);
+    print_header(msg);
     if (run_command("sh", {"-x", script_path}, nullptr) != 0) {
-        print_message("Failed to execute script " + script_path, RED);
+        print_error("Failed to execute script " + script_path);
         return false;
     }
     return true;
@@ -845,7 +881,7 @@ bool find_package(const std::string& package_name, std::string& package, std::st
         requested_name = package_name.substr(0, spec_hash);
         requested_version = package_name.substr(spec_hash + 1);
         if (requested_name.empty() || requested_version.empty()) {
-            print_message("Invalid package specifier (use name or name#version-release): " + package_name, RED);
+            print_error("Invalid package specifier (use name or name#version-release): " + package_name);
             return false;
         }
     }
@@ -924,7 +960,7 @@ bool find_package(const std::string& package_name, std::string& package, std::st
     // Index was readable but the package name is simply not listed: tell the
     // caller so single-package commands don't fail silently.
     if (!result && index_opened && report_missing) {
-        print_message("Package not found in the index: " + package_name, RED);
+        print_error(missing_package_message(package_name));
     }
 
     return result;
@@ -991,11 +1027,11 @@ void print_formatted_header(const std::string& header_text) {
 
     iss >> col1 >> col2 >> col3;
 
-    std::cout << BOLD
-              << std::left << std::setw(40) << col1
-              << std::setw(20) << (col2.empty() ? "" : col2)
-              << std::setw(20) << (col3.empty() ? "" : col3)
-              << NONE << std::endl;
+    std::ostringstream heading;
+    heading << std::left << std::setw(40) << col1
+            << std::setw(20) << (col2.empty() ? "" : col2)
+            << std::setw(20) << (col3.empty() ? "" : col3);
+    std::cout << bold(heading.str()) << std::endl;
 
     std::cout << std::left
               << std::setw(40) << std::string(col1.size(), '-')
@@ -1161,7 +1197,7 @@ void generate_cpk_index(const fs::path &repo_dir) {
         if (!dependencies_from_local_cpk(cpk_path, deps_str, work_dir)) {
             ++failures;
             if (CPK_VERBOSE) {
-                print_message("Warning: could not read dependencies for " + file, YELLOW);
+                print_warning("Could not read the dependencies of " + file);
             }
         }
         index_file << file << ": " << deps_str << "\n";
@@ -1172,7 +1208,7 @@ void generate_cpk_index(const fs::path &repo_dir) {
     cpk_invalidate_cpkindex_deps_cache();
 
     if (failures > 0) {
-        print_message("CPKINDEX: " + std::to_string(failures) + " package(s) have empty deps (check .cpk.info or Pkgfile)", YELLOW);
+        print_warning("CPKINDEX: " + std::to_string(failures) + " package(s) have empty deps (check .cpk.info or Pkgfile)");
     }
 }
 
@@ -1184,7 +1220,7 @@ std::string get_system_architecture() {
 
     // Run the command
     if (run_command(uname_cmd, uname_args, &uname_output, false) != 0 || uname_output.empty()) {
-        print_message("Failed to get system architecture, defaulting to x86_64", YELLOW);
+        print_warning("Failed to get system architecture, defaulting to x86_64");
         uname_output = "x86_64";
     }
 
@@ -1203,7 +1239,7 @@ std::string get_system_architecture() {
     } else if (uname_output == "ppc64") {
         return "ppc64";
     } else {
-        print_message("Warning: Unrecognized architecture '" + uname_output + "'", YELLOW);
+        print_warning("Unrecognized architecture '" + uname_output + "'");
         return uname_output;
     }
 }
@@ -1214,7 +1250,7 @@ std::vector<std::string> get_installed_packages() {
     std::string pkginfo_output;
 
     if (run_pkginfo_installed(&pkginfo_output) != 0) {
-        print_message("Failed to get list of installed packages", RED);
+        print_error("Failed to get list of installed packages");
     }
     else {
         std::istringstream stream(pkginfo_output);
@@ -1299,7 +1335,7 @@ static std::string expected_package_checksum(const std::string& package) {
 bool fetch_verified_package(const std::string& package, const std::string& package_path) {
     const std::string expected = expected_package_checksum(package);
     if (expected.empty()) {
-        print_message("No checksum available for " + package + " (missing .cpk.info); refusing to use it", RED);
+        print_error("No checksum available for " + package + " (missing .cpk.info); refusing to use it");
         return false;
     }
 
@@ -1316,9 +1352,8 @@ bool fetch_verified_package(const std::string& package, const std::string& packa
         }
         fs::remove(package_path);
         if (attempt > 0) {
-            print_message("Checksum mismatch for " + package, RED);
-            print_message("  expected " + expected, RED);
-            print_message("  got      " + (actual.empty() ? std::string("(could not compute)") : actual), RED);
+            print_error("Checksum mismatch for " + package + "\n  expected " + expected + "\n  got      " +
+                        (actual.empty() ? std::string("(could not compute)") : actual));
         }
     }
     return false;
@@ -1438,7 +1473,7 @@ static std::string resolve_cache_dir() {
         try {
             fs::create_directories(user_cache);
             if (CPK_VERBOSE) {
-                print_message("Using user cache directory: " + user_cache, YELLOW);
+                print_message("Using user cache directory " + user_cache);
             }
             return user_cache;
         } catch (const std::exception& e) {
@@ -1469,7 +1504,7 @@ std::string get_cache_file(const std::string &filename) {
 }
 
 void cpk_print_missing_index_error() {
-    print_message("Package index not found or not readable. Run `sudo cpk update` first", RED);
+    print_error("Package index not found or not readable; run 'sudo cpk update' first");
 }
 
 bool cpk_is_privileged_process() {
@@ -1584,24 +1619,24 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
 
     if (fs::exists(spec) && fs::is_regular_file(spec)) {
         if (!parse_cpk_filename(spec, pkgname, pkgver, pkgarch)) {
-            print_message("Invalid .cpk file format: " + spec, RED);
+            print_error("Invalid .cpk file format: " + spec);
             return false;
         }
         std::string package_source = cache_dir + "/" + pkgname + "/" + pkgver;
         if (!fs::is_directory(package_source)) {
             if (!extract_package(spec, cache_dir)) {
-                print_message("Failed to extract package sources", RED);
+                print_error("Failed to extract package sources");
                 return false;
             }
         }
         std::string pkgfile_path = package_source + "/Pkgfile";
         if (!fs::exists(pkgfile_path)) {
-            print_message("Pkgfile not found in package", RED);
+            print_error("No Pkgfile in " + spec);
             return false;
         }
         std::string pn, pd, pu;
         if (!parse_pkgfile(pkgfile_path, pn, pd, pu, deps_str)) {
-            print_message("Failed to parse Pkgfile", RED);
+            print_error("Failed to parse Pkgfile");
             return false;
         }
         split_dependency_words(deps_str, out);
@@ -1613,7 +1648,7 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
     }
 
     if (!find_package(spec, package, pkgname, pkgver, pkgarch)) {
-        print_message("Package not in index: " + spec, RED);
+        print_error(missing_package_message(spec));
         return false;
     }
 
@@ -1621,7 +1656,7 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
         return true;
     }
 
-    print_message("Invalid CPKINDEX entry for \"" + package + "\"", RED);
+    print_error("Invalid CPKINDEX entry for \"" + package + "\"");
     return false;
 }
 // Installed "version-release" of a package as `pkginfo -i` reports it, or ""

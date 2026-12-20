@@ -29,7 +29,7 @@ cpk info cpk-test-app --description
 check "without .cpk.info, info reads the Pkgfile from the .cpk" output_has "cpk test fixture (application)"
 
 cpk info cpk-test-missing
-check "info reports unknown packages" output_has "not found"
+check "info reports unknown packages" output_has "No package named"
 check "info of an unknown package exits non-zero" exited_failed
 
 finish

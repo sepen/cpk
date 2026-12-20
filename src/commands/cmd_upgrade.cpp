@@ -5,10 +5,16 @@
 #include <vector>
 #include <string>
 
+// Newest version of a package in the index ("" if it is not there).
+static std::string latest_version(const std::string& name) {
+    std::string package, pkgname, pkgver, pkgarch;
+    return find_package(name, package, pkgname, pkgver, pkgarch) ? pkgver : "";
+}
+
 int cmd_upgrade(const std::vector<std::string>& args) {
 
     if (!cpk_is_privileged_process()) {
-        print_message("cpk upgrade must be run as root.", RED);
+        print_error("cpk upgrade must be run as root");
         return 1;
     }
 
@@ -36,8 +42,13 @@ int cmd_upgrade(const std::vector<std::string>& args) {
         }
 
         if (packages.empty()) {
-            print_message("No packages with newer versions available", GREEN);
+            print_message("No packages with newer versions available");
             return 0;
+        }
+        print_header("Upgrading " + std::to_string(packages.size()) + " outdated package" +
+                     (packages.size() == 1 ? "" : "s"));
+        for (const std::string& name : packages) {
+            print_message(name + " " + get_installed_version(name) + " -> " + latest_version(name));
         }
     }
     else {
@@ -50,25 +61,26 @@ int cmd_upgrade(const std::vector<std::string>& args) {
         if (find_package(pkg, package, pkgname, pkgver, pkgarch)) {
             const std::string installed_ver = get_installed_version(pkgname);
             if (installed_ver.empty()) {
-                print_message("Package " + pkgname + " is not installed", YELLOW);
+                print_error(pkgname + " is not installed");
+                failed = true;
                 continue;
             }
             // Never downgrade: the index may only carry an older build than
             // the one installed (e.g. installed 0.4-1, index 0.1dev-1).
             const int cmp = compare_versions(installed_ver, pkgver);
             if (cmp == 0) {
-                print_message("Package " + pkgname + " is up to date (" + installed_ver + ")", GREEN);
+                print_warning(pkgname + " " + installed_ver + " is already installed and up-to-date");
                 continue;
             }
             if (cmp > 0) {
-                print_message("Package " + pkgname + " " + installed_ver + " is newer than " + pkgver +
-                              " in the index; not downgrading", YELLOW);
+                print_warning(pkgname + " " + installed_ver + " is newer than " + pkgver +
+                              " in the index; not downgrading");
                 continue;
             }
             if (cmd_install({pkgname, "--upgrade"}) != 0) failed = true;
         }
         else {
-            print_message("Package " + pkg + " not found in index", RED);
+            print_error(missing_package_message(pkg));
             failed = true;
         }
     }

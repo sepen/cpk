@@ -40,7 +40,7 @@ static void deptree_walk(const std::string& pkg, int depth, std::set<std::string
 
 int cmd_deptree(const std::vector<std::string>& args) {
     if (args.empty()) {
-        print_message("Package name is required", RED);
+        print_error("Package name is required");
         return 1;
     }
 

@@ -7,9 +7,6 @@ int cmd_clean(const std::vector<std::string>& args) {
     // As root: clean system cpk home except CPKINDEX; otherwise clean user cache only.
     std::string cache_dir = cpk_is_privileged_process() ? CPK_HOME_DIR : get_cache_dir();
 
-    if (CPK_VERBOSE) {
-        print_header("Cleaning cache contents", BLUE);
-    }
 
     if (fs::exists(cache_dir) && fs::is_directory(cache_dir)) {
         // Iterate over directory contents and remove them
@@ -19,9 +16,9 @@ int cmd_clean(const std::vector<std::string>& args) {
             }
             fs::remove_all(entry);
         }
-        print_message("Cache contents deleted successfully");
+        print_success("Cleaned " + cache_dir);
     } else {
-        print_message("Path does not exists or is not a directory " + cache_dir, RED);
+        print_error("Not a directory: " + cache_dir);
         return 1;
     }
 

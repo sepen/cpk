@@ -6,7 +6,7 @@
 
 int cmd_search(const std::vector<std::string>& args) {
     if (args.empty()) {
-        print_message("Search argument is required");
+        print_error("Search argument is required");
         return 1;
     }
     std::string search_term = args[0];
@@ -34,7 +34,7 @@ int cmd_search(const std::vector<std::string>& args) {
     file.close();
 
     if (!found) {
-        print_message("No matching packages found", YELLOW);
+        print_warning("No matching packages found");
     } else {
         print_formatted_lines(search_results.str());
     }

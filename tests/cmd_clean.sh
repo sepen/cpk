@@ -6,7 +6,7 @@ cpk install cpk-test-app
 no_cpk_files() { ! ls "$HOME_DIR"/*.cpk >/dev/null 2>&1; }
 
 cpk clean
-check "clean reports success" output_has "Cache contents deleted successfully"
+check "clean reports success" output_has "Cleaned"
 check "clean exits 0" exited_ok
 check "clean removes downloaded packages" no_cpk_files
 check "clean removes extracted ports" [ ! -d "$HOME_DIR/cpk-test-app" ]

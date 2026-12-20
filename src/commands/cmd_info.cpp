@@ -6,7 +6,7 @@
 
 int cmd_info(const std::vector<std::string>& args) {
     if (args.empty()) {
-        print_message("Package name is required", RED);
+        print_error("Package name is required");
         return 1;
     }
 
@@ -57,7 +57,7 @@ int cmd_info(const std::vector<std::string>& args) {
         if (!fs::is_directory(package_source) || !fs::exists(package_source + "/Pkgfile")) {
             package_source = cache_dir + "/" + pkgname + "/" + pkgver;
             if (!download_file(package_url, package_path) || !extract_package(package_path, cache_dir)) {
-                print_message("Failed to retrieve package info", RED);
+                print_error("Failed to retrieve the package info for " + args[0]);
                 return 1;
             }
         }
@@ -65,13 +65,13 @@ int cmd_info(const std::vector<std::string>& args) {
         // Parse Pkgfile to get package information
         std::string pkgfile_path = package_source + "/Pkgfile";
         if (!fs::exists(pkgfile_path)) {
-            print_message("Package info file not found and Pkgfile not available", RED);
+            print_error("No package info or Pkgfile for " + args[0]);
             return 1;
         }
         
         std::string pkgname_from_file, pkgdesc, pkgurl, pkgdeps;
         if (!parse_pkgfile(pkgfile_path, pkgname_from_file, pkgdesc, pkgurl, pkgdeps)) {
-            print_message("Failed to parse Pkgfile", RED);
+            print_error("Failed to parse Pkgfile");
             return 1;
         }
         
@@ -104,12 +104,12 @@ int cmd_info(const std::vector<std::string>& args) {
     // Show information based on filter
     if (field_filter.empty()) {
         // Show all fields
-        print_message(BOLD + "Name         " + NONE + "| " + name);
-        print_message(BOLD + "Version      " + NONE + "| " + version);
-        print_message(BOLD + "Arch         " + NONE + "| " + arch);
-        print_message(BOLD + "Description  " + NONE + "| " + description);
-        print_message(BOLD + "URL          " + NONE + "| " + url);
-        print_message(BOLD + "Dependencies " + NONE + "| " + dependencies);
+        print_message(bold("Name         ") + "| " + name);
+        print_message(bold("Version      ") + "| " + version);
+        print_message(bold("Arch         ") + "| " + arch);
+        print_message(bold("Description  ") + "| " + description);
+        print_message(bold("URL          ") + "| " + url);
+        print_message(bold("Dependencies ") + "| " + dependencies);
     }
     else if (field_filter == "name") {
         print_message(name);
@@ -128,13 +128,13 @@ int cmd_info(const std::vector<std::string>& args) {
     }
     else if (field_filter == "dependencies") {
         if (dependencies.empty()) {
-            print_message("No dependencies", GREEN);
+            print_message("No dependencies");
         } else {
             print_message(dependencies);
         }
     }
     else {
-        print_message("Unknown field: " + field_filter, RED);
+        print_error("Unknown field: " + field_filter);
         return 1;
     }
     return 0;

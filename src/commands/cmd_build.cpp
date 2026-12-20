@@ -6,12 +6,12 @@
 
 int cmd_build(const std::vector<std::string>& args) {
     if (args.empty()) {
-        print_message("Package name is required", RED);
+        print_error("Package name is required");
         return 1;
     }
 
     if (!cpk_is_privileged_process()) {
-        print_message("cpk build must be run as root.", RED);
+        print_error("cpk build must be run as root");
         return 1;
     }
 
@@ -23,30 +23,31 @@ int cmd_build(const std::vector<std::string>& args) {
 
     if (!fs::is_directory(package_source)) {
         if (!fetch_verified_package(package, package_path) || !extract_package(package_path, CPK_HOME_DIR)) {
-            print_message("Failed to retrieve package info", RED);
+            print_error("Failed to retrieve " + package);
             return 1;
         }
     }
 
     // Change to the package source directory
     if (!set_working_directory(package_source)) {
-        print_message("Failed to change directory to: " + package_source, RED);
+        print_error("Cannot change to directory " + package_source);
         return 1;
     }
 
     // Build the package
     std::vector<std::string> pkgmk_args = { "-d" };
     std::string pkgmk_output;
+    print_header("Building " + pkgname + " " + pkgver);
     if (CPK_VERBOSE) {
-        print_header("Running '" + CPK_PKGMK_CMD + "' in " + package_source);
+        print_message(CPK_PKGMK_CMD + " -d (in " + package_source + ")");
     }
     int ret = run_command(CPK_PKGMK_CMD, pkgmk_args, &pkgmk_output, true);
 
     if (ret != 0) {
-        print_message("Failed to build package", RED);
+        print_error("Failed to build " + pkgname + " " + pkgver);
         return 1;
     }
 
-    print_message("Package built successfully");
+    print_success("Built " + pkgname + " " + pkgver);
     return 0;
 }

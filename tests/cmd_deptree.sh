@@ -14,7 +14,7 @@ cpk deptree cpk-test-app
 check "deptree marks installed packages" output_has "[i]   cpk-test-lib"
 
 cpk deptree cpk-test-missing
-check "deptree reports unknown packages" output_has "Package not in index: cpk-test-missing"
+check "deptree reports unknown packages" output_has "No package named cpk-test-missing in the index"
 check "deptree of an unknown package exits non-zero" exited_failed
 
 cpk deptree

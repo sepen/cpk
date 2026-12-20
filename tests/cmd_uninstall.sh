@@ -11,7 +11,7 @@ check "uninstall removes its files" [ ! -f /usr/share/cpk-test/app.txt ]
 check "uninstall keeps its dependencies" installed cpk-test-lib
 
 cpk uninstall cpk-test-app
-check "uninstall reports packages that are not installed" output_has "Package cpk-test-app not installed"
+check "uninstall reports packages that are not installed" output_has "cpk-test-app is not installed"
 check "uninstall of a package not installed exits non-zero" exited_failed
 
 cpk del cpk-test-lib
@@ -22,7 +22,7 @@ cpk rm cpk-test-lib
 check "rm is an alias for uninstall" not_installed cpk-test-lib
 
 cpk uninstall cpk-test-missing
-check "uninstall reports unknown packages" output_has "not found"
+check "uninstall reports unknown packages" output_has "No package named"
 check "uninstall of an unknown package exits non-zero" exited_failed
 
 cpk uninstall

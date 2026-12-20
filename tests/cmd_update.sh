@@ -42,15 +42,34 @@ check "a rejected index leaves no partial download" no_leftover_download
 # cpk_verbose) as well as from -v.
 write_conf "file://$REPO/"
 cpk update
-check "update is quiet with cpk_verbose_mode false" output_lacks "Fetching"
+check "update is quiet with cpk_verbose_mode false" output_lacks "Downloading"
 sed -i 's/^cpk_verbose_mode .*/cpk_verbose_mode     true/' "$CONF"
 cpk update
-check "cpk_verbose_mode true turns on verbose output" output_has "Fetching"
+check "cpk_verbose_mode true turns on verbose output" output_has "Downloading"
 sed -i 's/^cpk_verbose_mode .*/cpk_verbose          true/' "$CONF"
 cpk update
-check "the older cpk_verbose key still works" output_has "Fetching"
+check "the older cpk_verbose key still works" output_has "Downloading"
 write_conf "file://$REPO/"
 cpk -v update
-check "-v turns on verbose output" output_has "Fetching"
+check "-v turns on verbose output" output_has "Downloading"
+
+# Output format (Homebrew style): "==>" headers, "Warning:" and "Error:"
+# prefixes, colors only with --color, and errors on stderr.
+ESC=$(printf '\033')
+cpk -v update
+check "headers start with ==>" output_has "==> Updating index of available packages"
+check "no color codes without --color" output_lacks "$ESC["
+cpk -C -v update
+check "--color shows a blue bold ==> and a bold title" output_has "$ESC[34m$ESC[1m==>$ESC[0m $ESC[1mUpdating index"
+cpk search cpk-test-missing
+check "warnings start with Warning:" output_has "Warning: No matching packages found"
+cpk -C search cpk-test-missing
+check "--color underlines Warning in yellow" output_has "$ESC[33m$ESC[4mWarning$ESC[0m: No matching packages found"
+cpk info cpk-test-missing
+check "errors start with Error:" output_has "Error: No package named cpk-test-missing in the index"
+cpk -C info cpk-test-missing
+check "--color underlines Error in red" output_has "$ESC[31m$ESC[4mError$ESC[0m: No package named"
+errors_on_stderr() { [ -z "$("$CPK" -c "$CONF" info cpk-test-missing 2>/dev/null)" ]; }
+check "errors go to stderr" errors_on_stderr
 
 finish
