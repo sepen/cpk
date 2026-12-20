@@ -590,6 +590,28 @@ sudo pkgadd -u /var/lib/cpk/vim/9.1.1270-1/vim#9.1.1270-1.pkg.tar.gz
 again; leave that package out of `upgrade` (`sudo cpk upgrade <other packages>`)
 until the newer one works for you.
 
+### Customize a package
+
+Build your own variant of a package from its port: other flags, an optional
+feature on or off, a patch.
+
+```sh
+cd ~/ports
+cpk unpack vim                 # the port in ~/ports/vim/9.1.1918-1
+$EDITOR vim/9.1.1918-1/Pkgfile
+cpk download vim               # fetch the sources the edited Pkgfile asks for
+cd vim/9.1.1918-1
+fakeroot pkgmk -d -is -if      # build as yourself; signature and footprint changed
+sudo pkgadd -u vim#9.1.1918-1.pkg.tar.gz
+```
+
+Only installing needs root: build as yourself with `fakeroot`, so a
+mistake in the edited `Pkgfile` cannot touch the system.
+`cpk download` uses the port you edited as it is. As with an older version,
+`cpk upgrade` would replace your build with the repository's next one, so
+leave the package out of it. To share your variant, publish it with
+[`cpk archive` and `cpk index`](#archive).
+
 
 ## Contributing
 
