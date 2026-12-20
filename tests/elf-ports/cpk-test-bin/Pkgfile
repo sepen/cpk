@@ -1,0 +1,15 @@
+# Description: cpk test fixture (links cpk-test-so, which is only optional here)
+# URL: https://github.com/sepen/cpk
+# Maintainer: cpk test suite
+# Optional: cpk-test-so
+
+name=cpk-test-bin
+version=1.0
+release=1
+source=()
+
+build() {
+    printf 'int cpk_test_so(void);\nint main(void) { return cpk_test_so() == 42 ? 0 : 1; }\n' > main.c
+    gcc -o cpk-test-bin main.c -lcpktestso
+    install -D -m 0755 cpk-test-bin $PKG/usr/bin/cpk-test-bin
+}

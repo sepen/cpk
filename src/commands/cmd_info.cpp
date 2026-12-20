@@ -3,6 +3,7 @@
 #include "../fs_compat.h"
 #include <fstream>
 #include <sstream>
+#include <map>
 
 int cmd_info(const std::vector<std::string>& args) {
     if (args.empty()) {
@@ -38,11 +39,14 @@ int cmd_info(const std::vector<std::string>& args) {
     bool info_from_file = false;
 
     std::string name, version, arch, description, url, dependencies;
+    std::map<std::string, std::string> extra;  // runtime-dependencies, needed
 
     if (cpk_file_readable(info_read) && parse_cpk_info(info_read, name, version, arch, description, url, dependencies)) {
         info_from_file = true;
+        extra = read_cpk_info_fields(info_read);
     } else if (download_file(info_url, info_write, true) && parse_cpk_info(info_write, name, version, arch, description, url, dependencies)) {
         info_from_file = true;
+        extra = read_cpk_info_fields(info_write);
     } else if (fs::exists(info_write)) {
         fs::remove(info_write);
     }
@@ -110,6 +114,10 @@ int cmd_info(const std::vector<std::string>& args) {
         print_message(bold("Description  ") + "| " + description);
         print_message(bold("URL          ") + "| " + url);
         print_message(bold("Dependencies ") + "| " + dependencies);
+        // Present when cpk archive read the package's binaries
+        if (extra.count("runtime-dependencies")) {
+            print_message(bold("Runtime deps ") + "| " + extra["runtime-dependencies"]);
+        }
     }
     else if (field_filter == "name") {
         print_message(name);
@@ -127,11 +135,16 @@ int cmd_info(const std::vector<std::string>& args) {
         print_message(url);
     }
     else if (field_filter == "dependencies") {
+        // What install pulls in: the Pkgfile's plus the runtime ones.
+        dependencies = merge_dependencies(dependencies, extra["runtime-dependencies"]);
         if (dependencies.empty()) {
             print_message("No dependencies");
         } else {
             print_message(dependencies);
         }
+    }
+    else if (field_filter == "runtime-dependencies") {
+        print_message(extra["runtime-dependencies"]);
     }
     else {
         print_error("Unknown field: " + field_filter);

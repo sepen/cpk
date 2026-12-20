@@ -1,0 +1,15 @@
+# Description: cpk test fixture (owns the libraries cpk-test-elf needs)
+# URL: https://github.com/sepen/cpk
+# Maintainer: cpk test suite
+
+name=cpk-test-provider
+version=1.0
+release=1
+source=()
+
+build() {
+    install -d $PKG/usr/lib
+    for lib in libcpkle64.so.1 libcpkbe64.so.1 libcpkle32.so.1 libcpkbe32.so.1 libcpkfar.so.1; do
+        echo "$lib" > $PKG/usr/lib/$lib
+    done
+}

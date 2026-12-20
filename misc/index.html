@@ -1029,6 +1029,9 @@ async function toggleInfo(pkgId, infoFile) {
         info.description ? `<div class="pkg-info-line"><span class="pkg-info-label">Description:</span>${escapeHtml(info.description)}</div>` : "",
         info.url ? `<div class="pkg-info-line"><span class="pkg-info-label">URL:</span><a class="pkg-info-link" href="${escapeHtml(info.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(info.url)}</a></div>` : "",
         info.dependencies ? `<div class="pkg-info-line"><span class="pkg-info-label">Dependencies:</span>${escapeHtml(info.dependencies)}</div>` : "",
+        // Written by cpk archive from the package's ELF files; older .cpk.info lack them.
+        info["runtime-dependencies"] ? `<div class="pkg-info-line"><span class="pkg-info-label">Runtime deps:</span>${escapeHtml(info["runtime-dependencies"])}</div>` : "",
+        info.needed ? `<div class="pkg-info-line"><span class="pkg-info-label">Libraries:</span>${escapeHtml(info.needed)}</div>` : "",
       ].filter(Boolean).join("");
 
       infoEl.innerHTML = infoHtml || "<div class='pkg-info-line'>No info available</div>";

@@ -90,12 +90,16 @@ gvim  9.1.1918-1
 ### info
 
 ```
-cpk info <package> [--name | --version | --arch | --description | --url | --dependencies]
+cpk info <package> [--name | --version | --arch | --description | --url | --dependencies
+                    | --runtime-dependencies]
 ```
 
 Shows a package's metadata, read from its `.cpk.info` in the repository
 (or from the `Pkgfile` inside the `.cpk` when there is no `.cpk.info`). A
 field option prints only that field, which is handy in scripts.
+`--dependencies` prints what `install` pulls in: the `Pkgfile`
+dependencies plus the runtime ones `cpk archive` found in the binaries
+(see [Runtime dependencies](#runtime-dependencies)).
 
 ```
 $ cpk info vim
@@ -105,6 +109,7 @@ Arch         | x86_64
 Description  | Vi IMproved, a highly configurable text editor
 URL          | https://www.vim.org
 Dependencies | acl ncurses
+Runtime deps | acl glibc ncurses
 
 $ cpk info vim --version
 9.1.1918-1
@@ -321,7 +326,9 @@ cpk archive <portsdir> <repo>
 For repository maintainers. Finds every port under `<portsdir>` that has a
 built package (`*.pkg.tar.{gz,bz2,xz}`) and writes to `<repo>` one `.cpk`
 per package (the built package plus its port) and its `.cpk.info`.
-Packages already in `<repo>` are skipped.
+Packages already in `<repo>` are skipped. Run it on the machine that built
+the ports: it reads the package database there to find the runtime
+dependencies (see [Runtime dependencies](#runtime-dependencies)).
 
 ```
 $ cpk archive /usr/ports/core /srv/cpk/3.8/x86_64
@@ -436,7 +443,35 @@ arch: x86_64
 description: Vi IMproved, a highly configurable text editor
 url: https://www.vim.org
 dependencies: acl ncurses
+runtime-dependencies: acl glibc ncurses
+needed: libacl.so.1 libncursesw.so.6 libm.so.6 libc.so.6
 ```
+
+`dependencies` is the `Pkgfile`'s `# Depends on:` line; the last two are
+explained below. Packages archived by older versions of cpk lack them.
+
+### Runtime dependencies
+
+A port often links against more than its `# Depends on:` line says: a
+library from core, or an `# Optional:` dependency that happened to be
+installed when the port was built, which the build detected and enabled.
+The binary then needs that package to run, whatever the `Pkgfile` says.
+
+`cpk archive` finds these without touching the `Pkgfile`. It reads the
+ELF files of the built package (32 and 64-bit, either byte order, so
+packages for any architecture can be archived anywhere) and records in the
+`.cpk.info`:
+
+- `needed`: the shared libraries they link against (`DT_NEEDED`),
+  leaving out those the package ships itself;
+- `runtime-dependencies`: the packages that own those libraries, looked up
+  in the package database of the machine `cpk archive` runs on, which
+  should be the one that built the ports. A library no installed package
+  owns is reported with a warning.
+
+`cpk index` writes the `Pkgfile` dependencies plus the runtime ones to
+`CPKINDEX`, so `install`, `deps` and `deptree` include them. Libraries
+loaded with `dlopen` and files read at run time are not detected.
 
 `CPKINDEX` lists one package per line with its dependencies
 (see [doc/CPKINDEX.example](doc/CPKINDEX.example)):

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <utility>
+#include <map>
 #include "fs_compat.h"
 #include <algorithm>
 
@@ -76,6 +77,10 @@ std::string calculate_file_sha256(const std::string &file_path);
 // SHA256 against the checksum in its .cpk.info. False if it cannot be verified.
 bool fetch_verified_package(const std::string& package, const std::string& package_path);
 bool parse_cpk_info(const std::string &info_file_path, std::string &name, std::string &version, std::string &arch, std::string &description, std::string &url, std::string &dependencies);
+// Every "key: value" field of a .cpk.info, for the optional ones
+// (runtime-dependencies, needed) parse_cpk_info does not return.
+std::map<std::string, std::string> read_cpk_info_fields(const std::string& info_file_path);
+std::string merge_dependencies(const std::string& pkgfile_deps, const std::string& runtime_deps);
 // Writable cache (~/.cpk when CPK_HOME_DIR is not writable): .info, .cpk downloads, extracted trees.
 std::string get_cache_dir();
 std::string get_cache_file(const std::string &filename);
