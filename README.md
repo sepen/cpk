@@ -78,12 +78,13 @@ shadow#4.19.2-1.x86_64
 cpk search <text>
 ```
 
-Lists the packages in the index whose file name contains `<text>`.
+Lists the name and version of the packages in the index whose file name
+contains `<text>`.
 
 ```
 $ cpk search vim
-vim#9.1.1918-1.x86_64.cpk
-gvim#9.1.1918-1.x86_64.cpk
+vim   9.1.1918-1
+gvim  9.1.1918-1
 ```
 
 ### info
@@ -211,11 +212,9 @@ Lists the installed packages and their versions (from `pkginfo -i`).
 
 ```
 $ cpk list
-Package                                 Version
--------                                 -------
-acl                                     2.3.2-1
-attr                                    2.5.2-1
-bash                                    5.2.37-1
+acl   2.3.2-1
+attr  2.5.2-1
+bash  5.2.37-1
 ...
 ```
 
@@ -226,15 +225,25 @@ cpk diff
 ```
 
 Lists the installed packages that have a newer version in the index: what
-`cpk upgrade` would install. Installed packages newer than the index are
-listed apart, because `upgrade` leaves them alone.
+`cpk upgrade` would install. Installed packages newer than the index, which
+`upgrade` leaves alone, are only counted; `-v` lists them too. That is
+common on a system built from ports, which runs ahead of the repository.
 
 ```
 $ cpk diff
-Package                                 Installed           Available
--------                                 ---------           ---------
-less                                    685-1               691-1
-shadow                                  4.19.0-1            4.19.2-1
+==> Outdated packages (2)
+less    685-1 -> 691-1
+shadow  4.19.0-1 -> 4.19.2-1
+Warning: 3 installed packages are newer than the index; cpk diff -v lists them
+
+$ cpk -v diff
+==> Outdated packages (2)
+less    685-1 -> 691-1
+shadow  4.19.0-1 -> 4.19.2-1
+==> Newer than the index (3)
+curl    8.24.0-1 (index 8.23.0-1)
+go      1.27.5-1 (index 1.27.4-1)
+nano    9.4-1 (index 9.3-1)
 ```
 
 ### upgrade
@@ -250,8 +259,8 @@ a package newer than the index is left alone with a warning.
 ```
 $ sudo cpk upgrade
 ==> Upgrading 2 outdated packages
-less 685-1 -> 691-1
-shadow 4.19.0-1 -> 4.19.2-1
+less    685-1 -> 691-1
+shadow  4.19.0-1 -> 4.19.2-1
 ==> Upgrading less 685-1 -> 691-1
 ==> Upgraded less to 691-1
 ==> Upgrading shadow 4.19.0-1 -> 4.19.2-1

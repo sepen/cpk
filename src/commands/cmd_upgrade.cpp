@@ -42,14 +42,16 @@ int cmd_upgrade(const std::vector<std::string>& args) {
         }
 
         if (packages.empty()) {
-            print_message("No packages with newer versions available");
+            print_message("No outdated packages");
             return 0;
         }
         print_header("Upgrading " + std::to_string(packages.size()) + " outdated package" +
                      (packages.size() == 1 ? "" : "s"));
+        std::vector<std::vector<std::string>> rows;
         for (const std::string& name : packages) {
-            print_message(name + " " + get_installed_version(name) + " -> " + latest_version(name));
+            rows.push_back({name, get_installed_version(name) + " -> " + latest_version(name)});
         }
+        print_columns(rows);
     }
     else {
         packages = args;

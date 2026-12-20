@@ -37,7 +37,8 @@ of available packages and, when there was a previous index, the packages
 that are new or have a new version.
 .TP
 .B search \fItext\fR
-List the packages in the index whose file name contains \fItext\fR.
+List the name and version of the packages in the index whose file name
+contains \fItext\fR.
 .TP
 .B info \fIpackage\fR [\fB\-\-name\fR | \fB\-\-version\fR | \fB\-\-arch\fR | \fB\-\-description\fR | \fB\-\-url\fR | \fB\-\-dependencies\fR]
 Show a package's metadata, read from its \fB.cpk.info\fR (or from the
@@ -96,8 +97,9 @@ List the installed packages and their versions.
 .TP
 .B diff
 List the installed packages that have a newer version in the index, which
-\fBupgrade\fR would install. Installed packages newer than the index are
-listed apart; \fBupgrade\fR leaves them alone.
+\fBupgrade\fR would install. Installed packages newer than the index,
+which \fBupgrade\fR leaves alone, are only counted in a warning; with
+\fB\-v\fR they are listed too.
 .TP
 .B upgrade \fR[\fIpackage\fR...]
 Without arguments, upgrade every installed package that has a newer

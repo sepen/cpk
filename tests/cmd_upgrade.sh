@@ -5,7 +5,7 @@ setup_updated_repo
 cpk install cpk-test-app
 
 cpk upgrade
-check "upgrade with nothing newer does nothing" output_has "No packages with newer versions available"
+check "upgrade with nothing newer does nothing" output_has "No outdated packages"
 check "upgrade with nothing newer exits 0" exited_ok
 
 bump_port cpk-test-lib 1.1

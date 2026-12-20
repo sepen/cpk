@@ -1,22 +1,27 @@
 #include "../cpk.h"
 #include "../utils.h"
+#include <sstream>
 #include <vector>
 #include <string>
 
 int cmd_list(const std::vector<std::string>& args) {
+    (void)args;
     std::string pkginfo_output;
 
     if (run_pkginfo_installed(&pkginfo_output) != 0) {
         print_error("Failed to get list of installed packages");
         return 1;
     }
-    else {
-        if (CPK_VERBOSE) {
-            print_header("Installed packages");
-        }
-        print_formatted_header("Package Version");
-        print_formatted_lines(pkginfo_output);
-    }
 
+    std::vector<std::vector<std::string>> rows;
+    std::istringstream lines(pkginfo_output);
+    std::string name, version;
+    while (lines >> name >> version) {
+        rows.push_back({name, version});
+    }
+    if (CPK_VERBOSE) {
+        print_header("Installed packages (" + std::to_string(rows.size()) + ")");
+    }
+    print_columns(rows);
     return 0;
 }

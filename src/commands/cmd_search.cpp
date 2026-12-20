@@ -3,6 +3,8 @@
 #include "../fs_compat.h"
 #include <fstream>
 #include <sstream>
+#include <vector>
+#include <string>
 
 int cmd_search(const std::vector<std::string>& args) {
     if (args.empty()) {
@@ -20,7 +22,7 @@ int cmd_search(const std::vector<std::string>& args) {
     std::string index_line;
     bool found = false;
 
-    std::ostringstream search_results;
+    std::vector<std::vector<std::string>> search_results;
     while (std::getline(file, index_line)) {
         if (!cpk_index_line_valid(index_line)) {
             continue;
@@ -28,7 +30,12 @@ int cmd_search(const std::vector<std::string>& args) {
         const std::string pkg = cpk_index_line_package(index_line);
         if (pkg.find(search_term) != std::string::npos) {
             found = true;
-            search_results << pkg << '\n';
+            std::string name, version, arch;
+            if (parse_cpk_filename(pkg, name, version, arch)) {
+                search_results.push_back({name, version});
+            } else {
+                search_results.push_back({pkg});
+            }
         }
     }
     file.close();
@@ -36,7 +43,7 @@ int cmd_search(const std::vector<std::string>& args) {
     if (!found) {
         print_warning("No matching packages found");
     } else {
-        print_formatted_lines(search_results.str());
+        print_columns(search_results);
     }
 
     return 0;

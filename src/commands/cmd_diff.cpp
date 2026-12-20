@@ -1,54 +1,57 @@
 #include "../cpk.h"
 #include "../utils.h"
+#include "../fs_compat.h"
 #include <sstream>
 #include <vector>
 #include <string>
 
 int cmd_diff(const std::vector<std::string>& args) {
-    // Get installed packages
+    (void)args;
+    if (!fs::exists(get_cpkindex_path())) {
+        cpk_print_missing_index_error();
+        return 1;
+    }
     std::string installed_packages;
     run_pkginfo_installed(&installed_packages);
 
     // Split differences by direction with the same comparison as upgrade:
     // an index that only carries an older build is not an upgrade, so it is
-    // listed apart instead of mixed in with what 'cpk upgrade' will install.
+    // reported apart instead of mixed in with what 'cpk upgrade' installs.
     std::istringstream installed_stream(installed_packages);
-    std::string upgrades;
-    std::string older_in_index;
+    std::vector<std::vector<std::string>> outdated;
+    std::vector<std::vector<std::string>> newer;
 
     std::string installed_pkgname, installed_pkgver;
     std::string package, pkgname, pkgver, pkgarch;
     while (installed_stream >> installed_pkgname >> installed_pkgver) {
-        if (!find_package(installed_pkgname, package, pkgname, pkgver, pkgarch)) continue;
+        if (!find_package(installed_pkgname, package, pkgname, pkgver, pkgarch, false)) continue;
         if (installed_pkgname != pkgname) continue;
         const int cmp = compare_versions(installed_pkgver, pkgver);
-        const std::string line = installed_pkgname + " " + installed_pkgver + " " + pkgver + "\n";
         if (cmp < 0) {
-            upgrades += line;
+            outdated.push_back({installed_pkgname, installed_pkgver + " -> " + pkgver});
         } else if (cmp > 0) {
-            older_in_index += line;
+            newer.push_back({installed_pkgname, installed_pkgver + " (index " + pkgver + ")"});
         }
     }
 
-    if (upgrades.empty() && older_in_index.empty()) {
-        print_message("No differences found");
-        return 0;
-    }
-
-    if (!upgrades.empty()) {
-        if (CPK_VERBOSE) {
-            print_header("Packages with newer versions available");
-        }
-        print_formatted_header("Package Installed Available");
-        print_formatted_lines(upgrades);
+    if (outdated.empty()) {
+        print_message("No outdated packages");
     } else {
-        print_message("No packages with newer versions available");
+        print_header("Outdated packages (" + std::to_string(outdated.size()) + ")");
+        print_columns(outdated);
     }
 
-    if (!older_in_index.empty()) {
-        print_header("Installed packages newer than the index (cpk upgrade leaves them alone)");
-        print_formatted_header("Package Installed Available");
-        print_formatted_lines(older_in_index);
+    // Common on a system built from ports, which runs ahead of the
+    // repository: a count by default, the list with --verbose.
+    if (!newer.empty()) {
+        if (CPK_VERBOSE) {
+            print_header("Newer than the index (" + std::to_string(newer.size()) + ")");
+            print_columns(newer);
+        } else {
+            const bool one = newer.size() == 1;
+            print_warning(std::to_string(newer.size()) + " installed package" + (one ? " is" : "s are") +
+                          " newer than the index; cpk diff -v lists " + (one ? "it" : "them"));
+        }
     }
 
     return 0;
