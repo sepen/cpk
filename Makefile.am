@@ -70,6 +70,7 @@ dist_check_SCRIPTS = \
               tests/cmd_info.sh \
               tests/cmd_deps.sh \
               tests/cmd_deptree.sh \
+              tests/cmd_aliases.sh \
               tests/cmd_list.sh \
               tests/cmd_diff.sh \
               tests/cmd_verify.sh \

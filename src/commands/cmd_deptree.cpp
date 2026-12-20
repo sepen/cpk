@@ -8,9 +8,9 @@
 #include <unordered_set>
 #include <vector>
 
-static void deptree_format_line(const std::string& mark, int depth, const std::string& pkg,
+static void deptree_format_line(const std::string& mark, int depth, const std::string& label,
                                 bool cycle, std::ostringstream& out) {
-    out << mark << ' ' << std::string(static_cast<std::size_t>(2 * depth), ' ') << pkg;
+    out << mark << ' ' << std::string(static_cast<std::size_t>(2 * depth), ' ') << label;
     if (cycle) {
         out << " -->";
     }
@@ -19,18 +19,42 @@ static void deptree_format_line(const std::string& mark, int depth, const std::s
 
 static void deptree_walk(const std::string& pkg, int depth, std::set<std::string>& expanded,
                          const std::unordered_set<std::string>& installed, std::ostringstream& out) {
-    const std::string mark = installed.count(pkg) > 0 ? "[i]" : "[ ]";
+    // A dependency can be satisfied by a package that stands in for it
+    // (CPKALIASES): an installed one, or else one the index has when it
+    // does not have the dependency itself. Shown as "mysql (mariadb)".
+    std::string node = pkg;
+    std::string label = pkg;
+    if (depth > 0 && !installed.count(pkg)) {
+        const std::vector<std::string> providers = alias_providers(pkg);
+        for (const auto& provider : providers) {
+            if (installed.count(provider)) {
+                deptree_format_line("[i]", depth, pkg + " (" + provider + ")", false, out);
+                return;
+            }
+        }
+        if (!package_in_index(pkg)) {
+            for (const auto& provider : providers) {
+                if (package_in_index(provider)) {
+                    node = provider;
+                    label = pkg + " (" + provider + ")";
+                    break;
+                }
+            }
+        }
+    }
 
-    if (expanded.count(pkg)) {
-        deptree_format_line(mark, depth, pkg, true, out);
+    const std::string mark = installed.count(node) > 0 ? "[i]" : "[ ]";
+
+    if (expanded.count(node)) {
+        deptree_format_line(mark, depth, label, true, out);
         return;
     }
 
-    expanded.insert(pkg);
-    deptree_format_line(mark, depth, pkg, false, out);
+    expanded.insert(node);
+    deptree_format_line(mark, depth, label, false, out);
 
     std::vector<std::string> deps;
-    if (!get_package_dependency_names(pkg, deps)) {
+    if (!get_package_dependency_names(node, deps)) {
         return;
     }
     for (const auto& d : deps) {

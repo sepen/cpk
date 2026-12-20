@@ -168,6 +168,7 @@ check_todo() {
 
 output_has() { grep -qF -- "$1" "$OUT"; }
 output_lacks() { ! grep -qF -- "$1" "$OUT"; }
+file_lacks() { ! grep -qF -- "$2" "$1"; }
 output_is_empty() { [ ! -s "$OUT" ]; }
 exited_ok() { [ "$STATUS" -eq 0 ]; }
 exited_failed() { [ "$STATUS" -ne 0 ]; }

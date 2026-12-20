@@ -22,6 +22,8 @@
 #include <cerrno>
 #include <cstring>
 #include <unordered_map>
+#include <map>
+#include <set>
 
 bool cpk_file_readable(const std::string& path) {
     FILE* fp = fopen(path.c_str(), "rb");
@@ -161,7 +163,7 @@ std::string cpk_repo_join(const std::string& path_component) {
 }
 
 // Function to download a file from a URL
-bool download_file(const std::string &url, const std::string &file_path, bool overwrite) {
+bool download_file(const std::string &url, const std::string &file_path, bool overwrite, bool report_errors) {
 
     if (fs::exists(file_path) && !overwrite) {
         return true;
@@ -200,7 +202,9 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
     fclose(fp);
 
     if (res != CURLE_OK) {
-        print_error("Failed to download " + url_decode(url) + ": " + std::string(curl_easy_strerror(res)));
+        if (report_errors) {
+            print_error("Failed to download " + url_decode(url) + ": " + std::string(curl_easy_strerror(res)));
+        }
         fs::remove(file_path); // Remove partial file
         return false;
     }
@@ -471,13 +475,18 @@ void print_help_clean() {
 }
 
 void print_help_index() {
-    print_message("Usage: cpk index <repo>");
+    print_message("Usage: cpk index [--aliases <file>] <repo>");
     print_message("\nDescription:");
     print_message("  Create CPKINDEX for a local repository");
+    print_message("  Warn about dependencies that no package in the repository provides");
     print_message("\nArguments:");
     print_message("  <repo>                   Path to repository directory");
+    print_message("\nOptions:");
+    print_message("  --aliases <file>         Write <repo>/CPKALIASES from <file> (e.g. /etc/prt-get.aliases),");
+    print_message("                           keeping the aliases whose provider is in the repository");
     print_message("\nExamples:");
     print_message("  cpk index /path/to/repo");
+    print_message("  cpk index --aliases /etc/prt-get.aliases /path/to/repo");
     print_general_options();
 }
 
@@ -1178,7 +1187,27 @@ static bool dependencies_from_local_cpk(const fs::path& cpk_path, std::string& d
 }
 
 // Function to update the index of a local repository
-void generate_cpk_index(const fs::path &repo_dir) {
+bool generate_cpk_index(const fs::path &repo_dir, const std::string &aliases_source) {
+    // Aliases come from aliases_source (e.g. /etc/prt-get.aliases) when given,
+    // and are then written to <repo>/CPKALIASES; otherwise from the
+    // repository's own CPKALIASES, if any. Either must be valid: clients
+    // would otherwise resolve dependencies through a broken mapping.
+    std::vector<std::pair<std::string, std::string>> aliases;
+    const fs::path aliases_path = repo_dir / "CPKALIASES";
+    const std::string aliases_input = aliases_source.empty() ? aliases_path.string() : aliases_source;
+    if (!aliases_source.empty() && !fs::is_regular_file(aliases_source)) {
+        print_error("Cannot read aliases file " + aliases_source);
+        return false;
+    }
+    if (fs::exists(aliases_input)) {
+        std::string bad_line;
+        if (!parse_aliases_file(aliases_input, aliases, &bad_line)) {
+            print_error("Invalid line in " + aliases_input + ": \"" + bad_line +
+                        "\" (expected \"provider: original\")");
+            return false;
+        }
+    }
+
     std::vector<std::string> cpk_files;
     for (const auto &entry : fs::directory_iterator(repo_dir)) {
         if (fs::is_regular_file(entry.path()) && entry.path().extension() == ".cpk") {
@@ -1187,6 +1216,9 @@ void generate_cpk_index(const fs::path &repo_dir) {
     }
 
     std::sort(cpk_files.rbegin(), cpk_files.rend());
+
+    std::set<std::string> names;
+    std::map<std::string, std::set<std::string>> dependents;  // dependency -> packages that need it
 
     const fs::path work_dir = repo_dir / ".cpk-index-work";
     fs::path index_tmp = repo_dir / "CPKINDEX.tmp";
@@ -1203,6 +1235,11 @@ void generate_cpk_index(const fs::path &repo_dir) {
             }
         }
         index_file << file << ": " << deps_str << "\n";
+        const std::string name = file.substr(0, file.find('#'));
+        std::istringstream deps_in(deps_str);
+        std::string dep;
+        while (deps_in >> dep) dependents[dep].insert(name);
+        names.insert(name);
     }
     index_file.close();
     fs::remove_all(work_dir);
@@ -1212,6 +1249,43 @@ void generate_cpk_index(const fs::path &repo_dir) {
     if (failures > 0) {
         print_warning("CPKINDEX: " + std::to_string(failures) + " package(s) have empty deps (check .cpk.info or Pkgfile)");
     }
+
+    if (!aliases_source.empty()) {
+        // Only aliases whose provider the repository has are of any use.
+        std::vector<std::pair<std::string, std::string>> kept;
+        for (const auto& alias : aliases) {
+            if (names.count(alias.first)) kept.push_back(alias);
+        }
+        aliases = kept;
+        if (aliases.empty()) {
+            fs::remove(aliases_path);
+            print_message("No alias in " + aliases_source + " has its provider in the repository; no CPKALIASES written");
+        } else {
+            const fs::path aliases_tmp = repo_dir / "CPKALIASES.tmp";
+            std::ofstream out(aliases_tmp);
+            out << "# provider: original (from " << aliases_source << ")\n";
+            for (const auto& alias : aliases) out << alias.first << ": " << alias.second << "\n";
+            out.close();
+            fs::rename(aliases_tmp, aliases_path);
+            print_message("Wrote " + std::to_string(aliases.size()) + " alias(es) to " + aliases_path.string());
+        }
+    }
+
+    // A dependency nobody in the repository provides cannot be installed
+    // from it: say so, so the repository can be completed.
+    for (const auto& entry : dependents) {
+        const std::string& dep = entry.first;
+        if (names.count(dep)) continue;
+        bool provided = false;
+        for (const auto& alias : aliases) {
+            if (alias.second == dep && names.count(alias.first)) provided = true;
+        }
+        if (provided) continue;
+        std::string needed_by;
+        for (const auto& name : entry.second) needed_by += (needed_by.empty() ? "" : ", ") + name;
+        print_warning(dep + " is not in the repository (needed by " + needed_by + ")");
+    }
+    return true;
 }
 
 // Function to get system architecture
@@ -1436,6 +1510,64 @@ bool parse_cpk_info(const std::string &info_file_path, std::string &name, std::s
 
 std::string get_cpkindex_path() {
     return CPK_HOME_DIR + "/CPKINDEX";
+}
+
+// CPKALIASES: which package can stand in for another, in the format of
+// /etc/prt-get.aliases: one "provider: original" pair per line, meaning a
+// dependency on <original> is satisfied by <provider> (e.g. "mariadb: mysql").
+// A repository may publish one next to CPKINDEX; cpk update fetches it.
+std::string get_cpkaliases_path() {
+    return CPK_HOME_DIR + "/CPKALIASES";
+}
+
+static std::string trim_spaces(const std::string& text) {
+    const auto first = text.find_first_not_of(" \t\r");
+    if (first == std::string::npos) return "";
+    const auto last = text.find_last_not_of(" \t\r");
+    return text.substr(first, last - first + 1);
+}
+
+bool parse_aliases_file(const std::string& path, std::vector<std::pair<std::string, std::string>>& out,
+                        std::string* bad_line) {
+    out.clear();
+    std::ifstream file(path);
+    if (!file.is_open()) return false;
+    std::string line;
+    while (std::getline(file, line)) {
+        const std::string trimmed = trim_spaces(line);
+        if (trimmed.empty() || trimmed[0] == '#') continue;
+        const auto colon = trimmed.find(':');
+        const std::string provider = colon == std::string::npos ? "" : trim_spaces(trimmed.substr(0, colon));
+        const std::string original = colon == std::string::npos ? "" : trim_spaces(trimmed.substr(colon + 1));
+        if (provider.empty() || original.empty() ||
+            provider.find_first_of(" \t") != std::string::npos ||
+            original.find_first_of(" \t") != std::string::npos) {
+            if (bad_line) *bad_line = trimmed;
+            out.clear();
+            return false;
+        }
+        out.emplace_back(provider, original);
+    }
+    return true;
+}
+
+std::vector<std::string> alias_providers(const std::string& original) {
+    static bool loaded = false;
+    static std::vector<std::pair<std::string, std::string>> aliases;
+    if (!loaded) {
+        loaded = true;
+        parse_aliases_file(get_cpkaliases_path(), aliases, nullptr);
+    }
+    std::vector<std::string> providers;
+    for (const auto& alias : aliases) {
+        if (alias.second == original) providers.push_back(alias.first);
+    }
+    return providers;
+}
+
+bool package_in_index(const std::string& name) {
+    std::vector<std::string> deps;
+    return lookup_cpkindex_deps_by_port(name, deps);
 }
 
 // Writable cache: CPK_HOME_DIR when writable, else ~/.cpk (never used for CPKINDEX).
