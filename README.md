@@ -8,11 +8,36 @@ cpk [options] <command> [arguments]
 cpk help [<command>]
 ```
 
-**Contents:** [Quick start](#quick-start) ·
+**Contents:** [Features](#features) · [Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
 [Configuration](#configuration) · [Output](#output) · [Files](#files) ·
-[Package format](#package-format) · [Exit status](#exit-status) ·
+[Package format](#package-format) · [Recipes](#recipes) ·
+[Exit status](#exit-status) ·
 [Why cpk](#why-cpk) · [Contributing](#contributing)
+
+
+## Features
+
+- **Binary packages, no ports tree needed**: install straight from a
+  repository over HTTPS.
+- **Verified downloads**: every package is checked against its SHA-256
+  before it is installed; one that cannot be verified never is.
+- **The port travels with the package**: `Pkgfile`, `.footprint`,
+  `.signature`, install scripts and `README` inside every `.cpk`.
+- **Install scripts and README**: `pre-install` and `post-install` run, and
+  the port's `README` is shown after installing.
+- **Rebuild from the embedded port**: `cpk build` makes the same package
+  locally with `pkgmk`.
+- **Any version, not just the latest**: `cpk install name#version-release`
+  installs or goes back to a specific build
+  ([recipe](#go-back-to-an-older-version)).
+- **Local packages too**: `cpk install ./name#version-release.arch.cpk`.
+- **Architecture-aware**: the architecture is in the package name, and
+  packages built for another one are refused.
+- **Your own repository in two commands**: `cpk archive` and `cpk index`
+  turn built ports into a repository any web server can host.
+- **Small footprint**: one binary on top of pkgutils, libcurl and
+  libarchive.
 
 
 ## Quick start
@@ -466,6 +491,32 @@ cpk installs `mariadb` instead. cpk reads only this file; it never runs
 `prt-get` or `ports`. To publish prt-get's list, run
 `cpk index --aliases /etc/prt-get.aliases <repo>`: it keeps the aliases
 whose provider the repository has.
+
+
+## Recipes
+
+### Go back to an older version
+
+When the newest version of a package does not work for you, go back to a
+build the repository still has:
+
+```sh
+cpk search vim                               # which versions are there?
+sudo cpk install --upgrade vim#9.1.1270-1    # install that one
+```
+
+If the version you want needs building, for example because it is not
+published for your architecture or you want it built against what you have
+installed, build it from its port instead:
+
+```sh
+sudo cpk build vim#9.1.1270-1
+sudo pkgadd -u /var/lib/cpk/vim/9.1.1270-1/vim#9.1.1270-1.pkg.tar.gz
+```
+
+`cpk diff` keeps reporting the newer version, and `cpk upgrade` installs it
+again; leave that package out of `upgrade` (`sudo cpk upgrade <other packages>`)
+until the newer one works for you.
 
 
 ## Exit status
