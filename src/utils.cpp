@@ -420,9 +420,10 @@ void print_help_diff() {
     print_message("Usage: cpk diff");
     print_message("\nDescription:");
     print_message("  Show installed packages with a newer version in the index (what upgrade installs)");
-    print_message("  Installed packages newer than the index are listed apart");
+    print_message("  Installed packages newer than the index are counted; -v lists them");
     print_message("\nExamples:");
     print_message("  cpk diff");
+    print_message("  cpk -v diff");
     print_general_options();
 }
 
@@ -1031,41 +1032,24 @@ bool set_working_directory(const std::string& path) {
     return chdir(path.c_str()) == 0;
 }
 
-// Function to print formatted header with columns
-void print_formatted_header(const std::string& header_text) {
-    std::istringstream iss(header_text);
-    std::string col1, col2, col3;
-
-    iss >> col1 >> col2 >> col3;
-
-    std::ostringstream heading;
-    heading << std::left << std::setw(40) << col1
-            << std::setw(20) << (col2.empty() ? "" : col2)
-            << std::setw(20) << (col3.empty() ? "" : col3);
-    std::cout << bold(heading.str()) << std::endl;
-
-    std::cout << std::left
-              << std::setw(40) << std::string(col1.size(), '-')
-              << std::setw(20) << (col2.empty() ? "" : std::string(col2.size(), '-'))
-              << std::setw(20) << (col3.empty() ? "" : std::string(col3.size(), '-'))
-              << std::endl;
-}
-
-// Function to print lines in formatted columns
-void print_formatted_lines(const std::string& text) {
-    std::string line;
-    std::istringstream line_stream(text);
-
-    while (std::getline(line_stream, line)) {
-        std::istringstream columns(line);
-        std::string col1, col2, col3;
-
-        columns >> col1 >> col2 >> col3;
-        std::cout << std::left
-                  << std::setw(40) << col1
-                  << std::setw(20) << col2
-                  << std::setw(20) << col3
-                  << std::endl;
+// Print rows as plain lines, every column but the last padded to the
+// widest value in it (two spaces apart), like brew outdated: no header,
+// no rules, no fixed widths.
+void print_columns(const std::vector<std::vector<std::string>>& rows) {
+    std::vector<std::size_t> widths;
+    for (const auto& row : rows) {
+        for (std::size_t i = 0; i + 1 < row.size(); ++i) {
+            if (widths.size() <= i) widths.resize(i + 1, 0);
+            widths[i] = std::max(widths[i], row[i].size());
+        }
+    }
+    for (const auto& row : rows) {
+        std::string line;
+        for (std::size_t i = 0; i < row.size(); ++i) {
+            line += row[i];
+            if (i + 1 < row.size()) line += std::string(widths[i] - row[i].size() + 2, ' ');
+        }
+        print_message(line);
     }
 }
 

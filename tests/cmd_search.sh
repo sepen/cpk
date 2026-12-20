@@ -4,13 +4,14 @@
 setup_updated_repo
 
 cpk search cpk-test-app
-check "search finds the package" output_has "cpk-test-app#2.0-1"
+check "search shows the name and version of a match" grep -q '^cpk-test-app  *2.0-1$' "$OUT"
 check "search exits 0" exited_ok
-check "search matches substrings" output_has "cpk-test-app-extras#1.0-1"
+check "search matches substrings" grep -qx 'cpk-test-app-extras  1.0-1' "$OUT"
+check "search does not print .cpk file names" output_lacks ".cpk"
 check "search leaves out packages that do not match" output_lacks "cpk-test-lib"
 
 cpk search lib
-check "search matches in the middle of a name" output_has "cpk-test-lib#1.0-1"
+check "search matches in the middle of a name" grep -q '^cpk-test-lib  *1.0-1$' "$OUT"
 
 cpk search no-such-package
 check "search reports no matches" output_has "No matching packages found"

@@ -51,8 +51,8 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
 bool is_package_installed(const std::string& package_name);
 int count_packages();
 bool set_working_directory(const std::string& path);
-void print_formatted_header(const std::string& header_text);
-void print_formatted_lines(const std::string& text);
+// Plain lines, columns aligned to their widest value (see utils.cpp)
+void print_columns(const std::vector<std::vector<std::string>>& rows);
 std::vector<std::string> find_public_keys(const std::string& directory);
 void ensure_directory(const fs::path &dir);
 std::vector<std::string> filter_local_files(const std::vector<std::string> &sources);
