@@ -8,36 +8,43 @@ cpk [options] <command> [arguments]
 cpk help [<command>]
 ```
 
-**Contents:** [Features](#features) · [Quick start](#quick-start) ·
+**Contents:** [Why cpk](#why-cpk) · [Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
 [Configuration](#configuration) · [Output](#output) · [Files](#files) ·
 [Package format](#package-format) · [Recipes](#recipes) ·
-[Exit status](#exit-status) ·
-[Why cpk](#why-cpk) · [Contributing](#contributing)
+[Contributing](#contributing)
 
 
-## Features
+## Why cpk
 
-- **Binary packages, no ports tree needed**: install straight from a
-  repository over HTTPS.
-- **Verified downloads**: every package is checked against its SHA-256
-  before it is installed; one that cannot be verified never is.
-- **The port travels with the package**: `Pkgfile`, `.footprint`,
-  `.signature`, install scripts and `README` inside every `.cpk`.
-- **Install scripts and README**: `pre-install` and `post-install` run, and
-  the port's `README` is shown after installing.
-- **Rebuild from the embedded port**: `cpk build` makes the same package
-  locally with `pkgmk`.
-- **Any version, not just the latest**: `cpk install name#version-release`
-  installs or goes back to a specific build
-  ([recipe](#go-back-to-an-older-version)).
-- **Local packages too**: `cpk install ./name#version-release.arch.cpk`.
-- **Architecture-aware**: the architecture is in the package name, and
-  packages built for another one are refused.
-- **Your own repository in two commands**: `cpk archive` and `cpk index`
-  turn built ports into a repository any web server can host.
-- **Small footprint**: one binary on top of pkgutils, libcurl and
-  libarchive.
+CRUX binary packages (`.pkg.tar.*`) are deliberately minimal: they carry no
+build dependencies, no local sources from the port, no install scripts, no
+README and no target architecture. Installed without their port, they lose
+that context.
+
+A `.cpk` keeps the port inside the package and the architecture in its
+name, so packages are:
+
+- **Self-contained**: the port (`Pkgfile`, `.footprint`, `.signature`,
+  install scripts, `README`) travels with the package; `pre-install` and
+  `post-install` run, and the `README` is shown after installing.
+- **Reproducible**: `cpk build` rebuilds from the embedded port.
+- **Auditable**: the exact sources and build instructions can be inspected.
+- **Architecture-aware**: `vim#9.1-1.x86_64.cpk` and `vim#9.1-1.arm64.cpk`
+  live side by side, and packages built for another architecture are
+  refused.
+- **Verified**: every package is checked against its SHA-256 before it is
+  installed; one that cannot be verified never is.
+- **Versioned**: `cpk install name#version-release` installs or goes back
+  to a specific build ([recipe](#go-back-to-an-older-version)), and
+  `cpk install ./package.cpk` installs a local file.
+- **Easy to publish**: `cpk archive` and `cpk index` turn built ports into
+  a repository any web server can host.
+
+cpk does not replace pkgutils: `pkgadd`, `pkgrm`, `pkginfo` and `pkgmk` do
+the actual work, and cpk adds the repository, the metadata and the
+dependency handling around them. It needs no ports tree, only pkgutils,
+libcurl and libarchive.
 
 
 ## Quick start
@@ -517,32 +524,6 @@ sudo pkgadd -u /var/lib/cpk/vim/9.1.1270-1/vim#9.1.1270-1.pkg.tar.gz
 `cpk diff` keeps reporting the newer version, and `cpk upgrade` installs it
 again; leave that package out of `upgrade` (`sudo cpk upgrade <other packages>`)
 until the newer one works for you.
-
-
-## Exit status
-
-`0` on success, `1` on any error. A package that is already installed or up
-to date is not an error.
-
-
-## Why cpk
-
-CRUX binary packages (`.pkg.tar.*`) are deliberately minimal: they carry no
-build dependencies, no local sources from the port, no install scripts, no
-README and no target architecture. Installed without their port, they lose
-that context.
-
-A `.cpk` keeps the port inside the package and the architecture in its
-name, so packages are:
-
-- **Self-contained**: the port travels with the package.
-- **Reproducible**: `cpk build` rebuilds from the embedded port.
-- **Auditable**: the exact sources and build instructions can be inspected.
-- **Architecture-aware**: `vim#9.1-1.x86_64.cpk` and `vim#9.1-1.arm64.cpk` live side by side.
-
-cpk does not replace pkgutils: `pkgadd`, `pkgrm`, `pkginfo` and `pkgmk` do
-the actual work, and cpk adds the repository, the metadata and the
-dependency handling around them.
 
 
 ## Contributing
