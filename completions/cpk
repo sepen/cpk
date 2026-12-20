@@ -1,7 +1,7 @@
 # bash completion for cpk(1)
 
 _cpk() {
-	local cur=${COMP_WORDS[COMP_CWORD]}
+	local cur=${COMP_WORDS[COMP_CWORD]} prev=${COMP_WORDS[COMP_CWORD-1]}
 	local -a opts cmds
 	opts=(--config -c --root -r --color -C --verbose -v --help -h)
 	cmds=(update info deps deptree search list diff verify build install add uninstall del rm upgrade clean index archive help version)
@@ -43,6 +43,17 @@ _cpk() {
 		else
 			compopt -o filenames 2>/dev/null
 			COMPREPLY=($(compgen -f -- "$cur"))
+		fi
+		;;
+	index)
+		if [[ $prev == --aliases ]]; then
+			compopt -o filenames 2>/dev/null
+			COMPREPLY=($(compgen -f -- "$cur"))
+		elif [[ $cur == -* ]]; then
+			COMPREPLY=($(compgen -W "--aliases" -- "$cur"))
+		else
+			compopt -o filenames 2>/dev/null
+			COMPREPLY=($(compgen -d -- "$cur"))
 		fi
 		;;
 	info)

@@ -53,6 +53,23 @@ static bool visit_for_plan(const std::string& spec,
     if (visit_stack.count(spec)) {
         return true;
     }
+
+    // A dependency is satisfied by an installed package that stands in for
+    // it (CPKALIASES, e.g. mariadb for mysql): installing it would clash.
+    if (allow_skip_missing_index_dep) {
+        const std::vector<std::string> providers = alias_providers(spec);
+        if (!providers.empty() && !is_package_installed(spec)) {
+            for (const auto& provider : providers) {
+                if (is_package_installed(provider)) {
+                    if (CPK_VERBOSE) {
+                        print_message("Dependency " + spec + " is provided by " + provider + ", which is installed");
+                    }
+                    done.insert(spec);
+                    return true;
+                }
+            }
+        }
+    }
     visit_stack.insert(spec);
 
     // Local .cpk: resolve deps from the archive only (find_package would fail on path).
@@ -81,6 +98,17 @@ static bool visit_for_plan(const std::string& spec,
         if (!allow_skip_missing_index_dep) {
             visit_stack.erase(spec);
             return false;
+        }
+        // Not in the index: install a package that stands in for it, if any.
+        for (const auto& provider : alias_providers(spec)) {
+            if (package_in_index(provider)) {
+                if (CPK_VERBOSE) {
+                    print_message("Dependency " + spec + " is provided by " + provider);
+                }
+                visit_stack.erase(spec);
+                done.insert(spec);
+                return visit_for_plan(provider, plan, visit_stack, done, true);
+            }
         }
         print_warning("Dependency " + spec + " is not in the index; skipping it (often a virtual or footprint name)");
         visit_stack.erase(spec);

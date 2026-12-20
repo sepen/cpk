@@ -617,6 +617,7 @@ dist_check_SCRIPTS = \
               tests/cmd_info.sh \
               tests/cmd_deps.sh \
               tests/cmd_deptree.sh \
+              tests/cmd_aliases.sh \
               tests/cmd_list.sh \
               tests/cmd_diff.sh \
               tests/cmd_verify.sh \
@@ -1422,6 +1423,13 @@ tests/cmd_deps.sh.log: tests/cmd_deps.sh
 tests/cmd_deptree.sh.log: tests/cmd_deptree.sh
 	@p='tests/cmd_deptree.sh'; \
 	b='tests/cmd_deptree.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/cmd_aliases.sh.log: tests/cmd_aliases.sh
+	@p='tests/cmd_aliases.sh'; \
+	b='tests/cmd_aliases.sh'; \
 	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \

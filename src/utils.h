@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <utility>
 #include "fs_compat.h"
 #include <algorithm>
 
@@ -24,7 +25,8 @@ std::string trim_leading(const std::string& str);
 // Compare versions semantically
 int compare_versions(const std::string& v1, const std::string& v2);
 
-bool download_file(const std::string& url, const std::string &file_path, bool overwrite = false);
+// report_errors false: fail quietly (for optional files such as CPKALIASES)
+bool download_file(const std::string& url, const std::string &file_path, bool overwrite = false, bool report_errors = true);
 bool extract_package(const std::string &tar_file, const std::string &dest_dir);
 bool parse_pkgfile(const std::string &pkgfile_path, std::string &pkgname, std::string &pkgdesc, std::string &pkgurl, std::string &pkgdeps);
 int run_command(const std::string& command, const std::vector<std::string>& args, std::string* output, bool show_output = true);
@@ -56,7 +58,7 @@ void ensure_directory(const fs::path &dir);
 std::vector<std::string> filter_local_files(const std::vector<std::string> &sources);
 void copy_files(const fs::path &source_dir, const fs::path &dest_dir, const std::vector<std::string> &files);
 void archive_package_files(const std::string &name, const std::string &version, const std::string &release, const std::string &arch, const fs::path &output_dir);
-void generate_cpk_index(const fs::path &repo_dir);
+bool generate_cpk_index(const fs::path &repo_dir, const std::string &aliases_source = "");
 // CPKINDEX line format (required): "name#ver-rel.arch.cpk: dep1 dep2" (deps may be empty)
 bool cpk_index_line_valid(const std::string& index_line);
 std::string cpk_index_line_package(const std::string& index_line);
@@ -79,6 +81,12 @@ std::string get_cache_dir();
 std::string get_cache_file(const std::string &filename);
 // System package index (cpk_home_dir/CPKINDEX); read-only commands use this path only.
 std::string get_cpkindex_path();
+// Package aliases (CPKALIASES, "provider: original" per line; see utils.cpp)
+std::string get_cpkaliases_path();
+bool parse_aliases_file(const std::string& path, std::vector<std::pair<std::string, std::string>>& out,
+                        std::string* bad_line = nullptr);
+std::vector<std::string> alias_providers(const std::string& original);
+bool package_in_index(const std::string& name);
 void cpk_print_missing_index_error();
 // True if running as root (privileged commands).
 bool cpk_is_privileged_process();
