@@ -122,4 +122,43 @@ cpk -r "$ROOT" uninstall cpk-test-lib
 check "uninstall --root removes the package from the root" not_in_root cpk-test-lib
 check "uninstall --root exits 0" exited_ok
 
+# -u is short for --upgrade.
+cpk install --no-deps cpk-test-lib
+bump_port cpk-test-lib 1.2
+cpk update
+cpk add -u cpk-test-lib
+check "add -u upgrades an installed package" version_is cpk-test-lib 1.2-1
+
+# --force: a package that ships a file another package owns installs only
+# with -f/--force, and the flag is not passed on to dependencies.
+add_conflicting_file() {
+    sed -i -e '/^}/i\    echo conflict > $PKG/usr/share/cpk-test/lib.txt' \
+        -e 's/^release=.*/release=9/' "$PORTS/$1/Pkgfile"
+    rm -f "$PORTS/$1/.footprint"
+    make_port "$1"
+}
+add_conflicting_file cpk-test-app-extras
+publish
+cpk update
+
+cpk install --no-deps cpk-test-app-extras
+check "install without --force stops at files owned by another package" output_has "already installed"
+check "install of a conflicting package exits non-zero" exited_failed
+check "a conflicting package is not installed without --force" not_installed cpk-test-app-extras
+
+cpk install --no-deps --force cpk-test-app-extras
+check "install --force installs over files owned by another package" installed cpk-test-app-extras
+check "install --force exits 0" exited_ok
+pkgrm cpk-test-app-extras
+# pkgadd -f took lib.txt away from cpk-test-lib: reinstall it to own it again.
+pkgrm cpk-test-lib
+cpk install --no-deps cpk-test-lib
+
+add_conflicting_file cpk-test-app
+publish
+cpk update
+cpk install -f cpk-test-app-extras
+check "--force does not apply to dependencies" not_installed cpk-test-app
+check "a dependency that conflicts makes install exit non-zero" exited_failed
+
 finish

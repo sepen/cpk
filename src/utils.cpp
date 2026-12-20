@@ -283,10 +283,10 @@ void print_help_info() {
 }
 
 void print_help_install() {
-    print_message("Usage: cpk install <package> [--upgrade] [--no-deps]");
-    print_message("       cpk install <path/to/package.cpk> [--upgrade] [--no-deps]");
-    print_message("       cpk add <package> [--upgrade] [--no-deps]");
-    print_message("       cpk add <path/to/package.cpk> [--upgrade] [--no-deps]");
+    print_message("Usage: cpk install <package> [-u|--upgrade] [-f|--force] [--no-deps]");
+    print_message("       cpk install <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]");
+    print_message("       cpk add <package> [-u|--upgrade] [-f|--force] [--no-deps]");
+    print_message("       cpk add <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]");
     print_message("\nDescription:");
     print_message("  Must be run as root");
     print_message("  Install or upgrade packages on the system");
@@ -295,12 +295,16 @@ void print_help_install() {
     print_message("\nArguments:");
     print_message("  <package>                Package name (from repository)");
     print_message("  <path/to/package.cpk>    Path to local .cpk file");
-    print_message("  --upgrade                Upgrade the requested package if already installed");
+    print_message("  -u, --upgrade            Upgrade the requested package if already installed");
+    print_message("  -f, --force              Let the requested package overwrite files owned by other");
+    print_message("                           packages (pkgadd -f)");
     print_message("  --no-deps                Install only the named package (skip dependency tree)");
+    print_message("\n  --upgrade and --force apply to the named package, not to its dependencies");
     print_message("\nExamples:");
     print_message("  cpk install vim");
     print_message("  cpk install vim --no-deps");
-    print_message("  cpk add vim --upgrade");
+    print_message("  cpk add vim -u");
+    print_message("  cpk add u-boot-tools --force");
     print_message("  cpk install /tmp/mypackage#4.1.0-1.i686.cpk");
     print_general_options();
 }

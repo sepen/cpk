@@ -8,13 +8,17 @@
 static void parse_install_flags(const std::vector<std::string>& args,
                                 std::vector<std::string>& positional,
                                 bool& upgrade,
-                                bool& no_deps) {
+                                bool& no_deps,
+                                bool& force) {
     upgrade = false;
     no_deps = false;
+    force = false;
     positional.clear();
     for (const auto& a : args) {
-        if (a == "--upgrade") {
+        if (a == "--upgrade" || a == "-u") {
             upgrade = true;
+        } else if (a == "--force" || a == "-f") {
+            force = true;
         } else if (a == "--no-deps") {
             no_deps = true;
         } else {
@@ -103,7 +107,8 @@ static bool visit_for_plan(const std::string& spec,
 }
 
 // Install a single package spec (repo name, name#ver, or path to .cpk). Returns false on hard failure.
-static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_installed) {
+// force passes -f to pkgadd, so the package may overwrite files other packages own.
+static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_installed, bool force) {
     std::string package, pkgname, pkgver, pkgarch;
     std::string package_file;
     bool is_local_file = false;
@@ -175,11 +180,16 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
 
     run_script(package_source + "/pre-install", "Running pre-install script");
 
-    std::vector<std::string> pkgadd_args = { "-r", CPK_INSTALL_ROOT, upgrade_flag, package_file };
+    std::vector<std::string> pkgadd_args = { "-r", CPK_INSTALL_ROOT };
+    if (!upgrade_flag.empty()) pkgadd_args.push_back(upgrade_flag);
+    if (force) pkgadd_args.push_back("-f");
+    pkgadd_args.push_back(package_file);
     std::string pkgadd_output;
 
     if (CPK_VERBOSE) {
-        print_message("Running " + CPK_PKGADD_CMD + " " + pkgadd_args[0] + " " + pkgadd_args[1] + " " + pkgadd_args[2] + " " + pkgadd_args[3]);
+        std::string command_line = CPK_PKGADD_CMD;
+        for (const auto& a : pkgadd_args) command_line += " " + a;
+        print_message("Running " + command_line);
     }
 
     if (shellcmd(CPK_PKGADD_CMD, pkgadd_args, &pkgadd_output) != 0) {
@@ -211,7 +221,8 @@ int cmd_install(const std::vector<std::string>& args) {
     std::vector<std::string> positional;
     bool upgrade = false;
     bool no_deps = false;
-    parse_install_flags(args, positional, upgrade, no_deps);
+    bool force = false;
+    parse_install_flags(args, positional, upgrade, no_deps, force);
 
     if (positional.empty()) {
         print_message("Package name or path to .cpk file is required", RED);
@@ -228,19 +239,21 @@ int cmd_install(const std::vector<std::string>& args) {
             return 1;
         }
         for (const auto& spec : plan) {
+            // --upgrade and --force apply to the requested package only.
             const bool allow_upgrade = upgrade && (spec == primary);
+            const bool allow_force = force && (spec == primary);
             // Installed dependencies are skipped quietly; the requested
             // package goes on to install_package_spec, which says it is
             // already installed.
             if (spec != primary && spec_resolves_installed(spec)) {
                 continue;
             }
-            if (!install_package_spec(spec, allow_upgrade)) {
+            if (!install_package_spec(spec, allow_upgrade, allow_force)) {
                 return 1;
             }
         }
         return 0;
     }
 
-    return install_package_spec(primary, upgrade) ? 0 : 1;
+    return install_package_spec(primary, upgrade, force) ? 0 : 1;
 }
