@@ -40,10 +40,11 @@ that are new or have a new version.
 List the name and version of the packages in the index whose file name
 contains \fItext\fR.
 .TP
-.B info \fIpackage\fR [\fB\-\-name\fR | \fB\-\-version\fR | \fB\-\-arch\fR | \fB\-\-description\fR | \fB\-\-url\fR | \fB\-\-dependencies\fR]
+.B info \fIpackage\fR [\fB\-\-name\fR | \fB\-\-version\fR | \fB\-\-arch\fR | \fB\-\-description\fR | \fB\-\-url\fR | \fB\-\-dependencies\fR | \fB\-\-runtime\-dependencies\fR]
 Show a package's metadata, read from its \fB.cpk.info\fR (or from the
 Pkgfile inside the \fB.cpk\fR when there is none). A field option prints
-only that field.
+only that field. \fB\-\-dependencies\fR prints what \fBinstall\fR pulls
+in: the Pkgfile dependencies plus the runtime ones found by \fBarchive\fR.
 .TP
 .B deps \fIpackage\fR
 Same as \fBinfo\fR \fIpackage\fR \fB\-\-dependencies\fR.
@@ -123,7 +124,12 @@ user, empty \fI$HOME/.cpk\fR.
 For repository maintainers. For every port under \fIportsdir\fR that has a
 built package (\fB*.pkg.tar.{gz,bz2,xz}\fR), write to \fIrepo\fR one
 \fB.cpk\fR (the built package plus its port) and its \fB.cpk.info\fR.
-Packages already in \fIrepo\fR are skipped.
+Packages already in \fIrepo\fR are skipped. The \fB.cpk.info\fR also
+records the shared libraries the package's ELF files link against
+(\fBneeded\fR) and the installed packages that own them
+(\fBruntime\-dependencies\fR, which \fBindex\fR adds to the dependencies in
+\fBCPKINDEX\fR). Run it on the machine that built the ports: it reads the
+package database there.
 .TP
 .B index \fR[\fB\-\-aliases \fIfile\fR] \fIrepo\fR
 For repository maintainers. Write \fIrepo\fB/CPKINDEX\fR from the

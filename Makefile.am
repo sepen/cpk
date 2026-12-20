@@ -2,7 +2,7 @@ AUTOMAKE_OPTIONS = subdir-objects
 
 bin_PROGRAMS = cpk
 
-cpk_SOURCES = src/cpk.cpp src/utils.cpp \
+cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp \
               src/commands/cmd_update.cpp \
               src/commands/cmd_info.cpp \
               src/commands/cmd_deps.cpp \
@@ -19,7 +19,7 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp \
               src/commands/cmd_index.cpp \
               src/commands/cmd_archive.cpp
 # All headers used by the tree must be listed so `make dist` includes them.
-noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h \
+noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h src/elf_deps.h \
               src/commands/cmd_archive.h \
               src/commands/cmd_build.h \
               src/commands/cmd_clean.h \
@@ -80,11 +80,12 @@ dist_check_SCRIPTS = \
               tests/cmd_upgrade.sh \
               tests/cmd_clean.sh \
               tests/cmd_index.sh \
-              tests/cmd_archive.sh
+              tests/cmd_archive.sh \
+              tests/cmd_runtime_deps.sh
 TESTS = $(dist_check_SCRIPTS)
 LOG_DRIVER = env AM_TAP_AWK='$(AWK)' $(SHELL) $(top_srcdir)/tap-driver.sh
 # Results come from the TAP lines; the script's exit status would count a
 # failing case twice.
 AM_LOG_DRIVER_FLAGS = --ignore-exit
 AM_TESTS_ENVIRONMENT = srcdir='$(srcdir)'; CPK="$${CPK:-$(abs_top_builddir)/cpk}"; export srcdir CPK;
-EXTRA_DIST += tap-driver.sh tests/lib.sh tests/ports
+EXTRA_DIST += tap-driver.sh tests/lib.sh tests/ports tests/elf-ports

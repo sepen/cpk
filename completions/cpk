@@ -57,7 +57,7 @@ _cpk() {
 		fi
 		;;
 	info)
-		COMPREPLY=($(compgen -W "--name --version --arch --description --url --dependencies" -- "$cur"))
+		COMPREPLY=($(compgen -W "--name --version --arch --description --url --dependencies --runtime-dependencies" -- "$cur"))
 		;;
 	help)
 		COMPREPLY=($(compgen -W "${cmds[*]}" -- "$cur"))

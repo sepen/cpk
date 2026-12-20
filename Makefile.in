@@ -111,6 +111,7 @@ am__installdirs = "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" \
 PROGRAMS = $(bin_PROGRAMS)
 am__dirstamp = $(am__leading_dot)dirstamp
 am_cpk_OBJECTS = src/cpk-cpk.$(OBJEXT) src/cpk-utils.$(OBJEXT) \
+	src/cpk-elf_deps.$(OBJEXT) \
 	src/commands/cpk-cmd_update.$(OBJEXT) \
 	src/commands/cpk-cmd_info.$(OBJEXT) \
 	src/commands/cpk-cmd_deps.$(OBJEXT) \
@@ -145,7 +146,7 @@ DEFAULT_INCLUDES = -I.@am__isrc@
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__maybe_remake_depfiles = depfiles
 am__depfiles_remade = src/$(DEPDIR)/cpk-cpk.Po \
-	src/$(DEPDIR)/cpk-utils.Po \
+	src/$(DEPDIR)/cpk-elf_deps.Po src/$(DEPDIR)/cpk-utils.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_archive.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_build.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_clean.Po \
@@ -542,7 +543,7 @@ top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
 AUTOMAKE_OPTIONS = subdir-objects
-cpk_SOURCES = src/cpk.cpp src/utils.cpp \
+cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp \
               src/commands/cmd_update.cpp \
               src/commands/cmd_info.cpp \
               src/commands/cmd_deps.cpp \
@@ -560,7 +561,7 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp \
               src/commands/cmd_archive.cpp
 
 # All headers used by the tree must be listed so `make dist` includes them.
-noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h \
+noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h src/elf_deps.h \
               src/commands/cmd_archive.h \
               src/commands/cmd_build.h \
               src/commands/cmd_clean.h \
@@ -584,7 +585,7 @@ cpk_LDADD = $(LIBARCHIVE_LIBS) $(LIBCURL_LIBS)
 sysconf_DATA = cpk.conf
 man_MANS = man/cpk.1
 EXTRA_DIST = $(man_MANS) cpk.conf.in tap-driver.sh tests/lib.sh \
-	tests/ports
+	tests/ports tests/elf-ports
 bashcompdir = $(datadir)/bash-completion/completions
 dist_bashcomp_DATA = completions/cpk
 zshcompdir = $(datadir)/zsh/site-functions
@@ -611,7 +612,8 @@ dist_check_SCRIPTS = \
               tests/cmd_upgrade.sh \
               tests/cmd_clean.sh \
               tests/cmd_index.sh \
-              tests/cmd_archive.sh
+              tests/cmd_archive.sh \
+              tests/cmd_runtime_deps.sh
 
 TESTS = $(dist_check_SCRIPTS)
 LOG_DRIVER = env AM_TAP_AWK='$(AWK)' $(SHELL) $(top_srcdir)/tap-driver.sh
@@ -710,6 +712,8 @@ src/cpk-cpk.$(OBJEXT): src/$(am__dirstamp) \
 	src/$(DEPDIR)/$(am__dirstamp)
 src/cpk-utils.$(OBJEXT): src/$(am__dirstamp) \
 	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-elf_deps.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
 src/commands/$(am__dirstamp):
 	@$(MKDIR_P) src/commands
 	@: >>src/commands/$(am__dirstamp)
@@ -761,6 +765,7 @@ distclean-compile:
 	-rm -f *.tab.c
 
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-cpk.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-elf_deps.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-utils.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_archive.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_build.Po@am__quote@ # am--include-marker
@@ -827,6 +832,20 @@ src/cpk-utils.obj: src/utils.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/utils.cpp' object='src/cpk-utils.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-utils.obj `if test -f 'src/utils.cpp'; then $(CYGPATH_W) 'src/utils.cpp'; else $(CYGPATH_W) '$(srcdir)/src/utils.cpp'; fi`
+
+src/cpk-elf_deps.o: src/elf_deps.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-elf_deps.o -MD -MP -MF src/$(DEPDIR)/cpk-elf_deps.Tpo -c -o src/cpk-elf_deps.o `test -f 'src/elf_deps.cpp' || echo '$(srcdir)/'`src/elf_deps.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-elf_deps.Tpo src/$(DEPDIR)/cpk-elf_deps.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/elf_deps.cpp' object='src/cpk-elf_deps.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-elf_deps.o `test -f 'src/elf_deps.cpp' || echo '$(srcdir)/'`src/elf_deps.cpp
+
+src/cpk-elf_deps.obj: src/elf_deps.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-elf_deps.obj -MD -MP -MF src/$(DEPDIR)/cpk-elf_deps.Tpo -c -o src/cpk-elf_deps.obj `if test -f 'src/elf_deps.cpp'; then $(CYGPATH_W) 'src/elf_deps.cpp'; else $(CYGPATH_W) '$(srcdir)/src/elf_deps.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-elf_deps.Tpo src/$(DEPDIR)/cpk-elf_deps.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/elf_deps.cpp' object='src/cpk-elf_deps.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-elf_deps.obj `if test -f 'src/elf_deps.cpp'; then $(CYGPATH_W) 'src/elf_deps.cpp'; else $(CYGPATH_W) '$(srcdir)/src/elf_deps.cpp'; fi`
 
 src/commands/cpk-cmd_update.o: src/commands/cmd_update.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/commands/cpk-cmd_update.o -MD -MP -MF src/commands/$(DEPDIR)/cpk-cmd_update.Tpo -c -o src/commands/cpk-cmd_update.o `test -f 'src/commands/cmd_update.cpp' || echo '$(srcdir)/'`src/commands/cmd_update.cpp
@@ -1488,6 +1507,13 @@ tests/cmd_archive.sh.log: tests/cmd_archive.sh
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
 	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/cmd_runtime_deps.sh.log: tests/cmd_runtime_deps.sh
+	@p='tests/cmd_runtime_deps.sh'; \
+	b='tests/cmd_runtime_deps.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
 .test.log:
 	@p='$<'; \
 	$(am__set_b); \
@@ -1730,6 +1756,7 @@ clean-am: clean-binPROGRAMS clean-generic mostlyclean-am
 distclean: distclean-am
 	-rm -f $(am__CONFIG_DISTCLEAN_FILES)
 	-rm -f src/$(DEPDIR)/cpk-cpk.Po
+	-rm -f src/$(DEPDIR)/cpk-elf_deps.Po
 	-rm -f src/$(DEPDIR)/cpk-utils.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_archive.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_build.Po
@@ -1795,6 +1822,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f $(am__CONFIG_DISTCLEAN_FILES)
 	-rm -rf $(top_srcdir)/autom4te.cache
 	-rm -f src/$(DEPDIR)/cpk-cpk.Po
+	-rm -f src/$(DEPDIR)/cpk-elf_deps.Po
 	-rm -f src/$(DEPDIR)/cpk-utils.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_archive.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_build.Po
