@@ -614,6 +614,7 @@ dist_check_SCRIPTS = \
               tests/cmd_verify.sh \
               tests/cmd_download.sh \
               tests/cmd_build.sh \
+              tests/cmd_build_list.sh \
               tests/cmd_install.sh \
               tests/cmd_uninstall.sh \
               tests/cmd_upgrade.sh \
@@ -1513,6 +1514,13 @@ tests/cmd_download.sh.log: tests/cmd_download.sh
 tests/cmd_build.sh.log: tests/cmd_build.sh
 	@p='tests/cmd_build.sh'; \
 	b='tests/cmd_build.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/cmd_build_list.sh.log: tests/cmd_build_list.sh
+	@p='tests/cmd_build_list.sh'; \
+	b='tests/cmd_build_list.sh'; \
 	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \

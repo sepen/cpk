@@ -111,5 +111,19 @@ std::string resolve_cpk_metadata_read_path(const std::string& basename);
 // Prefer extracted tree under cpk_home_dir when it has a Pkgfile; else under get_cache_dir().
 std::string resolve_package_extract_dir(const std::string& pkgname, const std::string& pkgver);
 
+// cpk_build_list (cpk.conf): built on this system, never installed from the repository.
+bool in_build_list(const std::string& name);
+// True if command is an executable file, looked up in PATH unless it has a '/'.
+bool find_in_path(const std::string& command);
+// True if this process may create a user namespace mapping itself to root.
+bool user_namespace_available();
+// Run command (argv, no shell) with its stdout and stderr written to log_path,
+// which is truncated first, and shown on screen too with show_output. With
+// user_namespace it runs as root inside a user namespace of its own.
+int run_logged_command(const std::vector<std::string>& command, const std::string& log_path,
+                       bool show_output, bool user_namespace);
+// The last count lines of a text file.
+std::vector<std::string> last_lines(const std::string& path, size_t count);
+
 #endif  // UTILS_H
 

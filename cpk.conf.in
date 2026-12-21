@@ -17,6 +17,16 @@ cpk_pkgmk_cmd        pkgmk
 cpk_pkgadd_cmd       pkgadd
 cpk_pkgrm_cmd        pkgrm
 
+# Run pkgmk under this command when cpk build runs as a normal user
+cpk_fakeroot_cmd     fakeroot
+
+# build.log after a successful cpk build: failed (remove it) or keep
+cpk_build_log        failed
+
+# Packages built on this system, never installed from the repository
+# (cpk diff marks them, cpk upgrade and cpk install leave them alone)
+#cpk_build_list       llvm mesa xorg-server
+
 # Show color output messages
 cpk_color_mode       false
 

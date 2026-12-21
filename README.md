@@ -77,8 +77,8 @@ sudo cpk upgrade             # upgrade everything that does
 ```
 
 Commands that change the system (`update`, `install`, `uninstall`,
-`upgrade`, `build`) must run as root. The others only read the index and
-work as any user.
+`upgrade`) must run as root. `build` runs as a normal user. The others only
+read the index and work as any user.
 
 
 ## Commands
@@ -225,6 +225,9 @@ downloads the `.cpk`, checks its SHA256 against the `checksum` in its
 `.cpk.info` (a package it cannot verify is never installed), runs the
 port's `pre-install` script, calls `pkgadd`, runs `post-install` and prints
 the port's `README`. Packages built for another architecture are refused.
+A package in [`cpk_build_list`](#packages-built-locally), or a dependency
+in it that is not installed yet, is never downloaded: cpk stops before
+installing anything and says to build it with `cpk build`.
 
 | Option | Meaning |
 |---|---|
@@ -290,6 +293,8 @@ Lists the installed packages that have a newer version in the index: what
 `cpk upgrade` would install. Installed packages newer than the index, which
 `upgrade` leaves alone, are only counted; `-v` lists them too. That is
 common on a system built from ports, which runs ahead of the repository.
+Packages in [`cpk_build_list`](#packages-built-locally) are marked
+`(build)`; `cpk update` marks them the same way.
 
 ```
 $ cpk diff
@@ -316,7 +321,9 @@ sudo cpk upgrade [<package>...]
 
 Without arguments, upgrades every installed package that has a newer
 version in the index. With names, upgrades only those. It never downgrades:
-a package newer than the index is left alone with a warning.
+a package newer than the index is left alone with a warning. Packages in
+[`cpk_build_list`](#packages-built-locally) are never upgraded from the
+repository: they are listed apart with the `cpk build` command for each.
 
 ```
 $ sudo cpk upgrade
@@ -332,19 +339,42 @@ shadow  4.19.0-1 -> 4.19.2-1
 ### build
 
 ```
-sudo cpk build <package>
+cpk build <package>
+sudo cpk build --force <package>
 ```
 
-Downloads the package's port into `cpk_home_dir` and runs `pkgmk -d` in it
-to rebuild the package locally. It does not install it.
+Downloads the package's port into the cache (`~/.cpk` for a user) and
+builds it there with `pkgmk -d`. It does not install it; it prints the
+`pkgadd` command that does. Build as a normal user, so a port that writes
+outside `$PKG` cannot touch the system:
+
+| Who runs it | How it builds |
+|---|---|
+| a user, with `fakeroot` (`cpk_fakeroot_cmd`) in `PATH` | `fakeroot pkgmk -d` |
+| a user, without fakeroot | `pkgmk -d` in a user namespace where the user is root, if the kernel allows it |
+| a user, with neither | refused |
+| root | refused, unless `--force`: then `pkgmk -d` as root, in `cpk_home_dir` |
+
+In both ways the package's files come out owned by root, as its footprint
+expects. A user namespace maps only your own user, so a port that gives
+files to another owner needs fakeroot.
+
+pkgmk's output goes to `build.log` in the port directory (`-v` shows it as
+well). When the build fails, cpk shows the end of the log and keeps it;
+after a successful build it removes it, unless `cpk_build_log` is `keep`.
 
 ```
-$ sudo cpk build vim
+$ cpk build vim
 ==> Building vim 9.1.1918-1
-=======> Building '/var/lib/cpk/vim/9.1.1918-1/vim#9.1.1918-1.pkg.tar.gz'.
-...
+Build log: /home/you/.cpk/vim/9.1.1918-1/build.log
 ==> Built vim 9.1.1918-1
+Package: /home/you/.cpk/vim/9.1.1918-1/vim#9.1.1918-1.pkg.tar.gz
+To install it, run:
+  sudo pkgadd -u /home/you/.cpk/vim/9.1.1918-1/vim#9.1.1918-1.pkg.tar.gz
 ```
+
+To keep a package built here, list it in
+[`cpk_build_list`](#packages-built-locally).
 
 ### unpack
 
@@ -488,6 +518,31 @@ over it.
 | `cpk_home_dir` | `/var/lib/cpk` | Where the index and downloaded packages go |
 | `cpk_install_root` | `/` | Root to install into (same as `--root`) |
 | `cpk_pkgmk_cmd`, `cpk_pkgadd_cmd`, `cpk_pkgrm_cmd` | `pkgmk`, `pkgadd`, `pkgrm` | pkgutils commands to run |
+| `cpk_fakeroot_cmd` | `fakeroot` | fakeroot command `cpk build` runs pkgmk under, as a user |
+| `cpk_build_log` | `failed` | `failed`: remove `build.log` after a successful build; `keep`: keep it |
+| `cpk_build_list` | (empty) | Packages built on this system, never installed from the repository ([details](#packages-built-locally)) |
+
+### Packages built locally
+
+Some packages you may want built on the machine itself, against what is
+installed there: to leave out an optional dependency, or to pick one up.
+List them in `cpk_build_list`, separated by spaces:
+
+```
+cpk_build_list       llvm mesa xorg-server
+```
+
+cpk then never installs them from the repository:
+
+- `cpk diff` and `cpk update` still report their newer versions, marked
+  `(build)`.
+- `cpk upgrade` leaves them alone and lists them apart, with the
+  `cpk build` command for each.
+- `cpk install` does not download them, also as a dependency: it stops and
+  says to build them first.
+
+Build each one with [`cpk build`](#build) as a normal user and install it
+with the `pkgadd` command it prints.
 | `cpk_color_mode` | `false` | Color the output (same as `--color`) |
 | `cpk_verbose_mode` | `false` | Verbose output (same as `--verbose`) |
 
@@ -516,7 +571,8 @@ Other lines are plain. Colors are off unless `--color` or
 | `<cpk_install_root>/var/lib/pkg/db` | pkgutils package database, read to know what is installed |
 | `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
 | `/var/lib/cpk/<name>/<version>/` | Extracted packages: package file, Pkgfile, scripts, README |
-| `~/.cpk/` | Cache for commands run as a user |
+| `~/.cpk/` | Cache for commands run as a user, and where `cpk build` builds |
+| `<port directory>/build.log` | pkgmk's output from `cpk build` |
 | `/etc/ports/*.pub` | Public keys `cpk verify` checks signatures with |
 
 
@@ -630,15 +686,13 @@ To have it built against what you have installed, rebuild it from its port
 instead; only installing needs root:
 
 ```sh
-cpk download vim#9.1.1270-1 ~/ports    # its port and sources in ~/ports/vim/9.1.1270-1
-cd ~/ports/vim/9.1.1270-1
-fakeroot pkgmk -f              # rebuild it as yourself
-sudo pkgadd -u vim#9.1.1270-1.pkg.tar.gz
+cpk build vim#9.1.1270-1       # rebuild it as yourself, in ~/.cpk/vim/9.1.1270-1
+sudo pkgadd -u ~/.cpk/vim/9.1.1270-1/vim#9.1.1270-1.pkg.tar.gz
 ```
 
 `cpk diff` keeps reporting the newer version, and `cpk upgrade` installs it
-again; leave that package out of `upgrade` (`sudo cpk upgrade <other packages>`)
-until the newer one works for you.
+again; add the package to [`cpk_build_list`](#packages-built-locally) until
+the newer one works for you.
 
 ### Customize a package
 
@@ -658,7 +712,7 @@ Only installing needs root: build as yourself with `fakeroot`, so a
 mistake in the edited `Pkgfile` cannot touch the system.
 `cpk download` uses the port you edited as it is. As with an older version,
 `cpk upgrade` would replace your build with the repository's next one, so
-leave the package out of it. To share your variant, publish it with
+add the package to [`cpk_build_list`](#packages-built-locally). To share your variant, publish it with
 [`cpk archive` and `cpk index`](#archive).
 
 

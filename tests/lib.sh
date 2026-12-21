@@ -122,6 +122,33 @@ tamper_cpk() {
 }
 restore_cpk() { cp "$WORK/$1.cpk.orig" "$(repo_cpk "$1")"; }
 
+# Set a cpk.conf key for the next commands (the last line for a key wins):
+# conf_set KEY VALUE...
+conf_set() { echo "$*" >> "$CONF"; }
+
+# A normal user for 'cpk build': nobody, with a home of its own under $WORK.
+USER_HOME="$WORK/user"
+setup_user() {
+    chmod 755 "$WORK"
+    mkdir -p "$USER_HOME"
+    chown 99:99 "$USER_HOME"
+}
+
+# Like cpk, but as that user.
+cpk_as_user() {
+    setpriv --reuid=99 --regid=99 --clear-groups env HOME="$USER_HOME" "$CPK" -c "$CONF" "$@" >"$OUT" 2>&1
+    STATUS=$?
+    return $STATUS
+}
+
+# True if that user may create a user namespace (cpk build's fallback).
+user_can_unshare() {
+    setpriv --reuid=99 --regid=99 --clear-groups unshare --map-root-user true >/dev/null 2>&1
+}
+
+# Owners of the files in a package: owners PKGFILE (one per line, sorted).
+owners() { tar tvzf "$1" | awk '{print $2}' | sort -u; }
+
 # Run cpk with the test configuration; stdout and stderr go to $OUT.
 # Its exit status is kept in $STATUS for exited_ok and exited_failed.
 cpk() {
@@ -149,6 +176,12 @@ check() {
     desc=$1
     shift
     if "$@"; then pass "$desc"; else fail "$desc"; fi
+}
+
+# skip DESCRIPTION REASON: a case that cannot run here, reported as TAP SKIP.
+skip() {
+    TESTS_RUN=$((TESTS_RUN + 1))
+    echo "ok $TESTS_RUN - $1 # SKIP $2"
 }
 
 # check_todo DESCRIPTION COMMAND...: a known bug, reported as TAP "TODO".
