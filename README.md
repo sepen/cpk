@@ -37,7 +37,8 @@ and rebuilt, from what was downloaded, with no separate source package.
 - **Architecture-aware**: packages for another architecture are refused.
 - **Easy to publish**: `cpk archive` and `cpk index` make a repository.
 
-pkgutils (`pkgadd`, `pkgrm`, `pkginfo`, `pkgmk`) does the actual work.
+pkgutils (`pkgadd`, `pkgrm`, `pkgmk`) does the actual work, and cpk reads
+its package database to know what is installed.
 
 
 ## Build once, install everywhere
@@ -269,7 +270,7 @@ $ sudo cpk uninstall vim
 cpk list
 ```
 
-Lists the installed packages and their versions (from `pkginfo -i`).
+Lists the installed packages and their versions, as `pkginfo -i` does.
 
 ```
 $ cpk list
@@ -486,7 +487,7 @@ over it.
 | `cpk_repo_url` | `https://cpk.user.ninja/3.8/x86_64/` | Repository to install from. **It must match the system's architecture**: cpk refuses packages built for another one. |
 | `cpk_home_dir` | `/var/lib/cpk` | Where the index and downloaded packages go |
 | `cpk_install_root` | `/` | Root to install into (same as `--root`) |
-| `cpk_pkgmk_cmd`, `cpk_pkgadd_cmd`, `cpk_pkgrm_cmd`, `cpk_pkginfo_cmd` | `pkgmk`, `pkgadd`, `pkgrm`, `pkginfo` | pkgutils commands to run |
+| `cpk_pkgmk_cmd`, `cpk_pkgadd_cmd`, `cpk_pkgrm_cmd` | `pkgmk`, `pkgadd`, `pkgrm` | pkgutils commands to run |
 | `cpk_color_mode` | `false` | Color the output (same as `--color`) |
 | `cpk_verbose_mode` | `false` | Verbose output (same as `--verbose`) |
 
@@ -512,6 +513,7 @@ Other lines are plain. Colors are off unless `--color` or
 |---|---|
 | `/etc/cpk.conf` | Configuration |
 | `/etc/cpk.aliases` | Package aliases; installed with defaults, yours to edit ([details](#package-aliases)) |
+| `<cpk_install_root>/var/lib/pkg/db` | pkgutils package database, read to know what is installed |
 | `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
 | `/var/lib/cpk/<name>/<version>/` | Extracted packages: package file, Pkgfile, scripts, README |
 | `~/.cpk/` | Cache for commands run as a user |

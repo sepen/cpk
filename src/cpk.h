@@ -15,7 +15,6 @@ extern std::string CPK_INSTALL_ROOT;
 extern std::string CPK_PKGMK_CMD;
 extern std::string CPK_PKGADD_CMD;
 extern std::string CPK_PKGRM_CMD;
-extern std::string CPK_PKGINFO_CMD;
 
 extern bool CPK_COLOR_MODE;
 extern bool CPK_VERBOSE;

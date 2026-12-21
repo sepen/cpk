@@ -6,15 +6,15 @@
 
 int cmd_list(const std::vector<std::string>& args) {
     (void)args;
-    std::string pkginfo_output;
+    std::string installed_output;
 
-    if (run_pkginfo_installed(&pkginfo_output) != 0) {
+    if (list_installed_packages(&installed_output) != 0) {
         print_error("Failed to get list of installed packages");
         return 1;
     }
 
     std::vector<std::vector<std::string>> rows;
-    std::istringstream lines(pkginfo_output);
+    std::istringstream lines(installed_output);
     std::string name, version;
     while (lines >> name >> version) {
         rows.push_back({name, version});

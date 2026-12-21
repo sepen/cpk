@@ -25,7 +25,7 @@ int cmd_upgrade(const std::vector<std::string>& args) {
     if (args.empty()) {
         // Get installed packages
         std::string installed_packages;
-        run_pkginfo_installed(&installed_packages);
+        list_installed_packages(&installed_packages);
 
         // Read installed packages line by line and split into name & version
         std::string installed_pkgname, installed_pkgver;
