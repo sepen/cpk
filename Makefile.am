@@ -46,6 +46,7 @@ cpk_LDADD = $(LIBARCHIVE_LIBS) $(LIBCURL_LIBS)
 
 sysconfdir = /etc
 sysconf_DATA = cpk.conf
+dist_sysconf_DATA = cpk.aliases
 
 man_MANS     = man/cpk.1
 EXTRA_DIST   = $(man_MANS) cpk.conf.in

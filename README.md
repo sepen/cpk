@@ -476,7 +476,7 @@ Other lines are plain. Colors are off unless `--color` or
 | Path | What it is |
 |---|---|
 | `/etc/cpk.conf` | Configuration |
-| `/etc/cpk.aliases` | Package aliases, if any ([details](#package-aliases)) |
+| `/etc/cpk.aliases` | Package aliases; installed with defaults, yours to edit ([details](#package-aliases)) |
 | `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
 | `/var/lib/cpk/<name>/<version>/` | Extracted packages: package file, Pkgfile, scripts, README |
 | `~/.cpk/` | Cache for commands run as a user |
@@ -557,11 +557,14 @@ bash#5.3.3-1.x86_64.cpk: glibc ncurses readline
 ### Package aliases
 
 Some packages stand in for others: `mariadb` for `mysql`, `rust-bin` for
-`rust`. List them in `/etc/cpk.aliases`, if you need any, one
-`provider: original` pair per line:
+`rust`. cpk reads them from `/etc/cpk.aliases`, one `provider: original`
+pair per line. `make install` puts a default one there with the usual
+ones; edit it to suit your system (add, change or remove lines), or remove
+the file to have no aliases at all:
 
 ```
-# provider: original
+jdk8-bin: openjdk8
+librsvg-compat: librsvg
 mariadb: mysql
 rust-bin: rust
 ```

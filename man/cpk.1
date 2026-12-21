@@ -208,11 +208,14 @@ pkgutils commands to run (default \fBpkgmk\fR, \fBpkgadd\fR, \fBpkgrm\fR,
 
 .SH PACKAGE ALIASES
 Some packages stand in for others, such as \fBmariadb\fR for \fBmysql\fR.
-List them, if you need any, in \fI/etc/cpk.aliases\fR: one
+They are read from \fI/etc/cpk.aliases\fR: one
 \fIprovider\fB: \fIoriginal\fR pair per line; lines starting with \fB#\fR
 are comments. A dependency on \fIoriginal\fR is then satisfied by an
 installed \fIprovider\fR, and if the index has no \fIoriginal\fR,
-\fIprovider\fR is installed instead. \fBcpk index\fR reads the same file
+\fIprovider\fR is installed instead. \fBmake install\fR installs a default
+file (jdk8\-bin for openjdk8, librsvg\-compat for librsvg, mariadb for
+mysql, rust\-bin for rust); edit it to suit the system, or remove it to
+have no aliases. \fBcpk index\fR reads the same file
 on the machine it runs on. The file is local: repositories do not publish
 aliases.
 
@@ -249,7 +252,8 @@ error.
 Configuration.
 .TP
 .I /etc/cpk.aliases
-Package aliases, if any (see \fBPACKAGE ALIASES\fR).
+Package aliases, installed with defaults and meant to be edited (see
+\fBPACKAGE ALIASES\fR).
 .TP
 .I /var/lib/cpk/CPKINDEX
 Index of available packages (in \fBcpk_home_dir\fR). One line per package:
