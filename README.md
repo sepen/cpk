@@ -8,7 +8,9 @@ cpk [options] <command> [arguments]
 cpk help [<command>]
 ```
 
-**Contents:** [Why cpk](#why-cpk) · [Quick start](#quick-start) ·
+**Contents:** [Why cpk](#why-cpk) ·
+[Build once, install everywhere](#build-once-install-everywhere) ·
+[Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
 [Configuration](#configuration) · [Output](#output) · [Files](#files) ·
 [Package format](#package-format) · [Recipes](#recipes) ·
@@ -36,6 +38,30 @@ and rebuilt, from what was downloaded, with no separate source package.
 - **Easy to publish**: `cpk archive` and `cpk index` make a repository.
 
 pkgutils (`pkgadd`, `pkgrm`, `pkginfo`, `pkgmk`) does the actual work.
+
+
+## Build once, install everywhere
+
+Compile your ports on one machine and install the result on all the
+others, without building anything twice:
+
+```
+  build host (compiles)                     every other host (installs)
+  ───────────────────────────────────       ───────────────────────────────────────
+  cpk archive /usr/ports ~/www/3.8/x86_64   # in /etc/cpk.conf:
+  cpk index ~/www/3.8/x86_64                cpk_repo_url https://build/3.8/x86_64/
+
+  serve ~/www ─────── HTTPS ───────────>    sudo cpk update
+                                            cpk diff
+                                            sudo cpk upgrade
+```
+
+Any web server will do for `~/www`. See [cpk.user.ninja](https://cpk.user.ninja/)
+for an example repository with several architectures; for the same look,
+use [`misc/index.html`](misc/index.html) from this source tree.
+
+Each package travels with its port, so a host can still rebuild one its
+own way ([recipe](#customize-a-package)).
 
 
 ## Quick start
