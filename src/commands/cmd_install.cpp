@@ -263,6 +263,35 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
     return true;
 }
 
+// Name of a repository spec ("name" or "name#version"); "" for a local .cpk file.
+static std::string repo_spec_name(const std::string& spec) {
+    if (fs::exists(spec) && fs::is_regular_file(spec)) return "";
+    return spec.substr(0, spec.find('#'));
+}
+
+// Packages in cpk_build_list are built on this system and never downloaded:
+// stop before installing anything and say which ones to build first.
+static bool refuse_local_builds(const std::vector<std::string>& plan, const std::string& primary, bool upgrade) {
+    std::vector<std::string> names;
+    for (const auto& spec : plan) {
+        const std::string name = repo_spec_name(spec);
+        if (name.empty() || !in_build_list(name)) continue;
+        const bool wanted = !is_package_installed(name) || (spec == primary && upgrade);
+        if (wanted) names.push_back(name);
+    }
+    if (names.empty()) return false;
+    std::string list, commands;
+    for (const auto& name : names) {
+        list += (list.empty() ? "" : ", ") + name;
+        commands += "\n  cpk build " + name;
+    }
+    print_error(list + (names.size() == 1 ? " is" : " are") +
+                " in cpk_build_list and built on this system, not installed from the repository");
+    print_message("Build " + std::string(names.size() == 1 ? "it" : "each one") + " as a normal user:" + commands +
+                  "\nthen install it with the pkgadd command cpk build prints, and run this again");
+    return true;
+}
+
 int cmd_install(const std::vector<std::string>& args) {
     if (!cpk_is_privileged_process()) {
         print_error("cpk install must be run as root");
@@ -288,6 +317,9 @@ int cmd_install(const std::vector<std::string>& args) {
         if (!visit_for_plan(primary, plan, visit_stack, done, false)) {
             return 1;  // visit_for_plan has said why
         }
+        if (refuse_local_builds(plan, primary, upgrade)) {
+            return 1;
+        }
         for (const auto& spec : plan) {
             // --upgrade and --force apply to the requested package only.
             const bool allow_upgrade = upgrade && (spec == primary);
@@ -305,5 +337,8 @@ int cmd_install(const std::vector<std::string>& args) {
         return 0;
     }
 
+    if (refuse_local_builds({primary}, primary, upgrade)) {
+        return 1;
+    }
     return install_package_spec(primary, upgrade, force) ? 0 : 1;
 }

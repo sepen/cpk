@@ -188,7 +188,8 @@ int cmd_update(const std::vector<std::string>& args) {
     if (!updated_labels.empty()) {
         print_header("Updated packages (" + std::to_string(updated_labels.size()) + ")");
         for (const std::string& p : updated_labels) {
-            print_message(p);
+            const std::string name = p.substr(0, p.find('#'));
+            print_message(p + (in_build_list(name) ? " (build)" : ""));
         }
     }
     return 0;

@@ -87,7 +87,17 @@ info)
 help)
 	_describe -t commands 'help topic' _cpk_cmds
 	;;
-deps | deptree | verify | build | uninstall | del | rm)
+build)
+	if [[ $words[CURRENT] == -* ]]; then
+		local -a _cpk_build_flags
+		_cpk_build_flags=(
+			'-f[build as root]'
+			'--force[build as root]'
+		)
+		_describe -t options 'build option' _cpk_build_flags
+	fi
+	;;
+deps | deptree | verify | uninstall | del | rm)
 	(( CURRENT > cmd_i )) && _default
 	;;
 upgrade)

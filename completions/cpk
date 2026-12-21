@@ -45,6 +45,9 @@ _cpk() {
 			COMPREPLY=($(compgen -f -- "$cur"))
 		fi
 		;;
+	build)
+		[[ $cur == -* ]] && COMPREPLY=($(compgen -W "-f --force" -- "$cur"))
+		;;
 	download | unpack)
 		if ((COMP_CWORD > i + 1)); then
 			compopt -o filenames 2>/dev/null

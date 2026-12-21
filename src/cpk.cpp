@@ -33,6 +33,9 @@ std::string CPK_INSTALL_ROOT = "/";
 std::string CPK_PKGMK_CMD = "pkgmk";
 std::string CPK_PKGADD_CMD = "pkgadd";
 std::string CPK_PKGRM_CMD = "pkgrm";
+std::string CPK_FAKEROOT_CMD = "fakeroot";
+std::string CPK_BUILD_LOG = "failed";
+std::vector<std::string> CPK_BUILD_LIST;
 
 bool CPK_COLOR_MODE = false;
 bool CPK_VERBOSE = false;

@@ -23,8 +23,8 @@ do the actual work, and it reads their package database to know what is
 installed.
 .PP
 Commands that change the system (\fBupdate\fR, \fBinstall\fR,
-\fBuninstall\fR, \fBupgrade\fR, \fBbuild\fR) must run as root. The others
-only read the index and work as any user.
+\fBuninstall\fR, \fBupgrade\fR) must run as root. \fBbuild\fR runs as a
+normal user. The others only read the index and work as any user.
 
 .SH COMMANDS
 .TP
@@ -70,7 +70,9 @@ downloads the \fB.cpk\fR, checks its SHA256 against the \fBchecksum\fR in
 its \fB.cpk.info\fR (a package it cannot verify is never installed), runs
 the \fBpre\-install\fR script, calls \fBpkgadd\fR, runs \fBpost\-install\fR
 and prints the port's README. Packages built for another architecture are
-refused.
+refused. A package in \fBcpk_build_list\fR, or a dependency in it that is
+not installed yet, is never downloaded: \fBcpk\fR stops before installing
+anything and says to build it with \fBbuild\fR.
 .RS
 .TP
 .BR \-u ", " \-\-upgrade
@@ -102,17 +104,33 @@ List the installed packages and their versions.
 List the installed packages that have a newer version in the index, which
 \fBupgrade\fR would install. Installed packages newer than the index,
 which \fBupgrade\fR leaves alone, are only counted in a warning; with
-\fB\-v\fR they are listed too.
+\fB\-v\fR they are listed too. Packages in \fBcpk_build_list\fR are
+marked \fB(build)\fR, here and in \fBupdate\fR.
 .TP
 .B upgrade \fR[\fIpackage\fR...]
 Without arguments, upgrade every installed package that has a newer
 version in the index; with names, only those. It never downgrades: a
 package newer than the index is left alone with a warning. Naming a
-package that is not installed is an error.
+package that is not installed is an error. Packages in
+\fBcpk_build_list\fR are never upgraded from the repository: they are
+listed apart with the \fBbuild\fR command for each.
 .TP
-.B build \fIpackage\fR
-Download the package's port into \fBcpk_home_dir\fR and run \fBpkgmk \-d\fR
-in it. The package is built, not installed.
+.B build \fR[\fB\-f\fR|\fB\-\-force\fR] \fIpackage\fR
+Download the package's port into the cache (\fI~/.cpk\fR for a user) and
+build it there with \fBpkgmk \-d\fR. The package is built, not installed;
+\fBcpk\fR prints the \fBpkgadd\fR command that installs it. As a normal
+user it runs \fBfakeroot pkgmk \-d\fR when \fBcpk_fakeroot_cmd\fR is in
+\fBPATH\fR, otherwise \fBpkgmk \-d\fR in a user namespace where the user
+is root, if the kernel allows it; either way the package's files are owned
+by root. A user namespace maps only the user, so a port that gives files to
+another owner needs fakeroot. As root it is refused, since a port that
+writes outside \fB$PKG\fR would change the system, unless \fB\-\-force\fR
+is given; it then builds in \fBcpk_home_dir\fR.
+.IP
+pkgmk's output goes to \fIbuild.log\fR in the port directory, and with
+\fB\-v\fR to the screen too. When the build fails, \fBcpk\fR shows the end
+of the log and keeps it; after a successful build it removes it, unless
+\fBcpk_build_log\fR is \fBkeep\fR.
 .TP
 .B unpack \fIpackage\fR [\fIdir\fR]
 Download the package's \fB.cpk\fR and its \fB.cpk.info\fR into \fIdir\fR
@@ -199,6 +217,22 @@ Root to install into (default \fI/\fR); same as \fB\-\-root\fR.
 .BR cpk_pkgmk_cmd ", " cpk_pkgadd_cmd ", " cpk_pkgrm_cmd
 pkgutils commands to run (default \fBpkgmk\fR, \fBpkgadd\fR, \fBpkgrm\fR).
 .TP
+.B cpk_fakeroot_cmd
+fakeroot command \fBbuild\fR runs \fBpkgmk\fR under as a normal user
+(default \fBfakeroot\fR).
+.TP
+.B cpk_build_log
+\fBfailed\fR (default) removes \fIbuild.log\fR after a successful
+\fBbuild\fR; \fBkeep\fR keeps it.
+.TP
+.B cpk_build_list
+Packages built on this system, separated by spaces (default: none). They
+are never installed from the repository: \fBdiff\fR and \fBupdate\fR mark
+their newer versions \fB(build)\fR, \fBupgrade\fR leaves them alone and
+lists them apart, and \fBinstall\fR does not download them, also as a
+dependency. Build them with \fBbuild\fR and install them with
+\fBpkgadd\fR.
+.TP
 .B cpk_color_mode
 \fBtrue\fR to color the output (default \fBfalse\fR); same as
 \fB\-\-color\fR.
@@ -268,7 +302,11 @@ Non\-root users need read access to it.
 Extracted packages: package file, Pkgfile, scripts, README.
 .TP
 .I $HOME/.cpk/
-Downloads and extracted packages for commands run as a user.
+Downloads and extracted packages for commands run as a user, and where
+\fBbuild\fR builds.
+.TP
+.IB "port directory" /build.log
+pkgmk's output from \fBbuild\fR.
 .TP
 .I /etc/ports/*.pub
 Public keys \fBverify\fR checks signatures with.
@@ -306,6 +344,11 @@ See and apply pending upgrades:
 .TP
 Upgrade one package, showing every step:
 .B sudo cpk \-v upgrade vim
+.TP
+Rebuild a package as yourself and install it:
+.B cpk build vim
+.br
+.B sudo pkgadd \-u ~/.cpk/vim/9.1.1918\-1/vim#9.1.1918\-1.pkg.tar.gz
 .TP
 Install into another root:
 .B sudo cpk \-r /mnt/newroot install bash

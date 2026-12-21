@@ -15,6 +15,11 @@ extern std::string CPK_INSTALL_ROOT;
 extern std::string CPK_PKGMK_CMD;
 extern std::string CPK_PKGADD_CMD;
 extern std::string CPK_PKGRM_CMD;
+extern std::string CPK_FAKEROOT_CMD;
+// cpk_build_log: "failed" removes build.log after a successful build, "keep" keeps it.
+extern std::string CPK_BUILD_LOG;
+// cpk_build_list: packages built on this system, never installed from the repository.
+extern std::vector<std::string> CPK_BUILD_LIST;
 
 extern bool CPK_COLOR_MODE;
 extern bool CPK_VERBOSE;

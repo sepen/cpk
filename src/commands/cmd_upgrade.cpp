@@ -11,6 +11,22 @@ static std::string latest_version(const std::string& name) {
     return find_package(name, package, pkgname, pkgver, pkgarch) ? pkgver : "";
 }
 
+// Packages in cpk_build_list are built on this system: upgrade never installs
+// the repository's binary over them, and says how to build the new version.
+static void print_local_builds(const std::vector<std::string>& names) {
+    if (names.empty()) return;
+    print_header("Built locally (cpk_build_list), not upgraded (" + std::to_string(names.size()) + ")");
+    std::vector<std::vector<std::string>> rows;
+    for (const std::string& name : names) {
+        rows.push_back({name, get_installed_version(name) + " -> " + latest_version(name)});
+    }
+    print_columns(rows);
+    std::string commands;
+    for (const std::string& name : names) commands += "\n  cpk build " + name;
+    print_message("To upgrade them, build each one as a normal user:" + commands +
+                  "\nthen install it with the pkgadd command cpk build prints");
+}
+
 int cmd_upgrade(const std::vector<std::string>& args) {
 
     if (!cpk_is_privileged_process()) {
@@ -20,6 +36,7 @@ int cmd_upgrade(const std::vector<std::string>& args) {
 
     bool failed = false;
     std::vector<std::string> packages;
+    std::vector<std::string> local_builds;
 
     // If no specific packages are provided, upgrade only packages with newer versions available
     if (args.empty()) {
@@ -36,13 +53,21 @@ int cmd_upgrade(const std::vector<std::string>& args) {
             if (find_package(installed_pkgname, package, pkgname, pkgver, pkgarch)) {
                 if (installed_pkgname == pkgname && compare_versions(installed_pkgver, pkgver) < 0) {
                     // Only add if available version is newer than installed
-                    packages.push_back(installed_pkgname);
+                    if (in_build_list(installed_pkgname)) {
+                        local_builds.push_back(installed_pkgname);
+                    } else {
+                        packages.push_back(installed_pkgname);
+                    }
                 }
             }
         }
 
         if (packages.empty()) {
-            print_message("No outdated packages");
+            if (local_builds.empty()) {
+                print_message("No outdated packages");
+            } else {
+                print_local_builds(local_builds);
+            }
             return 0;
         }
         print_header("Upgrading " + std::to_string(packages.size()) + " outdated package" +
@@ -79,6 +104,10 @@ int cmd_upgrade(const std::vector<std::string>& args) {
                               " in the index; not downgrading");
                 continue;
             }
+            if (in_build_list(pkgname)) {
+                local_builds.push_back(pkgname);
+                continue;
+            }
             if (cmd_install({pkgname, "--upgrade"}) != 0) failed = true;
         }
         else {
@@ -86,6 +115,7 @@ int cmd_upgrade(const std::vector<std::string>& args) {
             failed = true;
         }
     }
- 
+
+    print_local_builds(local_builds);
     return failed ? 1 : 0;
 }

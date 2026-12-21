@@ -79,6 +79,7 @@ dist_check_SCRIPTS = \
               tests/cmd_verify.sh \
               tests/cmd_download.sh \
               tests/cmd_build.sh \
+              tests/cmd_build_list.sh \
               tests/cmd_install.sh \
               tests/cmd_uninstall.sh \
               tests/cmd_upgrade.sh \

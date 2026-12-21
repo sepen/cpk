@@ -28,7 +28,9 @@ int cmd_diff(const std::vector<std::string>& args) {
         if (installed_pkgname != pkgname) continue;
         const int cmp = compare_versions(installed_pkgver, pkgver);
         if (cmp < 0) {
-            outdated.push_back({installed_pkgname, installed_pkgver + " -> " + pkgver});
+            // Packages in cpk_build_list are built here: still reported, marked.
+            outdated.push_back({installed_pkgname, installed_pkgver + " -> " + pkgver +
+                                (in_build_list(installed_pkgname) ? " (build)" : "")});
         } else if (cmp > 0) {
             newer.push_back({installed_pkgname, installed_pkgver + " (index " + pkgver + ")"});
         }
