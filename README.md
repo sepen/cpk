@@ -8,28 +8,9 @@ cpk [options] <command> [arguments]
 cpk help [<command>]
 ```
 
-
-## Build once, install everywhere
-
-Compile your ports on one machine and install the result on all the
-others, without building anything twice:
-
-```
-  build host (compiles)                   every other host (installs)
-  ─────────────────────────────────       ─────────────────────────────────
-  cpk archive /usr/ports ~/cpk-repo       # in /etc/cpk.conf:
-  cpk index ~/cpk-repo                    cpk_repo_url https://build/cpk-repo/
-
-  serve ~/cpk-repo  ───── HTTPS ───────>  sudo cpk update
-                                          cpk diff
-                                          sudo cpk upgrade
-```
-
-Any web server will do for `~/cpk-repo`. Each package travels with its
-port, so a host can still rebuild one its own way
-([recipe](#customize-a-package)).
-
-**Contents:** [Why cpk](#why-cpk) · [Quick start](#quick-start) ·
+**Contents:** [Why cpk](#why-cpk) ·
+[Build once, install everywhere](#build-once-install-everywhere) ·
+[Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
 [Configuration](#configuration) · [Output](#output) · [Files](#files) ·
 [Package format](#package-format) · [Recipes](#recipes) ·
@@ -57,6 +38,45 @@ and rebuilt, from what was downloaded, with no separate source package.
 - **Easy to publish**: `cpk archive` and `cpk index` make a repository.
 
 pkgutils (`pkgadd`, `pkgrm`, `pkginfo`, `pkgmk`) does the actual work.
+
+
+## Build once, install everywhere
+
+Compile your ports on one machine and install the result on all the
+others, without building anything twice:
+
+```
+  build host (compiles)                     every other host (installs)
+  ───────────────────────────────────       ───────────────────────────────────────
+  cpk archive /usr/ports ~/www/3.8/x86_64   # in /etc/cpk.conf:
+  cpk index ~/www/3.8/x86_64                cpk_repo_url https://build/3.8/x86_64/
+
+  serve ~/www ─────── HTTPS ───────────>    sudo cpk update
+                                            cpk diff
+                                            sudo cpk upgrade
+```
+
+Any web server will do for `~/www`; [cpk.user.ninja](https://cpk.user.ninja/)
+is one such repository, built from the CRUX ports.
+
+To give it a web page too, copy [`misc/index.html`](misc/index.html) to the
+top of the server. It expects one directory per CRUX version and
+architecture, each with its `CPKINDEX`, `.cpk` and `.cpk.info` files, as
+`cpk archive` and `cpk index` leave them:
+
+```
+index.html
+3.8/
+  x86_64/   CPKINDEX  vim#9.1.1918-1.x86_64.cpk  vim#9.1.1918-1.x86_64.cpk.info  ...
+  arm64/    CPKINDEX  ...
+```
+
+It lists those directories and lets visitors search the packages of every
+version and architecture. Edit the versions and architectures it lists to
+match yours (the comment at the top of its script says where).
+
+Each package travels with its port, so a host can still rebuild one its
+own way ([recipe](#customize-a-package)).
 
 
 ## Quick start
