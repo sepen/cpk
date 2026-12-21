@@ -2,11 +2,13 @@
 #include "../utils.h"
 #include "../fs_compat.h"
 #include "cmd_download.h"
+#include <iostream>
+#include <sstream>
 #include <vector>
 #include <string>
 
 // cpk unpack <package> [<dir>]: the verified .cpk and its .cpk.info into
-// <dir> (default: the current directory), extracted there, so the port
+// <dir> (default: the cache directory, cpk_home_dir or ~/.cpk), extracted there, so the port
 // (<dir>/<name>/<version>/Pkgfile, ...) is ready to edit and build.
 // cpk download <package> [<dir>]: the same, then 'pkgmk -do' in the port to
 // fetch its sources, so everything needed to build it is there. It reuses a
@@ -27,7 +29,7 @@ bool parse_args(const std::string& command, const std::vector<std::string>& args
         return false;
     }
     spec = args[0];
-    dir = args.size() == 2 ? fs::path(args[1]) : fs::path(".");
+    dir = args.size() == 2 ? fs::path(args[1]) : fs::path(get_cache_dir());
     std::error_code ec;
     fs::create_directories(dir, ec);
     if (!fs::is_directory(dir)) {
@@ -53,6 +55,9 @@ bool download_to(const std::string& spec, const fs::path& dir, Downloaded& out) 
     std::string info_src = get_cache_file(info_bn);
     if (!cpk_file_readable(info_src)) info_src = resolve_cpk_metadata_read_path(info_bn);
     std::error_code ec;
+    // Into the cache itself, the .cpk.info is already there.
+    if (fs::exists(dir / info_bn) && fs::equivalent(info_src, dir / info_bn, ec)) return true;
+    ec.clear();
     fs::copy_file(info_src, dir / info_bn, fs::copy_options::overwrite_existing, ec);
     if (ec) {
         print_error("Failed to write " + (dir / info_bn).string() + ": " + ec.message());
@@ -64,11 +69,13 @@ bool download_to(const std::string& spec, const fs::path& dir, Downloaded& out) 
 // Download and extract: the port directory, or "" on failure. An existing
 // port directory is an error unless reuse is allowed, and is never
 // extracted over: it may hold the user's changes.
-std::string unpack_to(const std::string& spec, const fs::path& dir, bool reuse) {
-    std::string package, pkgname, pkgver, pkgarch;
+std::string unpack_to(const std::string& spec, const fs::path& dir, bool reuse, std::string& pkgname,
+                      std::string& pkgver, bool& reused) {
+    std::string package, pkgarch;
     if (!find_package(spec, package, pkgname, pkgver, pkgarch, true)) return "";
     const fs::path port_dir = dir / pkgname / pkgver;
     const bool exists = fs::exists(port_dir);
+    reused = exists;
     if (exists && !reuse) {
         print_error(port_dir.string() + " already exists; remove it to unpack " + pkgname + " " + pkgver + " again");
         return "";
@@ -78,7 +85,10 @@ std::string unpack_to(const std::string& spec, const fs::path& dir, bool reuse) 
     if (!download_to(spec, dir, d)) return "";
     if (exists) {
         print_message("Using the port already in " + port_dir.string());
-    } else if (!extract_package(d.cpk_path.string(), dir.string())) {
+        return port_dir.string();
+    }
+    print_message("Unpacking in " + port_dir.string());
+    if (!extract_package(d.cpk_path.string(), dir.string())) {
         print_error("Failed to extract " + d.cpk_path.string());
         return "";
     }
@@ -92,9 +102,11 @@ int cmd_unpack(const std::vector<std::string>& args) {
     fs::path dir;
     if (!parse_args("unpack", args, spec, dir)) return 1;
 
-    const std::string port_dir = unpack_to(spec, dir, false);
+    std::string pkgname, pkgver;
+    bool reused = false;
+    const std::string port_dir = unpack_to(spec, dir, false, pkgname, pkgver, reused);
     if (port_dir.empty()) return 1;
-    print_success("Unpacked " + port_dir);
+    print_success("Unpacked " + pkgname + " " + pkgver);
     return 0;
 }
 
@@ -103,7 +115,9 @@ int cmd_download(const std::vector<std::string>& args) {
     fs::path dir;
     if (!parse_args("download", args, spec, dir)) return 1;
 
-    const std::string port_dir = unpack_to(spec, dir, true);
+    std::string pkgname, pkgver;
+    bool reused = false;
+    const std::string port_dir = unpack_to(spec, dir, true, pkgname, pkgver, reused);
     if (port_dir.empty()) return 1;
 
     // Fetch the port's sources where pkgmk keeps them (PKGMK_SOURCE_DIR, the
@@ -113,13 +127,32 @@ int cmd_download(const std::vector<std::string>& args) {
         print_error("Cannot change to directory " + port_dir);
         return 1;
     }
-    if (CPK_VERBOSE) print_message(CPK_PKGMK_CMD + " -do (in " + port_dir + ")");
-    const int ret = run_command(CPK_PKGMK_CMD, {"-do"}, nullptr, true);
+    // pkgmk says "Downloading '<url>'." for each source it fetches; list
+    // those, and show all it said if it fails (or with --verbose, as it goes).
+    print_message("Downloading sources");
+    std::string output;
+    const int ret = run_command(CPK_PKGMK_CMD, {"-do"}, &output, CPK_VERBOSE > 0);
     set_working_directory(cwd.string());
+    int fetched = 0;
+    std::istringstream lines(output);
+    std::string line;
+    const std::string marker = "Downloading '";
+    while (std::getline(lines, line)) {
+        const auto start = line.find(marker);
+        if (start == std::string::npos) continue;
+        const auto from = start + marker.size();
+        const auto end = line.find('\'', from);
+        std::string url = line.substr(from, end == std::string::npos ? std::string::npos : end - from);
+        const auto slash = url.rfind('/');
+        print_message("  " + (slash == std::string::npos ? url : url.substr(slash + 1)));
+        ++fetched;
+    }
     if (ret != 0) {
-        print_error("Failed to download the sources of " + port_dir);
+        if (!CPK_VERBOSE) std::cout << output << std::flush;
+        print_error("Failed to download the sources of " + pkgname + " " + pkgver);
         return 1;
     }
-    print_success("Downloaded " + port_dir + " and its sources");
+    if (fetched == 0) print_message("  nothing to download: the sources are already there");
+    print_success("Downloaded " + pkgname + " " + pkgver + " and its sources in " + port_dir);
     return 0;
 }
