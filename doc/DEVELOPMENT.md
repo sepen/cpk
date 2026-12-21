@@ -35,7 +35,7 @@ $CONTAINER_ENGINE run -it \
 
 Common workflow inside the container:
 ```shell
-# Build and install cpk from sources
+# Build and install cpk from sources
 cd /work && \
     ./configure && \
     make && make install
@@ -44,7 +44,7 @@ install -d -m 0755 /var/lib/cpk
 cpk list
 cpk update
 cpk diff
-# and more ... (Run `cpk` help for a list of available commands)
+# and more ... (Run `cpk` help for a list of available commands)
 ```
 
 
@@ -132,7 +132,7 @@ $CONTAINER_ENGINE run -it \
 
 Common workflow inside the container:
 ```shell
-# Build and install cpk from ports
+# Build and install cpk from ports
 cd /etc/ports && \
     curl -sS -L -O https://raw.githubusercontent.com/sepen/crux-ports-sepen/main/sepen.httpup && \
     cd -
@@ -140,15 +140,15 @@ ports -u sepen
 cd /usr/ports/sepen/cpk && \
     pkgmk -d -im -is && pkgadd cpk*.pkg.tar.* && \
     cd -
-# Upgrade system with packages from upstream repository
+# Upgrade system with packages from upstream repository
 cpk update
 cpk diff
 cpk upgrade
-# Update port sources and build packages
+# Update port sources and build packages
 ports -u
 prt-get diff
 prt-get sysup
-# Archive packages and update repository index
+# Archive packages and update repository index
 cpk archive /usr/ports /cpk-repo
 cpk index /cpk-repo
 ```
