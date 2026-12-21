@@ -148,7 +148,10 @@ $ cpk info vim --version
 cpk deps <package>
 ```
 
-Same as `cpk info <package> --dependencies`.
+Same as `cpk info <package> --dependencies`: what the package declares,
+the same on every system. It does not apply
+[`/etc/cpk.aliases`](#package-aliases); `deptree` shows the dependencies
+resolved against them, and `install` and `upgrade` act on them.
 
 ```
 $ cpk deps vim

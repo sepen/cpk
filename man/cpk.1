@@ -47,7 +47,9 @@ only that field. \fB\-\-dependencies\fR prints what \fBinstall\fR pulls
 in: the Pkgfile dependencies plus the runtime ones found by \fBarchive\fR.
 .TP
 .B deps \fIpackage\fR
-Same as \fBinfo\fR \fIpackage\fR \fB\-\-dependencies\fR.
+Same as \fBinfo\fR \fIpackage\fR \fB\-\-dependencies\fR: what the package
+declares, without applying \fI/etc/cpk.aliases\fR (\fBdeptree\fR shows them
+resolved; \fBinstall\fR and \fBupgrade\fR act on them).
 .TP
 .B deptree \fIpackage\fR|\fIpath/to/package.cpk\fR
 Print the dependencies recursively, like \fBprt\-get deptree\fR. \fB[i]\fR
