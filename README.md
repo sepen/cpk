@@ -114,12 +114,15 @@ gvim  9.1.1918-1
 ### info
 
 ```
-cpk info <package> [--name | --version | --arch | --description | --url | --dependencies
+cpk info <package | file.cpk> [--name | --version | --arch | --description | --url | --dependencies
                     | --runtime-dependencies]
 ```
 
 Shows a package's metadata, read from its `.cpk.info` in the repository
-(or from the `Pkgfile` inside the `.cpk` when there is no `.cpk.info`). A
+(or from the port inside the `.cpk` when there is no `.cpk.info`).
+`<package>` can also be the path to a `.cpk` file, such as
+`cpk info /tmp/vim#9.1.1918-1.x86_64.cpk`, which is then read on its own,
+without a repository or its `.cpk.info`. A
 field option prints only that field, which is handy in scripts.
 `--dependencies` prints what `install` pulls in: the `Pkgfile`
 dependencies plus the runtime ones `cpk archive` found in the binaries
@@ -408,7 +411,8 @@ For repository maintainers. Writes `<repo>/CPKINDEX` from the `.cpk` files
 in `<repo>`, and warns about every dependency that no package in `<repo>`
 provides, so the repository can be completed. A dependency that a package
 in `<repo>` provides through [`/etc/cpk.aliases`](#package-aliases) on the
-machine running it counts as present. Publish the directory over HTTP(S) and point `cpk_repo_url` at
+machine running it counts as present. A `.cpk` with no `.cpk.info` gets
+one, written from the port inside it. Publish the directory over HTTP(S) and point `cpk_repo_url` at
 it; [doc/HOWITWORKS.md](doc/HOWITWORKS.md) walks through the whole flow.
 
 ```
@@ -484,7 +488,9 @@ Other lines are plain. Colors are off unless `--color` or
 A `.cpk` is a tar archive named `name#version-release.arch.cpk`. It holds
 the CRUX package (`name#version-release.pkg.tar.gz`) together with its port:
 `Pkgfile`, `.footprint`, `.signature`, the `pre-install`/`post-install`
-scripts, `README` and the port's local source files.
+scripts, `README`, the port's local source files and, for packages whose
+binaries link against shared libraries, `.runtime-dependencies` and
+`.needed` (see [Runtime dependencies](#runtime-dependencies)).
 
 Next to it, `name#version-release.arch.cpk.info` carries the metadata and
 the checksum cpk verifies before installing:
@@ -498,7 +504,7 @@ description: Vi IMproved, a highly configurable text editor
 url: https://www.vim.org
 dependencies: acl ncurses
 runtime-dependencies: acl glibc ncurses
-needed: libacl.so.1 libncursesw.so.6 libm.so.6 libc.so.6
+needed: libacl.so.1 libc.so.6 libm.so.6 libncursesw.so.6
 ```
 
 `dependencies` is the `Pkgfile`'s `# Depends on:` line; the last two are
@@ -522,6 +528,18 @@ packages for any architecture can be archived anywhere) and records in the
   in the package database of the machine `cpk archive` runs on, which
   should be the one that built the ports. A library no installed package
   owns is reported with a warning.
+
+It also writes both lists into the port inside the `.cpk`, one entry per
+line, as `.runtime-dependencies` and `.needed` next to the `Pkgfile`
+(never into the port directory itself), so a `.cpk` keeps what its build
+machine resolved even without its `.cpk.info`:
+
+```
+$ cat vim/9.1.1918-1/.runtime-dependencies
+acl
+glibc
+ncurses
+```
 
 `cpk index` writes the `Pkgfile` dependencies plus the runtime ones to
 `CPKINDEX`, so `install`, `deps` and `deptree` include them. Libraries

@@ -112,8 +112,35 @@ static RuntimeInfo runtime_info(const fs::path& package_path, const std::string&
         print_warning(name + " needs " + soname + ", which no installed package provides");
     }
     std::sort(info.runtime_dependencies.begin(), info.runtime_dependencies.end());
+    std::sort(info.needed.begin(), info.needed.end());
 
     return info;
+}
+
+// .runtime-dependencies and .needed go into the port inside the .cpk, one
+// entry per line, so the .cpk keeps what this machine resolved. Only for
+// packages that link against libraries.
+static void write_runtime_files(const fs::path& port_dir, const RuntimeInfo& info) {
+    if (info.needed.empty()) return;
+    std::ofstream runtime(port_dir / ".runtime-dependencies");
+    for (const auto& dep : info.runtime_dependencies) runtime << dep << "\n";
+    std::ofstream needed(port_dir / ".needed");
+    for (const auto& soname : info.needed) needed << soname << "\n";
+}
+
+// What an existing .cpk recorded, if it has the files; false for one made
+// before they existed.
+static bool runtime_info_from_cpk(const fs::path& cpk_path, RuntimeInfo& info) {
+    std::map<std::string, std::string> files;
+    if (!read_cpk_port_files(cpk_path.string(), {".runtime-dependencies", ".needed"}, files) ||
+        !files.count(".needed")) {
+        return false;
+    }
+    std::istringstream runtime(files[".runtime-dependencies"]), needed(files[".needed"]);
+    std::string word;
+    while (runtime >> word) info.runtime_dependencies.push_back(word);
+    while (needed >> word) info.needed.push_back(word);
+    return true;
 }
 
 int cmd_archive(const std::vector<std::string>& args) {
@@ -129,6 +156,13 @@ int cmd_archive(const std::vector<std::string>& args) {
     bool failed = false;
     InstalledPackages db;
     bool db_loaded = false;
+    auto runtime_of = [&](const fs::path& package_path, const std::string& name) {
+        if (!db_loaded) {
+            db = read_package_database();
+            db_loaded = true;
+        }
+        return runtime_info(package_path, name, db);
+    };
 
     if (CPK_VERBOSE) {
         print_header("Creating .cpk archive(s) from ports in " + ports_dir.string());
@@ -192,6 +226,8 @@ int cmd_archive(const std::vector<std::string>& args) {
             pkgfile.close();
 
             if (package_prefix == name + "#" + version + "-" + release) {
+                RuntimeInfo runtime;
+                bool have_runtime = false;
                 std::string cpk_filename = package_prefix + "." + arch + ".cpk";
                 fs::path cpk_path = output_dir / cpk_filename;
 
@@ -207,6 +243,9 @@ int cmd_archive(const std::vector<std::string>& args) {
                     auto local_files = filter_local_files(sources);
                     copy_files(package_dir, basedir, local_files);
                     fs::copy(package_path, basedir / package, fs::copy_options::overwrite_existing);
+                    runtime = runtime_of(package_path, name);
+                    have_runtime = true;
+                    write_runtime_files(basedir, runtime);
                     archive_package_files(name, version, release, arch, output_dir);
                 }
 
@@ -217,11 +256,10 @@ int cmd_archive(const std::vector<std::string>& args) {
                     std::string checksum = calculate_file_sha256(cpk_path.string());
 
                     if (!checksum.empty()) {
-                        if (!db_loaded) {
-                            db = read_package_database();
-                            db_loaded = true;
+                        // A .cpk made earlier knows what its build machine resolved.
+                        if (!have_runtime && !runtime_info_from_cpk(cpk_path, runtime)) {
+                            runtime = runtime_of(package_path, name);
                         }
-                        const RuntimeInfo runtime = runtime_info(package_path, name, db);
                         // Write .cpk.info file
                         std::ofstream info_file(info_path);
                         if (info_file.is_open()) {
