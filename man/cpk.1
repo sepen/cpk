@@ -114,7 +114,7 @@ in it. The package is built, not installed.
 .TP
 .B unpack \fIpackage\fR [\fIdir\fR]
 Download the package's \fB.cpk\fR and its \fB.cpk.info\fR into \fIdir\fR
-(default: the current directory), check the \fB.cpk\fR against the
+(default: the cache, \fBcpk_home_dir\fR or \fI~/.cpk\fR for a user), check the \fB.cpk\fR against the
 checksum in the \fB.cpk.info\fR and extract it, so the port is in
 \fIdir\fB/\fIname\fB/\fIversion\-release\fR ready to edit and build with
 \fBpkgmk\fR. An existing port directory is never overwritten. Nothing is

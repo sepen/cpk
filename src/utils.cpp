@@ -442,14 +442,14 @@ void print_help_verify() {
 void print_help_unpack() {
     print_message("Usage: cpk unpack <package> [<dir>]");
     print_message("\nDescription:");
-    print_message("  Download a package's .cpk and .cpk.info into <dir> (default: the current");
-    print_message("  directory), check the .cpk against the checksum in the .cpk.info and");
+    print_message("  Download a package's .cpk and .cpk.info into <dir> (default: the cache,");
+    print_message("  cpk_home_dir or ~/.cpk), check the .cpk against the checksum in the .cpk.info and");
     print_message("  extract it, so its port is in <dir>/<name>/<version-release>/ ready to");
     print_message("  edit and build with pkgmk. An existing port directory is never");
     print_message("  overwritten. Nothing is installed; works as any user.");
     print_message("\nArguments:");
     print_message("  <package>                Package name, or name#version-release");
-    print_message("  <dir>                    Where to extract it");
+    print_message("  <dir>                    Where to extract it (\".\" for the current directory)");
     print_message("\nExamples:");
     print_message("  cpk unpack vim");
     print_message("  cpk unpack vim#9.1.1270-1 ~/ports");
@@ -464,10 +464,11 @@ void print_help_download() {
     print_message("  Nothing is installed; works as any user.");
     print_message("\nArguments:");
     print_message("  <package>                Package name, or name#version-release");
-    print_message("  <dir>                    Where to put it");
+    print_message("  <dir>                    Where to put it (default: the cache, as unpack)");
     print_message("\nExamples:");
     print_message("  cpk download vim");
-    print_message("  cpk download vim ~/ports");
+    print_message("  cpk download vim#9.1.1270-1 ~/ports");
+    print_message("  cpk download vim .");
     print_general_options();
 }
 

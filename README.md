@@ -320,8 +320,9 @@ $ sudo cpk build vim
 cpk unpack <package> [<dir>]
 ```
 
-Downloads the package's `.cpk` and its `.cpk.info` into `<dir>` (the
-current directory by default), checks the `.cpk` against the checksum in
+Downloads the package's `.cpk` and its `.cpk.info` into `<dir>` (by
+default the cache: `cpk_home_dir`, or `~/.cpk` for a user; `.` is the
+current directory), checks the `.cpk` against the checksum in
 the `.cpk.info` and extracts it there, so its port (`Pkgfile`,
 `.footprint`, `.signature`, scripts, `README` and the built package) is in
 `<dir>/<name>/<version-release>/`, ready to edit and build with `pkgmk`.
@@ -330,8 +331,9 @@ port directory that is already there, which may hold your changes.
 Nothing is installed, so it works as any user.
 
 ```
-$ cpk unpack vim
-==> Unpacked ./vim/9.1.1918-1
+$ cpk unpack vim ~/ports
+Unpacking in /home/you/ports/vim/9.1.1918-1
+==> Unpacked vim 9.1.1918-1
 ```
 
 ### download
@@ -345,11 +347,15 @@ sources, so everything needed to build the package is at hand. If the port
 is already unpacked (and maybe edited), it uses it as it is instead of
 extracting the `.cpk` over it, and fetches the sources that `Pkgfile`
 asks for. pkgmk puts them in `PKGMK_SOURCE_DIR`, the port directory by
-default.
+default. It says where it unpacks and lists each file it downloads
+(`--verbose` also shows pkgmk's own output as it goes).
 
 ```
 $ cpk download vim
-==> Downloaded ./vim/9.1.1918-1 and its sources
+Unpacking in /home/you/.cpk/vim/9.1.1918-1
+Downloading sources
+  vim-9.1.1918.tar.gz
+==> Downloaded vim 9.1.1918-1 and its sources in /home/you/.cpk/vim/9.1.1918-1
 ```
 
 ### verify
@@ -582,9 +588,8 @@ To have it built against what you have installed, rebuild it from its port
 instead; only installing needs root:
 
 ```sh
-cd ~/ports
-cpk download vim#9.1.1270-1    # its port and sources in ~/ports/vim/9.1.1270-1
-cd vim/9.1.1270-1
+cpk download vim#9.1.1270-1 ~/ports    # its port and sources in ~/ports/vim/9.1.1270-1
+cd ~/ports/vim/9.1.1270-1
 fakeroot pkgmk -f              # rebuild it as yourself
 sudo pkgadd -u vim#9.1.1270-1.pkg.tar.gz
 ```
@@ -599,11 +604,10 @@ Build your own variant of a package from its port: other flags, an optional
 feature on or off, a patch.
 
 ```sh
-cd ~/ports
-cpk unpack vim                 # the port in ~/ports/vim/9.1.1918-1
-$EDITOR vim/9.1.1918-1/Pkgfile
-cpk download vim               # fetch the sources the edited Pkgfile asks for
-cd vim/9.1.1918-1
+cpk unpack vim ~/ports           # the port in ~/ports/vim/9.1.1918-1
+$EDITOR ~/ports/vim/9.1.1918-1/Pkgfile
+cpk download vim ~/ports         # fetch the sources the edited Pkgfile asks for
+cd ~/ports/vim/9.1.1918-1
 fakeroot pkgmk -d -is -if      # build as yourself; signature and footprint changed
 sudo pkgadd -u vim#9.1.1918-1.pkg.tar.gz
 ```

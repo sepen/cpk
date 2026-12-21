@@ -25,7 +25,7 @@ check "the .cpk matches the checksum in its .cpk.info" \
     [ "$(sha256sum "$UP/$LIB" | cut -d' ' -f1)" = "$(sed -n 's/^checksum: //p' "$UP/$LIB.info")" ]
 check "unpack extracts the Pkgfile" [ -f "$UP/cpk-test-lib/1.0-1/Pkgfile" ]
 check "unpack extracts the built package" [ -f "$UP/cpk-test-lib/1.0-1/cpk-test-lib#1.0-1.pkg.tar.gz" ]
-check "unpack reports where the port is" output_has "Unpacked $UP/cpk-test-lib/1.0-1"
+check "unpack reports where the port is" output_has "Unpacking in $UP/cpk-test-lib/1.0-1"
 check "unpack does not run pkgmk" [ ! -f "$WORK/pkgmk.calls" ]
 check "unpack installs nothing" not_installed cpk-test-lib
 
@@ -37,7 +37,11 @@ check "unpack keeps the user's changes" grep -q "# my change" "$UP/cpk-test-lib/
 
 mkdir "$WORK/here"
 (cd "$WORK/here" && "$CPK" -c "$CONF" unpack cpk-test-lib >"$OUT" 2>&1)
-check "unpack defaults to the current directory" [ -f "$WORK/here/cpk-test-lib/1.0-1/Pkgfile" ]
+check "unpack defaults to the cache" [ -f "$HOME_DIR/cpk-test-lib/1.0-1/Pkgfile" ]
+check "unpack into the cache says where" output_has "in $HOME_DIR/cpk-test-lib/1.0-1"
+check "unpack without a directory leaves the current one alone" [ -z "$(ls "$WORK/here")" ]
+(cd "$WORK/here" && "$CPK" -c "$CONF" unpack cpk-test-lib . >"$OUT" 2>&1)
+check "unpack . extracts into the current directory" [ -f "$WORK/here/cpk-test-lib/1.0-1/Pkgfile" ]
 
 cpk unpack "cpk-test-lib#1.0-1" "$WORK/pinned"
 check "unpack takes name#version-release" [ -f "$WORK/pinned/cpk-test-lib/1.0-1/Pkgfile" ]
@@ -61,7 +65,10 @@ check "download exits 0" exited_ok
 check "download unpacks the port" [ -f "$DL/cpk-test-app/2.0-1/Pkgfile" ]
 check "download keeps the .cpk and .cpk.info" [ -f "$DL/$APP.info" ]
 check "download runs pkgmk -do in the port" grep -qx "$DL/cpk-test-app/2.0-1 -do" "$WORK/pkgmk.calls"
-check "download reports the port and its sources" output_has "Downloaded $DL/cpk-test-app/2.0-1 and its sources"
+check "download says where it unpacks" output_has "Unpacking in $DL/cpk-test-app/2.0-1"
+check "download says it fetches the sources" output_has "Downloading sources"
+check "download says when there is nothing to fetch" output_has "nothing to download"
+check "download reports the port and its sources" output_has "Downloaded cpk-test-app 2.0-1 and its sources in $DL/cpk-test-app/2.0-1"
 
 # A port already unpacked and edited: used as it is, its new sources fetched.
 echo "extra source" > "$WORK/extra.txt"
@@ -70,6 +77,7 @@ cpk download cpk-test-lib "$UP"
 check "download reuses an existing port" output_has "Using the port already in"
 check "download keeps the user's changes" grep -q "# my change" "$UP/cpk-test-lib/1.0-1/Pkgfile"
 check "download fetches the sources the edited Pkgfile asks for" [ -f "$UP/cpk-test-lib/1.0-1/extra.txt" ]
+check "download lists each file it fetches" output_has "  extra.txt"
 
 sed -i "s|^source=.*|source=(file://$WORK/does-not-exist.txt)|" "$UP/cpk-test-lib/1.0-1/Pkgfile"
 cpk download cpk-test-lib "$UP"
@@ -84,6 +92,11 @@ if id nobody >/dev/null 2>&1 && command -v su >/dev/null 2>&1; then
     STATUS=$?
     check "download works as a normal user" exited_ok
     check "a normal user gets the port" [ -f "$USERDIR/out/cpk-test-lib/1.0-1/Pkgfile" ]
+    su -s /bin/sh nobody -c "HOME=$USERDIR/home '$CPK' -c '$CONF' download cpk-test-lib" >"$OUT" 2>&1
+    STATUS=$?
+    check "download without a directory works as a normal user" exited_ok
+    check "a normal user's default is ~/.cpk" [ -f "$USERDIR/home/.cpk/cpk-test-lib/1.0-1/Pkgfile" ]
+    check "download into ~/.cpk says where" output_has "in $USERDIR/home/.cpk/cpk-test-lib/1.0-1"
 fi
 
 finish
