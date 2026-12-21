@@ -4,7 +4,7 @@
 write_conf "file:///nonexistent/"
 
 cpk version
-check "version prints the version" output_has "cpk 0.5"
+check "version prints the version" output_has "cpk 0.6"
 check "version exits 0" exited_ok
 
 cpk help
