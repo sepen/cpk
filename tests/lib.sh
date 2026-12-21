@@ -54,7 +54,6 @@ cpk_install_root     /
 cpk_pkgmk_cmd        pkgmk
 cpk_pkgadd_cmd       pkgadd
 cpk_pkgrm_cmd        pkgrm
-cpk_pkginfo_cmd      pkginfo
 cpk_color_mode       false
 cpk_verbose_mode     false
 CONF

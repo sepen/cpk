@@ -12,7 +12,7 @@ int cmd_diff(const std::vector<std::string>& args) {
         return 1;
     }
     std::string installed_packages;
-    run_pkginfo_installed(&installed_packages);
+    list_installed_packages(&installed_packages);
 
     // Split differences by direction with the same comparison as upgrade:
     // an index that only carries an older build is not an upgrade, so it is

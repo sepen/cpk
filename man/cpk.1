@@ -16,11 +16,11 @@ signature, install scripts, README and local sources.
 .B cpk
 does not replace pkgutils:
 .BR pkgadd (8),
-.BR pkgrm (8),
-.BR pkginfo (8)
+.BR pkgrm (8)
 and
 .BR pkgmk (8)
-do the actual work.
+do the actual work, and it reads their package database to know what is
+installed.
 .PP
 Commands that change the system (\fBupdate\fR, \fBinstall\fR,
 \fBuninstall\fR, \fBupgrade\fR, \fBbuild\fR) must run as root. The others
@@ -196,9 +196,8 @@ Where the index and downloaded packages go (default \fI/var/lib/cpk\fR).
 .B cpk_install_root
 Root to install into (default \fI/\fR); same as \fB\-\-root\fR.
 .TP
-.BR cpk_pkgmk_cmd ", " cpk_pkgadd_cmd ", " cpk_pkgrm_cmd ", " cpk_pkginfo_cmd
-pkgutils commands to run (default \fBpkgmk\fR, \fBpkgadd\fR, \fBpkgrm\fR,
-\fBpkginfo\fR).
+.BR cpk_pkgmk_cmd ", " cpk_pkgadd_cmd ", " cpk_pkgrm_cmd
+pkgutils commands to run (default \fBpkgmk\fR, \fBpkgadd\fR, \fBpkgrm\fR).
 .TP
 .B cpk_color_mode
 \fBtrue\fR to color the output (default \fBfalse\fR); same as
@@ -256,6 +255,9 @@ Configuration.
 .I /etc/cpk.aliases
 Package aliases, installed with defaults and meant to be edited (see
 \fBPACKAGE ALIASES\fR).
+.TP
+.IR cpk_install_root /var/lib/pkg/db
+pkgutils package database, read to know what is installed.
 .TP
 .I /var/lib/cpk/CPKINDEX
 Index of available packages (in \fBcpk_home_dir\fR). One line per package:

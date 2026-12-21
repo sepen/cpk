@@ -241,7 +241,9 @@ static bool install_package_spec(const std::string& spec, bool allow_upgrade_if_
         print_message(command_line);
     }
 
-    if (run_command(CPK_PKGADD_CMD, pkgadd_args, &pkgadd_output) != 0) {
+    const int pkgadd_ret = run_command(CPK_PKGADD_CMD, pkgadd_args, &pkgadd_output);
+    forget_installed_packages();
+    if (pkgadd_ret != 0) {
         print_error("Failed to install " + pkgname + " " + pkgver);
         return false;
     }

@@ -714,7 +714,8 @@ bool load_cpk_config(const std::string& config_file) {
         } else if (key == "cpk_pkgrm_cmd") {
             iss >> CPK_PKGRM_CMD;
         } else if (key == "cpk_pkginfo_cmd") {
-            iss >> CPK_PKGINFO_CMD;
+            // No longer used: installed packages are read from the package
+            // database. Accepted so existing configs keep working.
         } else if (key == "cpk_color_mode") {
             std::string colors;
             iss >> colors;
@@ -1020,32 +1021,54 @@ bool find_package(const std::string& package_name, std::string& package, std::st
     return result;
 }
 
-// Run `<cpk_pkginfo_cmd> -r <cpk_install_root> -i`: the packages installed in
-// the root cpk installs into, which is not the host when --root is used.
-int run_pkginfo_installed(std::string* output) {
-    return run_command(CPK_PKGINFO_CMD, { "-r", CPK_INSTALL_ROOT, "-i" }, output, false);
+// Installed packages, read once per run straight from the pkgutils database
+// of the root cpk installs into (<cpk_install_root>/var/lib/pkg/db), not the
+// host when --root is used. Running `pkginfo -i` instead costs a process and a
+// parse of every file list each time, and commands ask often (install checks
+// each dependency). Each record in the database is the package name, its
+// version-release, its files, and an empty line.
+static std::map<std::string, std::string> g_installed;
+static bool g_installed_loaded = false;
+static bool g_installed_ok = false;
+
+static void load_installed_packages() {
+    if (g_installed_loaded) return;
+    g_installed_loaded = true;
+    g_installed.clear();
+    const fs::path db = fs::path(CPK_INSTALL_ROOT) / "var/lib/pkg/db";
+    std::ifstream in(db);
+    if (!in.is_open()) {
+        print_error("Cannot read the package database " + db.string());
+        g_installed_ok = false;
+        return;
+    }
+    std::string name, version, line;
+    while (std::getline(in, name)) {
+        if (name.empty()) continue;
+        if (!std::getline(in, version)) break;
+        g_installed[name] = version;
+        while (std::getline(in, line) && !line.empty()) {}
+    }
+    g_installed_ok = true;
+}
+
+void forget_installed_packages() {
+    g_installed_loaded = false;
+}
+
+// "name version" lines, sorted by name, as `pkginfo -i` prints them.
+int list_installed_packages(std::string* output) {
+    load_installed_packages();
+    if (output) {
+        output->clear();
+        for (const auto& p : g_installed) *output += p.first + " " + p.second + "\n";
+    }
+    return g_installed_ok ? 0 : 1;
 }
 
 bool is_package_installed(const std::string& package_name) {
-    std::string pkginfo_output;
-    run_pkginfo_installed(&pkginfo_output);
-
-    std::istringstream stream(pkginfo_output);
-    std::string line;
-
-    // `pkginfo -i` prints one "name version" per line. Match the name field
-    // exactly: a substring test would treat "go" as installed whenever any
-    // package containing "go" (golang, mongodb, ...) is present.
-    while (std::getline(stream, line)) {
-        std::istringstream line_stream(line);
-        std::string installed_name;
-        line_stream >> installed_name;
-        if (installed_name == package_name) {
-            return true;  // Package found
-        }
-    }
-
-    return false;  // Package not found
+    load_installed_packages();
+    return g_installed.count(package_name) > 0;
 }
 
 int count_packages() {
@@ -1373,27 +1396,13 @@ std::string get_system_architecture() {
 
 // Function to get installed packages
 std::vector<std::string> get_installed_packages() {
-    std::vector<std::string> installed_packages;
-    std::string pkginfo_output;
-
-    if (run_pkginfo_installed(&pkginfo_output) != 0) {
+    std::vector<std::string> names;
+    if (list_installed_packages(nullptr) != 0) {
         print_error("Failed to get list of installed packages");
+        return names;
     }
-    else {
-        std::istringstream stream(pkginfo_output);
-        std::string line;
-
-        while (std::getline(stream, line)) {
-            std::istringstream line_stream(line);
-            std::string pkgname;
-            line_stream >> pkgname; // Extract the package name (first column)
-            if (!pkgname.empty()) {
-                installed_packages.push_back(pkgname);
-            }
-        }
-    }
-
-    return installed_packages;
+    for (const auto& p : g_installed) names.push_back(p.first);
+    return names;
 }
 
 // Function to calculate SHA256 checksum of a file
@@ -1882,18 +1891,9 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
     print_error("Invalid CPKINDEX entry for \"" + package + "\"");
     return false;
 }
-// Installed "version-release" of a package as `pkginfo -i` reports it, or ""
-// when it is not installed.
+// Installed "version-release" of a package, or "" when it is not installed.
 std::string get_installed_version(const std::string& package_name) {
-    std::string pkginfo_output;
-    run_pkginfo_installed(&pkginfo_output);
-
-    std::istringstream stream(pkginfo_output);
-    std::string name, version;
-    while (stream >> name >> version) {
-        if (name == package_name) {
-            return version;
-        }
-    }
-    return "";
+    load_installed_packages();
+    const auto it = g_installed.find(package_name);
+    return it == g_installed.end() ? "" : it->second;
 }

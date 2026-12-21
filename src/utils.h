@@ -70,7 +70,9 @@ bool lookup_cpkindex_deps_by_port(const std::string& port_name, std::vector<std:
 void cpk_preload_index_deps_cache();
 void cpk_invalidate_cpkindex_deps_cache();
 std::string get_system_architecture();
-int run_pkginfo_installed(std::string* output);
+int list_installed_packages(std::string* output);
+// Read the package database again on the next query (after pkgadd or pkgrm).
+void forget_installed_packages();
 std::vector<std::string> get_installed_packages();
 std::string get_installed_version(const std::string& package_name);
 std::string calculate_file_sha256(const std::string &file_path);
