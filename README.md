@@ -56,24 +56,9 @@ others, without building anything twice:
                                             sudo cpk upgrade
 ```
 
-Any web server will do for `~/www`; [cpk.user.ninja](https://cpk.user.ninja/)
-is one such repository, built from the CRUX ports.
-
-To give it a web page too, copy [`misc/index.html`](misc/index.html) to the
-top of the server. It expects one directory per CRUX version and
-architecture, each with its `CPKINDEX`, `.cpk` and `.cpk.info` files, as
-`cpk archive` and `cpk index` leave them:
-
-```
-index.html
-3.8/
-  x86_64/   CPKINDEX  vim#9.1.1918-1.x86_64.cpk  vim#9.1.1918-1.x86_64.cpk.info  ...
-  arm64/    CPKINDEX  ...
-```
-
-It lists those directories and lets visitors search the packages of every
-version and architecture. Edit the versions and architectures it lists to
-match yours (the comment at the top of its script says where).
+Any web server will do for `~/www`. See [cpk.user.ninja](https://cpk.user.ninja/)
+for an example repository with several architectures; for the same look,
+use [`misc/index.html`](misc/index.html) from this source tree.
 
 Each package travels with its port, so a host can still rebuild one its
 own way ([recipe](#customize-a-package)).
