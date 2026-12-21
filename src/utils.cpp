@@ -299,7 +299,8 @@ void print_help_info() {
     print_message("  Show information about installed or available packages");
     print_message("  Uses cpk_home_dir/CPKINDEX; .cpk.info there if readable, else cache under ~/.cpk");
     print_message("\nArguments:");
-    print_message("  <package>                Package name");
+    print_message("  <package>                Package name, or the path to a .cpk file, which");
+    print_message("                           is read on its own, without its .cpk.info");
     print_message("\nFields:");
     print_message("  --name                   Show package name only");
     print_message("  --version                Show package version only");
@@ -312,6 +313,7 @@ void print_help_info() {
     print_message("  cpk info vim");
     print_message("  cpk info vim --version");
     print_message("  cpk info vim --dependencies");
+    print_message("  cpk info /tmp/vim#9.1.1918-1.x86_64.cpk");
     print_general_options();
 }
 
@@ -660,7 +662,14 @@ bool parse_pkgfile(const std::string& pkgfile_path, std::string& name, std::stri
     if (!infile.is_open()) {
         return false;
     }
+    std::stringstream text;
+    text << infile.rdbuf();
+    parse_pkgfile_text(text.str(), name, desc, url, deps);
+    return true;
+}
 
+void parse_pkgfile_text(const std::string& text, std::string& name, std::string& desc, std::string& url, std::string& deps) {
+    std::istringstream infile(text);
     std::string line;
     while (std::getline(infile, line)) {
         // Trim leading/trailing whitespace
@@ -678,7 +687,6 @@ bool parse_pkgfile(const std::string& pkgfile_path, std::string& name, std::stri
         }
     }
 
-    return true;
 }
 
 // Function to load the configuration from the cpk.conf file
@@ -1180,7 +1188,10 @@ void archive_package_files(const std::string &name, const std::string &version, 
 }
 
 
-static bool dependencies_from_local_cpk(const fs::path& cpk_path, std::string& deps_str, const fs::path& work_dir) {
+// The dependencies of a .cpk in the repository: from its .cpk.info, or else
+// from the port inside it (Pkgfile and .runtime-dependencies), and then the
+// missing .cpk.info is written from that port.
+static bool dependencies_from_local_cpk(const fs::path& cpk_path, std::string& deps_str) {
     const std::string info_path = cpk_path.string() + ".info";
     std::string name, ver, arch, desc, url;
     if (fs::exists(info_path) && parse_cpk_info(info_path, name, ver, arch, desc, url, deps_str)) {
@@ -1194,19 +1205,81 @@ static bool dependencies_from_local_cpk(const fs::path& cpk_path, std::string& d
     if (!parse_cpk_filename(cpk_path.string(), pkgname, pkgver, pkgarch)) {
         return false;
     }
-
-    fs::remove_all(work_dir);
-    ensure_directory(work_dir);
-    if (!extract_package(cpk_path.string(), work_dir.string())) {
+    std::map<std::string, std::string> port;
+    if (!read_cpk_port_files(cpk_path.string(), {"Pkgfile", ".runtime-dependencies", ".needed"}, port) ||
+        !port.count("Pkgfile")) {
         return false;
     }
+    std::string pn, pd, pu, pkgfile_deps;
+    parse_pkgfile_text(port["Pkgfile"], pn, pd, pu, pkgfile_deps);
+    const bool has_runtime = port.count(".runtime-dependencies") > 0;
+    const std::string runtime = words_of(port[".runtime-dependencies"]);
+    deps_str = merge_dependencies(pkgfile_deps, runtime);
 
-    const fs::path pkgfile = work_dir / pkgname / pkgver / "Pkgfile";
-    std::string pn, pd, pu;
-    if (!parse_pkgfile(pkgfile.string(), pn, pd, pu, deps_str)) {
-        return false;
+    const std::string checksum = calculate_file_sha256(cpk_path.string());
+    if (checksum.empty()) return true;
+    const std::string tmp = info_path + ".tmp";
+    std::ofstream out(tmp);
+    out << "checksum: " << checksum << "\n";
+    out << "name: " << pkgname << "\n";
+    out << "version: " << pkgver << "\n";
+    out << "arch: " << pkgarch << "\n";
+    out << "description: " << pd << "\n";
+    out << "url: " << pu << "\n";
+    out << "dependencies: " << pkgfile_deps << "\n";
+    if (has_runtime) {
+        out << "runtime-dependencies: " << runtime << "\n";
+        out << "needed: " << words_of(port[".needed"]) << "\n";
+    }
+    out.close();
+    if (out) {
+        fs::rename(tmp, info_path);
+        print_message("Wrote " + info_path + " from the port in " + cpk_path.filename().string());
+    } else {
+        fs::remove(tmp);
+        print_warning("Could not write " + info_path);
     }
     return true;
+}
+
+bool read_cpk_port_files(const std::string& cpk_path, const std::vector<std::string>& files,
+                         std::map<std::string, std::string>& out) {
+    struct archive* a = archive_read_new();
+    archive_read_support_format_tar(a);
+    if (archive_read_open_filename(a, cpk_path.c_str(), 10240) != ARCHIVE_OK) {
+        archive_read_free(a);
+        return false;
+    }
+    struct archive_entry* entry;
+    int r;
+    bool ok = true;
+    while (ok && (r = archive_read_next_header(a, &entry)) == ARCHIVE_OK) {
+        const std::string path = archive_entry_pathname(entry);
+        const std::string base = path.substr(path.rfind('/') + 1);
+        const bool in_port = std::count(path.begin(), path.end(), '/') == 2;
+        // Metadata files are small; never read a built package into memory.
+        if (!in_port || std::find(files.begin(), files.end(), base) == files.end() ||
+            archive_entry_size(entry) > (1 << 20)) {
+            archive_read_data_skip(a);
+            continue;
+        }
+        std::string content;
+        char buf[8192];
+        ssize_t n;
+        while ((n = archive_read_data(a, buf, sizeof buf)) > 0) content.append(buf, static_cast<size_t>(n));
+        if (n < 0) ok = false;
+        out[base] = content;
+    }
+    if (ok && r != ARCHIVE_EOF) ok = false;
+    archive_read_free(a);
+    return ok;
+}
+
+std::string words_of(const std::string& text) {
+    std::istringstream in(text);
+    std::string word, out;
+    while (in >> word) out += (out.empty() ? "" : " ") + word;
+    return out;
 }
 
 // Function to update the index of a local repository
@@ -1243,7 +1316,6 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string &aliases_sou
     std::set<std::string> names;
     std::map<std::string, std::set<std::string>> dependents;  // dependency -> packages that need it
 
-    const fs::path work_dir = repo_dir / ".cpk-index-work";
     fs::path index_tmp = repo_dir / "CPKINDEX.tmp";
     std::ofstream index_file(index_tmp);
     int failures = 0;
@@ -1251,7 +1323,7 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string &aliases_sou
     for (const auto &file : cpk_files) {
         const fs::path cpk_path = repo_dir / file;
         std::string deps_str;
-        if (!dependencies_from_local_cpk(cpk_path, deps_str, work_dir)) {
+        if (!dependencies_from_local_cpk(cpk_path, deps_str)) {
             ++failures;
             if (CPK_VERBOSE) {
                 print_warning("Could not read the dependencies of " + file);
@@ -1265,7 +1337,6 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string &aliases_sou
         names.insert(name);
     }
     index_file.close();
-    fs::remove_all(work_dir);
     fs::rename(index_tmp, repo_dir / "CPKINDEX");
     cpk_invalidate_cpkindex_deps_cache();
 
