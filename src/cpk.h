@@ -10,6 +10,7 @@ extern const std::string CPK_VERSION;
 extern std::string CPK_CONF_FILE;
 extern std::string CPK_REPO_URL;
 extern std::string CPK_HOME_DIR;
+extern std::string CPK_ALIASES_FILE;
 extern std::string CPK_INSTALL_ROOT;
 extern std::string CPK_PKGMK_CMD;
 extern std::string CPK_PKGADD_CMD;

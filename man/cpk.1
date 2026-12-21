@@ -30,8 +30,7 @@ only read the index and work as any user.
 .TP
 .B update
 Download the index of available packages (\fBCPKINDEX\fR) from
-\fBcpk_repo_url\fR into \fBcpk_home_dir\fR, and the repository's
-\fBCPKALIASES\fR if it has one (see \fBPACKAGE ALIASES\fR). If the download fails, or what
+\fBcpk_repo_url\fR into \fBcpk_home_dir\fR. If the download fails, or what
 comes back lists no packages, the previous index is kept. Prints the number
 of available packages and, when there was a previous index, the packages
 that are new or have a new version.
@@ -143,15 +142,12 @@ records the shared libraries the package's ELF files link against
 \fBCPKINDEX\fR). Run it on the machine that built the ports: it reads the
 package database there.
 .TP
-.B index \fR[\fB\-\-aliases \fIfile\fR] \fIrepo\fR
+.B index \fIrepo\fR
 For repository maintainers. Write \fIrepo\fB/CPKINDEX\fR from the
 \fB.cpk\fR files in \fIrepo\fR, and warn about every dependency that no
-package in \fIrepo\fR provides. If \fIrepo\fB/CPKALIASES\fR exists it must
-be valid, and a dependency provided through it counts as present.
-With \fB\-\-aliases\fR, write \fIrepo\fB/CPKALIASES\fR from \fIfile\fR
-(such as \fI/etc/prt\-get.aliases\fR), keeping only the aliases whose
-provider is in \fIrepo\fR; if none is left, \fIrepo\fB/CPKALIASES\fR is
-removed.
+package in \fIrepo\fR provides. A dependency that a package in \fIrepo\fR
+provides through \fI/etc/cpk.aliases\fR (see \fBPACKAGE ALIASES\fR)
+counts as present.
 .TP
 .B help \fR[\fIcommand\fR]
 Show the help, or the detailed help of \fIcommand\fR.
@@ -208,17 +204,14 @@ pkgutils commands to run (default \fBpkgmk\fR, \fBpkgadd\fR, \fBpkgrm\fR,
 \fB\-\-verbose\fR. The older name \fBcpk_verbose\fR is also accepted.
 
 .SH PACKAGE ALIASES
-Some packages stand in for others, such as \fBmariadb\fR for \fBmysql\fR. A
-repository can list them in a \fBCPKALIASES\fR file next to
-\fBCPKINDEX\fR, in the format of \fI/etc/prt\-get.aliases\fR: one
+Some packages stand in for others, such as \fBmariadb\fR for \fBmysql\fR.
+List them, if you need any, in \fI/etc/cpk.aliases\fR: one
 \fIprovider\fB: \fIoriginal\fR pair per line; lines starting with \fB#\fR
 are comments. A dependency on \fIoriginal\fR is then satisfied by an
 installed \fIprovider\fR, and if the index has no \fIoriginal\fR,
-\fIprovider\fR is installed instead.
-.B cpk
-only reads this file; it never runs \fBprt\-get\fR or \fBports\fR.
-\fBcpk index \-\-aliases /etc/prt\-get.aliases\fR \fIrepo\fR
-publishes prt-get's list.
+\fIprovider\fR is installed instead. \fBcpk index\fR reads the same file
+on the machine it runs on. The file is local: repositories do not publish
+aliases.
 
 .SH OUTPUT
 Output follows the style of Homebrew:
@@ -252,13 +245,13 @@ error.
 .I /etc/cpk.conf
 Configuration.
 .TP
+.I /etc/cpk.aliases
+Package aliases, if any (see \fBPACKAGE ALIASES\fR).
+.TP
 .I /var/lib/cpk/CPKINDEX
 Index of available packages (in \fBcpk_home_dir\fR). One line per package:
 \fIname\fB#\fIversion\-release\fB.\fIarch\fB.cpk: \fIdep1 dep2\fR.
 Non\-root users need read access to it.
-.TP
-.I /var/lib/cpk/CPKALIASES
-The repository's package aliases, if it has any.
 .TP
 .I /var/lib/cpk/\fIname\fI/\fIversion\fI/
 Extracted packages: package file, Pkgfile, scripts, README.
@@ -309,7 +302,7 @@ Install into another root:
 Publish a repository from built ports:
 .B cpk archive /usr/ports/core /srv/cpk/3.8/x86_64
 .br
-.B cpk index \-\-aliases /etc/prt\-get.aliases /srv/cpk/3.8/x86_64
+.B cpk index /srv/cpk/3.8/x86_64
 
 .SH AUTHOR
 Written by Jose Beneyto (https://github.com/sepen/cpk)

@@ -68,35 +68,11 @@ static bool read_index_labels(const std::string& index_file,
     return true;
 }
 
-// Fetch the repository's CPKALIASES, which is optional: a repository without
-// one has no aliases, so a copy left from before is removed. One that does
-// not parse (e.g. an error page served with HTTP 200) is ignored and the
-// previous copy kept.
-static void update_aliases() {
-    const std::string aliases_file = get_cpkaliases_path();
-    const std::string new_aliases_file = aliases_file + ".new";
-    if (!download_file(cpk_repo_join("CPKALIASES"), new_aliases_file, true, false)) {
-        fs::remove(new_aliases_file);
-        fs::remove(aliases_file);
-        return;
-    }
-    std::vector<std::pair<std::string, std::string>> aliases;
-    std::string bad_line;
-    if (!parse_aliases_file(new_aliases_file, aliases, &bad_line)) {
-        print_warning("Ignoring the repository's CPKALIASES: invalid line \"" + bad_line + "\"");
-        fs::remove(new_aliases_file);
-        return;
-    }
-    std::error_code rename_error;
-    fs::rename(new_aliases_file, aliases_file, rename_error);
-    if (rename_error) {
-        print_warning("Failed to replace " + aliases_file + ": " + rename_error.message());
-        fs::remove(new_aliases_file);
-        return;
-    }
-    if (CPK_VERBOSE) {
-        print_message("Package aliases: " + std::to_string(aliases.size()));
-    }
+// cpk 0.5 kept a copy of the repository's CPKALIASES here; aliases now come
+// from /etc/cpk.aliases only.
+static void remove_old_aliases() {
+    std::error_code ec;
+    fs::remove(CPK_HOME_DIR + "/CPKALIASES", ec);
 }
 
 int cmd_update(const std::vector<std::string>& args) {
@@ -157,7 +133,7 @@ int cmd_update(const std::vector<std::string>& args) {
         return 1;
     }
     cpk_invalidate_cpkindex_deps_cache();
-    update_aliases();
+    remove_old_aliases();
 
     std::vector<std::string> new_labels;
     std::vector<std::string> updated_labels;
