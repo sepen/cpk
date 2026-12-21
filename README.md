@@ -8,6 +8,27 @@ cpk [options] <command> [arguments]
 cpk help [<command>]
 ```
 
+
+## Build once, install everywhere
+
+Compile your ports on one machine and install the result on all the
+others, without building anything twice:
+
+```
+  build host (compiles)                   every other host (installs)
+  ─────────────────────────────────       ─────────────────────────────────
+  cpk archive /usr/ports ~/cpk-repo       # in /etc/cpk.conf:
+  cpk index ~/cpk-repo                    cpk_repo_url https://build/cpk-repo/
+
+  serve ~/cpk-repo  ───── HTTPS ───────>  sudo cpk update
+                                          cpk diff
+                                          sudo cpk upgrade
+```
+
+Any web server will do for `~/cpk-repo`. Each package travels with its
+port, so a host can still rebuild one its own way
+([recipe](#customize-a-package)).
+
 **Contents:** [Why cpk](#why-cpk) · [Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
 [Configuration](#configuration) · [Output](#output) · [Files](#files) ·
