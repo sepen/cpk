@@ -676,6 +676,12 @@ cpk is only a way to distribute packages; the packages come from
 thousands of Pkgfiles up to date and patched, and to the ports tree,
 [portdb](https://crux.nu/portdb/) and pkgutils that cpk builds on.
 
+`cpk deptree` follows the `deptree` command of
+[prt-get](https://git.crux.nu/tools/prt-get), CRUX's port management tool:
+the same depth-first walk of the dependencies, expanding each package once
+and marking it `-->` when seen again, with the same `[i]` marks and
+indented output.
+
 
 ## License
 
