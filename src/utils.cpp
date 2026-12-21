@@ -547,28 +547,25 @@ void print_help(const std::string& command) {
         print_message("  cpk help <command>   Show detailed help for a specific command");
 
         print_message("\nCommands:");
-        print_message("  update      Update the index of available packages");
-        print_message("  info        Show information about installed or available packages");
-        print_message("  deps        Show package dependencies");
-        print_message("  deptree     Show recursive dependency tree for a package");
-        print_message("  search      Search for packages by name or keyword");
-        print_message("  list        List all installed packages");
-        print_message("  diff        Show installed packages with a newer version available");
-        print_message("  unpack      Download a package and extract its port");
-        print_message("  download    Unpack a package and fetch its port's sources");
-        print_message("  verify      Verify integrity of package source files");
-        print_message("  build       Build a package from source files");
-        print_message("  install     Install or upgrade packages on the system");
-        print_message("  add         Alias for install");
-        print_message("  uninstall   Remove packages from the system");
-        print_message("  del         Alias for uninstall");
-        print_message("  rm          Alias for uninstall");
-        print_message("  upgrade     Upgrade all installed packages to the latest versions");
-        print_message("  clean       Clean up package source files and temporary directories");
-        print_message("  index       Create CPKINDEX for a local repository");
-        print_message("  archive     Create .cpk archive(s) from a directory containing ports");
-        print_message("  help        Show this help message or detailed help for a command");
-        print_message("  version     Show version information");
+        print_message("  update              Update the index of available packages");
+        print_message("  info                Show information about installed or available packages");
+        print_message("  deps                Show package dependencies");
+        print_message("  deptree             Show recursive dependency tree for a package");
+        print_message("  search              Search for packages by name or keyword");
+        print_message("  list                List all installed packages");
+        print_message("  diff                Show installed packages with a newer version available");
+        print_message("  unpack              Download a package and extract its port");
+        print_message("  download            Unpack a package and fetch its port's sources");
+        print_message("  verify              Verify integrity of package source files");
+        print_message("  build               Build a package from source files");
+        print_message("  install, add        Install or upgrade packages on the system");
+        print_message("  uninstall, del, rm  Remove packages from the system");
+        print_message("  upgrade             Upgrade all installed packages to the latest versions");
+        print_message("  clean               Clean up package source files and temporary directories");
+        print_message("  index               Create CPKINDEX for a local repository");
+        print_message("  archive             Create .cpk archive(s) from a directory containing ports");
+        print_message("  help                Show this help message or detailed help for a command");
+        print_message("  version             Show version information");
 
         print_general_options();
     } else {

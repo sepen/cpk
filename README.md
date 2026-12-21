@@ -8,11 +8,34 @@ cpk [options] <command> [arguments]
 cpk help [<command>]
 ```
 
-**Contents:** [Quick start](#quick-start) ·
+**Contents:** [Why cpk](#why-cpk) · [Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
 [Configuration](#configuration) · [Output](#output) · [Files](#files) ·
-[Package format](#package-format) · [Exit status](#exit-status) ·
-[Why cpk](#why-cpk) · [Contributing](#contributing)
+[Package format](#package-format) · [Recipes](#recipes) ·
+[Contributing](#contributing) · [Credits](#credits)
+
+
+## Why cpk
+
+CRUX builds its packages from ports, which suits a system you maintain but
+not a container started from an image and thrown away. cpk closes part of
+that gap: it distributes packages built from CRUX ports, so a container can
+`cpk install` what it needs instead of compiling it.
+
+Each `.cpk` also carries its port, so the package can be rebuilt, or changed
+and rebuilt, from what was downloaded, with no separate source package.
+
+- **Verified**: checked against its SHA-256 before it is installed.
+- **Complete dependencies**: the libraries its binaries link against are
+  dependencies too ([details](#runtime-dependencies)).
+- **Rebuildable**: `cpk download` gives its port and sources, ready for
+  `pkgmk` ([recipe](#customize-a-package)).
+- **Any version**: `cpk install name#version-release`
+  ([recipe](#go-back-to-an-older-version)).
+- **Architecture-aware**: packages for another architecture are refused.
+- **Easy to publish**: `cpk archive` and `cpk index` make a repository.
+
+pkgutils (`pkgadd`, `pkgrm`, `pkginfo`, `pkgmk`) does the actual work.
 
 
 ## Quick start
@@ -543,30 +566,54 @@ cpk installs `mariadb` instead. cpk reads only this file; it never runs
 whose provider the repository has.
 
 
-## Exit status
+## Recipes
 
-`0` on success, `1` on any error. A package that is already installed or up
-to date is not an error.
+### Go back to an older version
 
+When the newest version of a package does not work for you, go back to a
+build the repository still has:
 
-## Why cpk
+```sh
+cpk search vim                               # which versions are there?
+sudo cpk install --upgrade vim#9.1.1270-1    # install that one
+```
 
-CRUX binary packages (`.pkg.tar.*`) are deliberately minimal: they carry no
-build dependencies, no local sources from the port, no install scripts, no
-README and no target architecture. Installed without their port, they lose
-that context.
+To have it built against what you have installed, rebuild it from its port
+instead; only installing needs root:
 
-A `.cpk` keeps the port inside the package and the architecture in its
-name, so packages are:
+```sh
+cd ~/ports
+cpk download vim#9.1.1270-1    # its port and sources in ~/ports/vim/9.1.1270-1
+cd vim/9.1.1270-1
+fakeroot pkgmk -f              # rebuild it as yourself
+sudo pkgadd -u vim#9.1.1270-1.pkg.tar.gz
+```
 
-- **Self-contained**: the port travels with the package.
-- **Reproducible**: `cpk build` rebuilds from the embedded port.
-- **Auditable**: the exact sources and build instructions can be inspected.
-- **Architecture-aware**: `vim#9.1-1.x86_64.cpk` and `vim#9.1-1.arm64.cpk` live side by side.
+`cpk diff` keeps reporting the newer version, and `cpk upgrade` installs it
+again; leave that package out of `upgrade` (`sudo cpk upgrade <other packages>`)
+until the newer one works for you.
 
-cpk does not replace pkgutils: `pkgadd`, `pkgrm`, `pkginfo` and `pkgmk` do
-the actual work, and cpk adds the repository, the metadata and the
-dependency handling around them.
+### Customize a package
+
+Build your own variant of a package from its port: other flags, an optional
+feature on or off, a patch.
+
+```sh
+cd ~/ports
+cpk unpack vim                 # the port in ~/ports/vim/9.1.1918-1
+$EDITOR vim/9.1.1918-1/Pkgfile
+cpk download vim               # fetch the sources the edited Pkgfile asks for
+cd vim/9.1.1918-1
+fakeroot pkgmk -d -is -if      # build as yourself; signature and footprint changed
+sudo pkgadd -u vim#9.1.1918-1.pkg.tar.gz
+```
+
+Only installing needs root: build as yourself with `fakeroot`, so a
+mistake in the edited `Pkgfile` cannot touch the system.
+`cpk download` uses the port you edited as it is. As with an older version,
+`cpk upgrade` would replace your build with the repository's next one, so
+leave the package out of it. To share your variant, publish it with
+[`cpk archive` and `cpk index`](#archive).
 
 
 ## Contributing
@@ -576,6 +623,14 @@ a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md), and
 [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md) for building cpk, running the test
 suite and building ports in a CRUX container. `man cpk` documents the same
 commands.
+
+
+## Credits
+
+cpk is only a way to distribute packages; the packages come from
+[CRUX](https://crux.nu). Thanks to its maintainers and community, who keep
+thousands of Pkgfiles up to date and patched, and to the ports tree,
+[portdb](https://crux.nu/portdb/) and pkgutils that cpk builds on.
 
 
 ## License
