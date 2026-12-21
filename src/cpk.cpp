@@ -23,7 +23,7 @@
 #include <sstream>
 #include <system_error>
 
-const std::string CPK_VERSION = "0.5";
+const std::string CPK_VERSION = "0.6";
 
 std::string CPK_CONF_FILE = "/etc/cpk.conf";
 std::string CPK_ALIASES_FILE = "/etc/cpk.aliases";
