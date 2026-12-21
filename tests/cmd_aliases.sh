@@ -1,6 +1,17 @@
 #!/bin/sh
-# Package aliases (CPKALIASES) and the dependency checks of cpk index
+# Package aliases (/etc/cpk.aliases) and the dependency checks of cpk index
 . "${srcdir:-.}/tests/lib.sh"
+
+# The test writes the system's /etc/cpk.aliases: put any back afterwards.
+ALIASES=/etc/cpk.aliases
+[ -e "$ALIASES" ] && mv "$ALIASES" "$WORK/cpk.aliases.saved"
+restore_aliases() {
+    rm -f "$ALIASES"
+    [ -e "$WORK/cpk.aliases.saved" ] && mv "$WORK/cpk.aliases.saved" "$ALIASES"
+    cleanup
+}
+trap restore_aliases EXIT
+
 setup_repo
 
 # cpk-test-app now depends on cpk-test-sql, which no port provides.
@@ -13,13 +24,13 @@ check "index warns about a dependency missing from the repository" \
 check "index with missing dependencies still exits 0" exited_ok
 
 # cpk-test-lib stands in for cpk-test-sql, and for cpk-test-app.
-printf '# provider: original\ncpk-test-lib: cpk-test-sql\ncpk-test-lib: cpk-test-app\n' > "$REPO/CPKALIASES"
+printf '# provider: original\ncpk-test-lib: cpk-test-sql\ncpk-test-lib: cpk-test-app\n' > "$ALIASES"
 cpk index "$REPO"
-check "index counts a dependency provided through CPKALIASES as present" output_lacks "is not in the repository"
+check "index counts a dependency provided through /etc/cpk.aliases as present" output_lacks "is not in the repository"
+check "index writes no CPKALIASES" [ ! -e "$REPO/CPKALIASES" ]
 
 cpk update
-check "update fetches the repository's CPKALIASES" cmp -s "$REPO/CPKALIASES" "$HOME_DIR/CPKALIASES"
-check "update with CPKALIASES exits 0" exited_ok
+check "update exits 0" exited_ok
 
 cpk deptree cpk-test-app
 check "deptree shows a dependency through the package that provides it" output_has "[ ]   cpk-test-sql (cpk-test-lib)"
@@ -40,43 +51,29 @@ check "install skips a dependency whose provider is installed" not_installed cpk
 check "install still installs the requested package" installed cpk-test-app-extras
 pkgrm cpk-test-app-extras
 
-# A CPKALIASES that does not parse (an error page, say) is ignored.
-good_aliases="$WORK/CPKALIASES.good"
-cp "$REPO/CPKALIASES" "$good_aliases"
-printf '<html>404 Not Found</html>\n' > "$REPO/CPKALIASES"
-cpk update
-check "update ignores a CPKALIASES that does not parse" output_has "Ignoring the repository's CPKALIASES"
-check "update keeps the previous CPKALIASES" cmp -s "$good_aliases" "$HOME_DIR/CPKALIASES"
-
+# An /etc/cpk.aliases that does not parse is ignored, with a warning.
+cp "$ALIASES" "$WORK/aliases.good"
+printf 'cpk-test-lib cpk-test-sql\n' > "$ALIASES"
+cpk deptree cpk-test-app
+check "an invalid /etc/cpk.aliases is reported" output_has "Ignoring $ALIASES: invalid line"
+check "an invalid /etc/cpk.aliases is ignored" output_lacks "(cpk-test-lib)"
 cpk index "$REPO"
-check "index refuses an invalid CPKALIASES" output_has "Invalid line in $REPO/CPKALIASES"
-check "index with an invalid CPKALIASES exits non-zero" exited_failed
+check "index with an invalid /etc/cpk.aliases still exits 0" exited_ok
+check "index with an invalid /etc/cpk.aliases warns about the dependency" output_has "cpk-test-sql is not in the repository"
 
-# cpk index --aliases builds CPKALIASES from a prt-get.aliases-style file,
-# keeping only the aliases whose provider is in the repository.
-printf 'cpk-test-lib: cpk-test-sql\nmariadb: mysql\n' > "$WORK/prt-get.aliases"
-cpk index --aliases "$WORK/prt-get.aliases" "$REPO"
-check "index --aliases exits 0" exited_ok
-check "index --aliases reports what it wrote" output_has "Wrote 1 alias(es) to $REPO/CPKALIASES"
-check "index --aliases keeps an alias whose provider is in the repository" grep -qx 'cpk-test-lib: cpk-test-sql' "$REPO/CPKALIASES"
-check "index --aliases drops an alias whose provider is not" file_lacks "$REPO/CPKALIASES" mariadb
-check "index --aliases counts the aliases it wrote" output_lacks "cpk-test-sql is not in the repository"
-
-printf 'mariadb: mysql\n' > "$WORK/prt-get.aliases"
-cpk index --aliases "$WORK/prt-get.aliases" "$REPO"
-check "index --aliases with no useful alias removes CPKALIASES" [ ! -e "$REPO/CPKALIASES" ]
-
-cpk index --aliases "$WORK/nowhere" "$REPO"
-check "index --aliases with a missing file exits non-zero" exited_failed
-check "index --aliases with a missing file says so" output_has "Cannot read aliases file $WORK/nowhere"
+# Without the file there are no aliases.
+rm -f "$ALIASES"
+cpk deptree cpk-test-app
+check "without /etc/cpk.aliases nothing provides a missing dependency" output_lacks "(cpk-test-lib)"
+check "without /etc/cpk.aliases there is no warning" output_lacks "Warning"
 
 cpk index "$REPO" --aliases
-check "index --aliases without a file exits non-zero" exited_failed
+check "index no longer takes --aliases" exited_failed
 
-rm -f "$REPO/CPKALIASES"
+# A CPKALIASES left in cpk_home_dir by cpk 0.5 is removed by update.
+echo "cpk-test-lib: cpk-test-sql" > "$HOME_DIR/CPKALIASES"
 cpk update
-check "update removes CPKALIASES when the repository has none" [ ! -e "$HOME_DIR/CPKALIASES" ]
-check "update without CPKALIASES does not report an error" output_lacks "Error:"
-check "update without CPKALIASES exits 0" exited_ok
+check "update removes an old CPKALIASES" [ ! -e "$HOME_DIR/CPKALIASES" ]
+check "update without aliases exits 0" exited_ok
 
 finish

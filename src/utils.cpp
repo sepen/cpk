@@ -388,7 +388,7 @@ void print_help_deptree() {
     print_message("Usage: cpk deptree <package>");
     print_message("       cpk deptree <path/to/package.cpk>");
     print_message("\nDescription:");
-    print_message("  Print a recursive dependency tree (similar to prt-get deptree)");
+    print_message("  Print a recursive dependency tree (dependencies first, each once)");
     print_message("\nArguments:");
     print_message("  <package>                Package name or name#version-release");
     print_message("  <path/to/package.cpk>    Local package file");
@@ -511,18 +511,15 @@ void print_help_clean() {
 }
 
 void print_help_index() {
-    print_message("Usage: cpk index [--aliases <file>] <repo>");
+    print_message("Usage: cpk index <repo>");
     print_message("\nDescription:");
     print_message("  Create CPKINDEX for a local repository");
-    print_message("  Warn about dependencies that no package in the repository provides");
+    print_message("  Warn about dependencies that no package in the repository provides,");
+    print_message("  counting those a package provides through /etc/cpk.aliases");
     print_message("\nArguments:");
     print_message("  <repo>                   Path to repository directory");
-    print_message("\nOptions:");
-    print_message("  --aliases <file>         Write <repo>/CPKALIASES from <file> (e.g. /etc/prt-get.aliases),");
-    print_message("                           keeping the aliases whose provider is in the repository");
     print_message("\nExamples:");
     print_message("  cpk index /path/to/repo");
-    print_message("  cpk index --aliases /etc/prt-get.aliases /path/to/repo");
     print_general_options();
 }
 
@@ -1283,27 +1280,7 @@ std::string words_of(const std::string& text) {
 }
 
 // Function to update the index of a local repository
-bool generate_cpk_index(const fs::path &repo_dir, const std::string &aliases_source) {
-    // Aliases come from aliases_source (e.g. /etc/prt-get.aliases) when given,
-    // and are then written to <repo>/CPKALIASES; otherwise from the
-    // repository's own CPKALIASES, if any. Either must be valid: clients
-    // would otherwise resolve dependencies through a broken mapping.
-    std::vector<std::pair<std::string, std::string>> aliases;
-    const fs::path aliases_path = repo_dir / "CPKALIASES";
-    const std::string aliases_input = aliases_source.empty() ? aliases_path.string() : aliases_source;
-    if (!aliases_source.empty() && !fs::is_regular_file(aliases_source)) {
-        print_error("Cannot read aliases file " + aliases_source);
-        return false;
-    }
-    if (fs::exists(aliases_input)) {
-        std::string bad_line;
-        if (!parse_aliases_file(aliases_input, aliases, &bad_line)) {
-            print_error("Invalid line in " + aliases_input + ": \"" + bad_line +
-                        "\" (expected \"provider: original\")");
-            return false;
-        }
-    }
-
+bool generate_cpk_index(const fs::path &repo_dir) {
     std::vector<std::string> cpk_files;
     for (const auto &entry : fs::directory_iterator(repo_dir)) {
         if (fs::is_regular_file(entry.path()) && entry.path().extension() == ".cpk") {
@@ -1344,35 +1321,14 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string &aliases_sou
         print_warning("CPKINDEX: " + std::to_string(failures) + " package(s) have empty deps (check .cpk.info or Pkgfile)");
     }
 
-    if (!aliases_source.empty()) {
-        // Only aliases whose provider the repository has are of any use.
-        std::vector<std::pair<std::string, std::string>> kept;
-        for (const auto& alias : aliases) {
-            if (names.count(alias.first)) kept.push_back(alias);
-        }
-        aliases = kept;
-        if (aliases.empty()) {
-            fs::remove(aliases_path);
-            print_message("No alias in " + aliases_source + " has its provider in the repository; no CPKALIASES written");
-        } else {
-            const fs::path aliases_tmp = repo_dir / "CPKALIASES.tmp";
-            std::ofstream out(aliases_tmp);
-            out << "# provider: original (from " << aliases_source << ")\n";
-            for (const auto& alias : aliases) out << alias.first << ": " << alias.second << "\n";
-            out.close();
-            fs::rename(aliases_tmp, aliases_path);
-            print_message("Wrote " + std::to_string(aliases.size()) + " alias(es) to " + aliases_path.string());
-        }
-    }
-
     // A dependency nobody in the repository provides cannot be installed
     // from it: say so, so the repository can be completed.
     for (const auto& entry : dependents) {
         const std::string& dep = entry.first;
         if (names.count(dep)) continue;
         bool provided = false;
-        for (const auto& alias : aliases) {
-            if (alias.second == dep && names.count(alias.first)) provided = true;
+        for (const auto& provider : alias_providers(dep)) {
+            if (names.count(provider)) provided = true;
         }
         if (provided) continue;
         std::string needed_by;
@@ -1636,12 +1592,11 @@ std::string get_cpkindex_path() {
     return CPK_HOME_DIR + "/CPKINDEX";
 }
 
-// CPKALIASES: which package can stand in for another, in the format of
-// /etc/prt-get.aliases: one "provider: original" pair per line, meaning a
-// dependency on <original> is satisfied by <provider> (e.g. "mariadb: mysql").
-// A repository may publish one next to CPKINDEX; cpk update fetches it.
-std::string get_cpkaliases_path() {
-    return CPK_HOME_DIR + "/CPKALIASES";
+// /etc/cpk.aliases: which package can stand in for another on this system,
+// one "provider: original" pair per line, meaning a dependency on <original>
+// is satisfied by <provider> (e.g. "mariadb: mysql"). Optional.
+std::string get_aliases_path() {
+    return CPK_ALIASES_FILE;
 }
 
 static std::string trim_spaces(const std::string& text) {
@@ -1675,15 +1630,24 @@ bool parse_aliases_file(const std::string& path, std::vector<std::pair<std::stri
     return true;
 }
 
-std::vector<std::string> alias_providers(const std::string& original) {
+const std::vector<std::pair<std::string, std::string>>& system_aliases() {
     static bool loaded = false;
     static std::vector<std::pair<std::string, std::string>> aliases;
     if (!loaded) {
         loaded = true;
-        parse_aliases_file(get_cpkaliases_path(), aliases, nullptr);
+        const std::string path = get_aliases_path();
+        std::string bad_line;
+        if (fs::exists(path) && !parse_aliases_file(path, aliases, &bad_line)) {
+            print_warning("Ignoring " + path + ": invalid line \"" + bad_line +
+                          "\" (expected \"provider: original\")");
+        }
     }
+    return aliases;
+}
+
+std::vector<std::string> alias_providers(const std::string& original) {
     std::vector<std::string> providers;
-    for (const auto& alias : aliases) {
+    for (const auto& alias : system_aliases()) {
         if (alias.second == original) providers.push_back(alias.first);
     }
     return providers;

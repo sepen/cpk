@@ -83,8 +83,7 @@ work as any user.
 sudo cpk update
 ```
 
-Downloads `CPKINDEX` from `cpk_repo_url` into `cpk_home_dir`, and the
-repository's [`CPKALIASES`](#package-aliases) if it has one. If the
+Downloads `CPKINDEX` from `cpk_repo_url` into `cpk_home_dir`. If the
 download fails, or what comes back lists no packages, the previous index is
 kept. From the second run on it also lists the packages that are new or
 have a new version.
@@ -149,7 +148,10 @@ $ cpk info vim --version
 cpk deps <package>
 ```
 
-Same as `cpk info <package> --dependencies`.
+Same as `cpk info <package> --dependencies`: what the package declares,
+the same on every system. It does not apply
+[`/etc/cpk.aliases`](#package-aliases); `deptree` shows the dependencies
+resolved against them, and `install` and `upgrade` act on them.
 
 ```
 $ cpk deps vim
@@ -163,7 +165,7 @@ cpk deptree <package>
 cpk deptree <path/to/package.cpk>
 ```
 
-Prints the dependencies recursively, like `prt-get deptree`. `[i]` marks
+Prints the dependencies recursively. `[i]` marks
 installed packages; a dependency already shown higher up is listed again
 with `-->` instead of repeating its subtree. A dependency satisfied by
 another package through an [alias](#package-aliases) shows that package in
@@ -405,29 +407,21 @@ Packaging /srv/cpk/3.8/x86_64/vim#9.1.1918-1.x86_64.cpk
 ### index
 
 ```
-cpk index [--aliases <file>] <repo>
+cpk index <repo>
 ```
 
 For repository maintainers. Writes `<repo>/CPKINDEX` from the `.cpk` files
 in `<repo>`, and warns about every dependency that no package in `<repo>`
-provides, so the repository can be completed. If `<repo>/CPKALIASES`
-exists it must be valid, and a dependency provided through it counts as
-present. A `.cpk` with no `.cpk.info` gets one, written from the port
-inside it. Publish the directory over HTTP(S) and point `cpk_repo_url` at
+provides, so the repository can be completed. A dependency that a package
+in `<repo>` provides through [`/etc/cpk.aliases`](#package-aliases) on the
+machine running it counts as present. A `.cpk` with no `.cpk.info` gets
+one, written from the port inside it. Publish the directory over HTTP(S) and point `cpk_repo_url` at
 it; [doc/HOWITWORKS.md](doc/HOWITWORKS.md) walks through the whole flow.
-
-| Option | Meaning |
-|---|---|
-| `--aliases <file>` | Write `<repo>/CPKALIASES` from `<file>`, such as `/etc/prt-get.aliases`, keeping only the aliases whose provider is in `<repo>`. If none is left, `<repo>/CPKALIASES` is removed. |
 
 ```
 $ cpk index /srv/cpk/3.8/arm64
 Warning: libxcrypt is not in the repository (needed by python3, shadow, sysvinit)
 ==> Generated CPKINDEX in /srv/cpk/3.8/arm64
-
-$ cpk index --aliases /etc/prt-get.aliases /srv/cpk/3.8/x86_64
-Wrote 2 alias(es) to /srv/cpk/3.8/x86_64/CPKALIASES
-==> Generated CPKINDEX in /srv/cpk/3.8/x86_64
 ```
 
 
@@ -485,8 +479,8 @@ Other lines are plain. Colors are off unless `--color` or
 | Path | What it is |
 |---|---|
 | `/etc/cpk.conf` | Configuration |
+| `/etc/cpk.aliases` | Package aliases; installed with defaults, yours to edit ([details](#package-aliases)) |
 | `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
-| `/var/lib/cpk/CPKALIASES` | The repository's package aliases, if it has any |
 | `/var/lib/cpk/<name>/<version>/` | Extracted packages: package file, Pkgfile, scripts, README |
 | `~/.cpk/` | Cache for commands run as a user |
 | `/etc/ports/*.pub` | Public keys `cpk verify` checks signatures with |
@@ -566,22 +560,24 @@ bash#5.3.3-1.x86_64.cpk: glibc ncurses readline
 ### Package aliases
 
 Some packages stand in for others: `mariadb` for `mysql`, `rust-bin` for
-`rust`. A repository can list them in a `CPKALIASES` file next to
-`CPKINDEX`, in the format of `/etc/prt-get.aliases`, one
-`provider: original` pair per line:
+`rust`. cpk reads them from `/etc/cpk.aliases`, one `provider: original`
+pair per line. `make install` puts a default one there with the usual
+ones; edit it to suit your system (add, change or remove lines), or remove
+the file to have no aliases at all:
 
 ```
-# provider: original
+jdk8-bin: openjdk8
+librsvg-compat: librsvg
 mariadb: mysql
 rust-bin: rust
 ```
 
 With it, a dependency on `mysql` is satisfied by an installed `mariadb`
 (cpk does not install `mysql` over it), and if the index has no `mysql`,
-cpk installs `mariadb` instead. cpk reads only this file; it never runs
-`prt-get` or `ports`. To publish prt-get's list, run
-`cpk index --aliases /etc/prt-get.aliases <repo>`: it keeps the aliases
-whose provider the repository has.
+cpk installs `mariadb` instead. `cpk index` reads the same file on the
+machine it runs on, so it does not warn about `mysql` when the repository
+has `mariadb`. The file is optional and local: repositories do not publish
+aliases.
 
 
 ## Recipes

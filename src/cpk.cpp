@@ -26,6 +26,7 @@
 const std::string CPK_VERSION = "0.5";
 
 std::string CPK_CONF_FILE = "/etc/cpk.conf";
+std::string CPK_ALIASES_FILE = "/etc/cpk.aliases";
 std::string CPK_REPO_URL = "https://cpk.user.ninja";
 std::string CPK_HOME_DIR = "/var/lib/cpk";
 std::string CPK_INSTALL_ROOT = "/";

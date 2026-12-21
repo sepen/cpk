@@ -52,15 +52,8 @@ _cpk() {
 		fi
 		;;
 	index)
-		if [[ $prev == --aliases ]]; then
-			compopt -o filenames 2>/dev/null
-			COMPREPLY=($(compgen -f -- "$cur"))
-		elif [[ $cur == -* ]]; then
-			COMPREPLY=($(compgen -W "--aliases" -- "$cur"))
-		else
-			compopt -o filenames 2>/dev/null
-			COMPREPLY=($(compgen -d -- "$cur"))
-		fi
+		compopt -o filenames 2>/dev/null
+		COMPREPLY=($(compgen -d -- "$cur"))
 		;;
 	info)
 		COMPREPLY=($(compgen -W "--name --version --arch --description --url --dependencies --runtime-dependencies" -- "$cur"))

@@ -1,0 +1,9 @@
+# /etc/cpk.aliases: packages that stand in for others, one
+# "provider: original" pair per line. A dependency on <original> is
+# satisfied by an installed <provider>, and <provider> is installed when
+# the repository has no <original>. Edit it to suit this system; see
+# cpk(1), PACKAGE ALIASES.
+jdk8-bin: openjdk8
+librsvg-compat: librsvg
+mariadb: mysql
+rust-bin: rust

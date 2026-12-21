@@ -150,7 +150,7 @@ prt-get diff
 prt-get sysup
 # Archive packages and update repository index
 cpk archive /usr/ports /cpk-repo
-cpk index --aliases /etc/prt-get.aliases /cpk-repo
+cpk index /cpk-repo
 ```
 
 The repository files created inside the container are automatically available on the host system at:

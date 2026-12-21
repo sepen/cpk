@@ -97,15 +97,7 @@ download | unpack)
 	(( CURRENT > cmd_i + 1 )) && _directories
 	;;
 index)
-	if (( CURRENT > cmd_i )); then
-		if [[ ${words[CURRENT-1]} == --aliases ]]; then
-			_files
-		elif [[ $PREFIX == -* ]]; then
-			compadd -- --aliases
-		else
-			_directories
-		fi
-	fi
+	(( CURRENT > cmd_i )) && _directories
 	;;
 archive)
 	if (( CURRENT > cmd_i )); then
