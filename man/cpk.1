@@ -66,13 +66,14 @@ Install a package, its dependencies first. A dependency that an installed
 package stands in for (see \fBPACKAGE ALIASES\fR) is not installed; one
 missing from the index is replaced by the package that stands in for it.
 \fIpackage\fR is a name (the
-newest version in the index) or \fIname\fB#\fIversion\-release\fR. For each
-package,
+newest version in the index) or \fIname\fB#\fIversion\-release\fR.
 .B cpk
-downloads the \fB.cpk\fR, checks its SHA256 against the \fBchecksum\fR in
-its \fB.cpk.info\fR (a package it cannot verify is never installed), runs
-the \fBpre\-install\fR script, calls \fBpkgadd\fR, runs \fBpost\-install\fR
-and prints the port's README. Packages built for another architecture are
+first downloads every \fB.cpk\fR it needs and checks its SHA256 against the
+repository's signature, or against the \fBchecksum\fR in its
+\fB.cpk.info\fR with \fBcpk_repo_sign false\fR; if one cannot be downloaded
+or verified, nothing is installed. Then, for each package, it runs the
+\fBpre\-install\fR script, calls \fBpkgadd\fR, runs \fBpost\-install\fR
+and prints the port's README (see \fBINTERRUPTIONS\fR). Packages built for another architecture are
 refused. A package in \fBcpk_build_list\fR, or a dependency in it that is
 not installed yet, is never downloaded: \fBcpk\fR stops before installing
 anything and says to build it with \fBbuild\fR.
@@ -152,9 +153,8 @@ Fetch the port's sources (\fBpkgmk \-do\fR) and check its \fB.signature\fR
 with the public keys in \fI/etc/ports/\fR. Succeeds if any key verifies it.
 .TP
 .B clean
-As root, empty \fBcpk_home_dir\fR except \fBCPKINDEX\fR and
-\fBCPKSIGNATURE\fR; as any other
-user, empty \fI$HOME/.cpk\fR.
+As root, empty \fBcpk_home_dir\fR except \fBCPKINDEX\fR,
+\fBCPKSIGNATURE\fR and the lock file; as any other user, empty \fI$HOME/.cpk\fR.
 .TP
 .B archive \fIportsdir repo\fR
 For repository maintainers. For every port under \fIportsdir\fR that has a
@@ -277,6 +277,24 @@ have no aliases. \fBcpk index\fR reads the same file
 on the machine it runs on. The file is local: repositories do not publish
 aliases.
 
+.SH INTERRUPTIONS
+Only one
+.B cpk
+changes the system at a time: while \fBupdate\fR, \fBinstall\fR,
+\fBuninstall\fR, \fBupgrade\fR or \fBclean\fR (as root) runs, another one
+stops and says which is running.
+.PP
+\fBinstall\fR and \fBupgrade\fR download and check everything before they
+change anything. After that, Ctrl\-C stops when the current package is done,
+and says what was done and what is left; run the same command again to
+finish. If
+.B cpk
+is killed or the disk fills up in the middle of a package, the next
+\fBinstall\fR or \fBupgrade\fR installs that package again before anything
+else. If it can no longer be downloaded, install it with \fBpkgadd\fR or
+remove it with \fBpkgrm\fR, and then remove
+\fI/var/lib/pkg/cpk.unfinished\fR.
+
 .SH OUTPUT
 Output follows the style of Homebrew:
 .TP
@@ -324,6 +342,15 @@ Non\-root users need read access to it.
 .I /var/lib/cpk/CPKSIGNATURE
 The repository's signature, verified by \fBupdate\fR unless
 \fBcpk_repo_sign\fR is \fBfalse\fR. Packages are checked against it.
+.TP
+.I /var/lib/cpk/.lock
+Lock held by the
+.B cpk
+that is changing the system.
+.TP
+.IR cpk_install_root /var/lib/pkg/cpk.unfinished
+What an \fBinstall\fR or \fBupgrade\fR is doing. If it is still there
+afterwards, it was cut short (see \fBINTERRUPTIONS\fR).
 .TP
 .I /etc/cpk/repo.pub
 Public key of cpk.user.ninja (\fBcpk_repo_key\fR).

@@ -12,7 +12,9 @@ cpk help [<command>]
 [Build once, install everywhere](#build-once-install-everywhere) ·
 [Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
-[Configuration](#configuration) · [Output](#output) · [Files](#files) ·
+[Configuration](#configuration) ·
+[Interrupted installs and upgrades](#interrupted-installs-and-upgrades) ·
+[Output](#output) · [Files](#files) ·
 [Package format](#package-format) · [Recipes](#recipes) ·
 [Contributing](#contributing) · [Credits](#credits)
 
@@ -32,6 +34,9 @@ and rebuilt, from what was downloaded, with no separate source package.
   dependencies too ([details](#runtime-dependencies)).
 - **Rebuildable**: `cpk download` gives its port and sources, ready for
   `pkgmk` ([recipe](#customize-a-package)).
+- **Safe to interrupt**: everything is downloaded and checked before the
+  first change, and running the command again finishes the job
+  ([details](#interrupted-installs-and-upgrades)).
 - **Any version**: `cpk install name#version-release`
   ([recipe](#go-back-to-an-older-version)).
 - **Architecture-aware**: packages for another architecture are refused.
@@ -229,13 +234,15 @@ index) or `name#version-release` for a specific one.
 Installs the dependencies first, then the package. A dependency that an
 installed package stands in for ([aliases](#package-aliases)) is not
 installed; one missing from the index is replaced by the package that
-stands in for it. For each package cpk
-downloads the `.cpk`, checks its SHA256 (a package it cannot verify is
-never installed) against the repository's
-[signature](#signed-repositories), or against the `checksum` in its
-`.cpk.info` with `cpk_repo_sign false`, runs the
-port's `pre-install` script, calls `pkgadd`, runs `post-install` and prints
-the port's `README`. Packages built for another architecture are refused.
+stands in for it.
+
+cpk first downloads every `.cpk` it needs and checks its SHA256 against the
+repository's [signature](#signed-repositories), or against the `checksum` in
+its `.cpk.info` with `cpk_repo_sign false`. If one cannot be downloaded or
+verified, nothing is installed. Then, for each package, it runs the port's
+`pre-install` script, calls `pkgadd`, runs `post-install` and prints the
+port's `README`; if it is cut short, [run it
+again](#interrupted-installs-and-upgrades). Packages built for another architecture are refused.
 A package in [`cpk_build_list`](#packages-built-locally), or a dependency
 in it that is not installed yet, is never downloaded: cpk stops before
 installing anything and says to build it with `cpk build`.
@@ -251,6 +258,7 @@ dependencies installed with it.
 
 ```
 $ sudo cpk install vim
+==> Downloading 2 packages
 ==> Installing acl 2.3.2-1
 ==> Installed acl 2.3.2-1
 ==> Installing vim 9.1.1918-1
@@ -451,8 +459,8 @@ $ cpk verify vim
 cpk clean
 ```
 
-As root, empties `cpk_home_dir` except `CPKINDEX` and `CPKSIGNATURE`. As any
-other user, empties the user cache (`~/.cpk`).
+As root, empties `cpk_home_dir` except `CPKINDEX`, `CPKSIGNATURE` and the
+lock file. As any other user, empties the user cache (`~/.cpk`).
 
 ```
 $ sudo cpk clean
@@ -609,6 +617,41 @@ checks each `.cpk` against the `checksum` in its `.cpk.info`, does not need
 `cpk_repo_key` at its public key. If a new version of cpk brings a new
 `repo.pub`, `pkgadd` keeps yours and `rejmerge` lets you choose.
 
+## Interrupted installs and upgrades
+
+Only one cpk changes the system at a time. While `update`, `install`,
+`uninstall`, `upgrade` or `clean` (as root) runs, another one stops and says
+which is running:
+
+```
+$ sudo cpk install vim
+Error: cpk upgrade (PID 4711) is changing the system; try again when it finishes
+```
+
+`install` and `upgrade` download and check everything before they change
+anything, so a network failure or Ctrl-C at that point leaves the system as
+it was. After that, Ctrl-C stops when the current package is done:
+
+```
+$ sudo cpk upgrade
+...
+Interrupted: stopping after this package
+==> Upgraded less to 691-1
+Error: cpk upgrade stopped before it finished
+  done:         less 691-1
+  left:         shadow 4.19.2-1
+Run it again to finish:
+  cpk upgrade
+```
+
+If cpk is killed, the power goes or the disk fills up in the middle of a
+package, that package may be in the package database without all its files.
+The next `cpk install` or `cpk upgrade` installs it again, scripts included,
+before anything else, and says what was not started.
+
+If that package can no longer be downloaded, install it with `pkgadd` or
+remove it with `pkgrm`, and then remove `/var/lib/pkg/cpk.unfinished`.
+
 
 ## Output
 
@@ -634,6 +677,8 @@ Other lines are plain. Colors are off unless `--color` or
 | `<cpk_install_root>/var/lib/pkg/db` | pkgutils package database, read to know what is installed |
 | `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
 | `/var/lib/cpk/CPKSIGNATURE` | The repository's signature, verified by `cpk update` ([details](#signed-repositories)) |
+| `/var/lib/cpk/.lock` | Lock held by the cpk that is changing the system |
+| `<cpk_install_root>/var/lib/pkg/cpk.unfinished` | What an install or upgrade is doing; if it is still there afterwards, it was [cut short](#interrupted-installs-and-upgrades) |
 | `/etc/cpk/repo.pub` | Public key of cpk.user.ninja (`cpk_repo_key`) |
 | `/var/lib/cpk/<name>/<version>/` | Extracted packages: package file, Pkgfile, scripts, README |
 | `~/.cpk/` | Cache for commands run as a user, and where `cpk build` builds |

@@ -31,6 +31,9 @@ pkgrm cpk-test-lib
 
 cpk install --no-deps "$(ls "$REPO"/cpk-test-lib#*.cpk)"
 check "install accepts a local .cpk file" installed cpk-test-lib
+check "install of a local .cpk records the package's version" version_is cpk-test-lib 1.0-1
+check "install of a local .cpk installs the package's files" [ -f /usr/share/cpk-test/lib.txt ]
+check "install of a local .cpk does not install the port" [ ! -e /cpk-test-lib ]
 
 bump_port cpk-test-lib 1.1
 cpk update

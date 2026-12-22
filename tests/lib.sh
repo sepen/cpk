@@ -41,7 +41,7 @@ cleanup() {
     for pkg in $(pkginfo -i 2>/dev/null | awk '/^cpk-test-/ {print $1}'); do
         pkgrm "$pkg" >/dev/null 2>&1 || true
     done
-    rm -f /var/lib/cpk-test-app.post-install "$PUBKEY" "$SECKEY"
+    rm -f /var/lib/cpk-test-app.post-install /var/lib/pkg/cpk.unfinished "$PUBKEY" "$SECKEY"
     rm -rf "${WORK:?}"
 }
 trap cleanup EXIT

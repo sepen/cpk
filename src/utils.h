@@ -65,9 +65,10 @@ void archive_package_files(const std::string &name, const std::string &version, 
 // Write <repo>/CPKINDEX and, with the signify secret key seckey, <repo>/CPKSIGNATURE.
 // Both are replaced together at the end: a failure to sign keeps the previous ones.
 bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey = "");
-// The repository signature: a signify list of SHA256 checksums of CPKINDEX
-// and every .cpk, with the message embedded (like a port's .signature).
-extern const std::string CPK_SIGNATURE_FILE;
+// The repository signature (CPKSIGNATURE) is a signify list of SHA256
+// checksums of CPKINDEX and every .cpk, with the message embedded (like a
+// port's .signature).
+//
 // The repository's public key (cpk_repo_key) into key, or "" when
 // cpk_repo_sign is false. False when it is true and the key or signify is missing.
 bool repository_key(std::string& key);

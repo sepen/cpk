@@ -1,6 +1,7 @@
 #include "../cpk.h"
 #include "../utils.h"
 #include "../fs_compat.h"
+#include "../transaction.h"
 #include <vector>
 #include <string>
 
@@ -15,6 +16,9 @@ int cmd_uninstall(const std::vector<std::string>& args) {
         print_error("cpk uninstall must be run as root");
         return 1;
     }
+
+    SystemLock lock(command_line_of("uninstall", args));
+    if (!lock.held()) return 1;
 
     std::string package, pkgname, pkgver, pkgarch;
     if (!find_package(args[0], package, pkgname, pkgver, pkgarch, true)) return 1;
@@ -40,6 +44,9 @@ int cmd_uninstall(const std::vector<std::string>& args) {
         print_error("Failed to uninstall " + pkgname);
         return 1;
     }
+    // Nothing left to finish if it was the package an install left halfway.
+    Unfinished last;
+    if (read_unfinished(last) && last.name == pkgname) remove_unfinished();
     print_success("Uninstalled " + pkgname + " " + installed_ver);
     return 0;
 }
