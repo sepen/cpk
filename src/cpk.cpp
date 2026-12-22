@@ -36,6 +36,8 @@ std::string CPK_PKGRM_CMD = "pkgrm";
 std::string CPK_FAKEROOT_CMD = "fakeroot";
 std::string CPK_BUILD_LOG = "failed";
 std::vector<std::string> CPK_BUILD_LIST;
+bool CPK_REPO_SIGN = false;
+std::string CPK_REPO_KEY = "/etc/cpk/repo.pub";
 
 bool CPK_COLOR_MODE = false;
 bool CPK_VERBOSE = false;

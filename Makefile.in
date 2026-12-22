@@ -98,16 +98,18 @@ am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(top_srcdir)/configure \
 	$(am__configure_deps) $(dist_check_SCRIPTS) \
-	$(dist_bashcomp_DATA) $(dist_sysconf_DATA) \
-	$(dist_zshcomp_DATA) $(noinst_HEADERS) $(am__DIST_COMMON)
+	$(dist_bashcomp_DATA) $(dist_cpkconf_DATA) \
+	$(dist_sysconf_DATA) $(dist_zshcomp_DATA) $(noinst_HEADERS) \
+	$(am__DIST_COMMON)
 am__CONFIG_DISTCLEAN_FILES = config.status config.cache config.log \
  configure.lineno config.status.lineno
 mkinstalldirs = $(install_sh) -d
 CONFIG_CLEAN_FILES = cpk.conf
 CONFIG_CLEAN_VPATH_FILES =
 am__installdirs = "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" \
-	"$(DESTDIR)$(bashcompdir)" "$(DESTDIR)$(sysconfdir)" \
-	"$(DESTDIR)$(zshcompdir)" "$(DESTDIR)$(sysconfdir)"
+	"$(DESTDIR)$(bashcompdir)" "$(DESTDIR)$(cpkconfdir)" \
+	"$(DESTDIR)$(sysconfdir)" "$(DESTDIR)$(zshcompdir)" \
+	"$(DESTDIR)$(sysconfdir)"
 PROGRAMS = $(bin_PROGRAMS)
 am__dirstamp = $(am__leading_dot)dirstamp
 am_cpk_OBJECTS = src/cpk-cpk.$(OBJEXT) src/cpk-utils.$(OBJEXT) \
@@ -218,8 +220,8 @@ am__uninstall_files_from_dir = { \
 man1dir = $(mandir)/man1
 NROFF = nroff
 MANS = $(man_MANS)
-DATA = $(dist_bashcomp_DATA) $(dist_sysconf_DATA) $(dist_zshcomp_DATA) \
-	$(sysconf_DATA)
+DATA = $(dist_bashcomp_DATA) $(dist_cpkconf_DATA) $(dist_sysconf_DATA) \
+	$(dist_zshcomp_DATA) $(sysconf_DATA)
 HEADERS = $(noinst_HEADERS)
 am__tagged_files = $(HEADERS) $(SOURCES) $(TAGS_FILES) $(LISP)
 # Read a list of newline-separated strings from the standard input,
@@ -589,6 +591,10 @@ cpk_CPPFLAGS = $(AM_CPPFLAGS) $(LIBARCHIVE_CFLAGS) $(LIBCURL_CFLAGS)
 cpk_LDADD = $(LIBARCHIVE_LIBS) $(LIBCURL_LIBS)
 sysconf_DATA = cpk.conf
 dist_sysconf_DATA = cpk.aliases
+
+# Public key of the default repository (cpk_repo_url in cpk.conf)
+cpkconfdir = $(sysconfdir)/cpk
+dist_cpkconf_DATA = repo.pub
 man_MANS = man/cpk.1
 EXTRA_DIST = $(man_MANS) cpk.conf.in tap-driver.sh tests/lib.sh \
 	tests/ports tests/elf-ports
@@ -615,6 +621,7 @@ dist_check_SCRIPTS = \
               tests/cmd_download.sh \
               tests/cmd_build.sh \
               tests/cmd_build_list.sh \
+              tests/cmd_sign.sh \
               tests/cmd_install.sh \
               tests/cmd_uninstall.sh \
               tests/cmd_upgrade.sh \
@@ -1145,6 +1152,27 @@ uninstall-dist_bashcompDATA:
 	@list='$(dist_bashcomp_DATA)'; test -n "$(bashcompdir)" || list=; \
 	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
 	dir='$(DESTDIR)$(bashcompdir)'; $(am__uninstall_files_from_dir)
+install-dist_cpkconfDATA: $(dist_cpkconf_DATA)
+	@$(NORMAL_INSTALL)
+	@list='$(dist_cpkconf_DATA)'; test -n "$(cpkconfdir)" || list=; \
+	if test -n "$$list"; then \
+	  echo " $(MKDIR_P) '$(DESTDIR)$(cpkconfdir)'"; \
+	  $(MKDIR_P) "$(DESTDIR)$(cpkconfdir)" || exit 1; \
+	fi; \
+	for p in $$list; do \
+	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
+	  echo "$$d$$p"; \
+	done | $(am__base_list) | \
+	while read files; do \
+	  echo " $(INSTALL_DATA) $$files '$(DESTDIR)$(cpkconfdir)'"; \
+	  $(INSTALL_DATA) $$files "$(DESTDIR)$(cpkconfdir)" || exit $$?; \
+	done
+
+uninstall-dist_cpkconfDATA:
+	@$(NORMAL_UNINSTALL)
+	@list='$(dist_cpkconf_DATA)'; test -n "$(cpkconfdir)" || list=; \
+	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
+	dir='$(DESTDIR)$(cpkconfdir)'; $(am__uninstall_files_from_dir)
 install-dist_sysconfDATA: $(dist_sysconf_DATA)
 	@$(NORMAL_INSTALL)
 	@list='$(dist_sysconf_DATA)'; test -n "$(sysconfdir)" || list=; \
@@ -1525,6 +1553,13 @@ tests/cmd_build_list.sh.log: tests/cmd_build_list.sh
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
 	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/cmd_sign.sh.log: tests/cmd_sign.sh
+	@p='tests/cmd_sign.sh'; \
+	b='tests/cmd_sign.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
 tests/cmd_install.sh.log: tests/cmd_install.sh
 	@p='tests/cmd_install.sh'; \
 	b='tests/cmd_install.sh'; \
@@ -1769,7 +1804,7 @@ check-am: all-am
 check: check-am
 all-am: Makefile $(PROGRAMS) $(MANS) $(DATA) $(HEADERS)
 installdirs:
-	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" "$(DESTDIR)$(bashcompdir)" "$(DESTDIR)$(sysconfdir)" "$(DESTDIR)$(zshcompdir)" "$(DESTDIR)$(sysconfdir)"; do \
+	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" "$(DESTDIR)$(bashcompdir)" "$(DESTDIR)$(cpkconfdir)" "$(DESTDIR)$(sysconfdir)" "$(DESTDIR)$(zshcompdir)" "$(DESTDIR)$(sysconfdir)"; do \
 	  test -z "$$dir" || $(MKDIR_P) "$$dir"; \
 	done
 install: install-am
@@ -1850,8 +1885,8 @@ info: info-am
 
 info-am:
 
-install-data-am: install-dist_bashcompDATA install-dist_zshcompDATA \
-	install-man
+install-data-am: install-dist_bashcompDATA install-dist_cpkconfDATA \
+	install-dist_zshcompDATA install-man
 
 install-dvi: install-dvi-am
 
@@ -1918,8 +1953,8 @@ ps: ps-am
 ps-am:
 
 uninstall-am: uninstall-binPROGRAMS uninstall-dist_bashcompDATA \
-	uninstall-dist_sysconfDATA uninstall-dist_zshcompDATA \
-	uninstall-man uninstall-sysconfDATA
+	uninstall-dist_cpkconfDATA uninstall-dist_sysconfDATA \
+	uninstall-dist_zshcompDATA uninstall-man uninstall-sysconfDATA
 
 uninstall-man: uninstall-man1
 
@@ -1934,16 +1969,17 @@ uninstall-man: uninstall-man1
 	distcleancheck distdir distuninstallcheck dvi dvi-am html \
 	html-am info info-am install install-am install-binPROGRAMS \
 	install-data install-data-am install-dist_bashcompDATA \
-	install-dist_sysconfDATA install-dist_zshcompDATA install-dvi \
-	install-dvi-am install-exec install-exec-am install-html \
-	install-html-am install-info install-info-am install-man \
-	install-man1 install-pdf install-pdf-am install-ps \
-	install-ps-am install-strip install-sysconfDATA installcheck \
-	installcheck-am installdirs maintainer-clean \
-	maintainer-clean-generic mostlyclean mostlyclean-compile \
-	mostlyclean-generic pdf pdf-am ps ps-am recheck tags tags-am \
-	uninstall uninstall-am uninstall-binPROGRAMS \
-	uninstall-dist_bashcompDATA uninstall-dist_sysconfDATA \
+	install-dist_cpkconfDATA install-dist_sysconfDATA \
+	install-dist_zshcompDATA install-dvi install-dvi-am \
+	install-exec install-exec-am install-html install-html-am \
+	install-info install-info-am install-man install-man1 \
+	install-pdf install-pdf-am install-ps install-ps-am \
+	install-strip install-sysconfDATA installcheck installcheck-am \
+	installdirs maintainer-clean maintainer-clean-generic \
+	mostlyclean mostlyclean-compile mostlyclean-generic pdf pdf-am \
+	ps ps-am recheck tags tags-am uninstall uninstall-am \
+	uninstall-binPROGRAMS uninstall-dist_bashcompDATA \
+	uninstall-dist_cpkconfDATA uninstall-dist_sysconfDATA \
 	uninstall-dist_zshcompDATA uninstall-man uninstall-man1 \
 	uninstall-sysconfDATA
 

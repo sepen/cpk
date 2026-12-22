@@ -107,7 +107,15 @@ download | unpack)
 	(( CURRENT > cmd_i + 1 )) && _directories
 	;;
 index)
-	(( CURRENT > cmd_i )) && _directories
+	if (( CURRENT > cmd_i )); then
+		if [[ ${words[CURRENT-1]} == --key ]]; then
+			_files
+		elif [[ $PREFIX == -* ]]; then
+			compadd -- --key
+		else
+			_directories
+		fi
+	fi
 	;;
 archive)
 	if (( CURRENT > cmd_i )); then

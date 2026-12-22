@@ -158,6 +158,50 @@ The repository files created inside the container are automatically available on
 $(pwd)/crux-volume/cpk-repo
 ```
 
+### Signing the repository
+
+`cpk index --key` signs a repository with a signify key pair:
+
+- `repo.sec`, the secret key, signs. Keep it out of git and off the web
+  server, and keep a backup: without it, the repository needs a new key.
+- `repo.pub`, the public key, verifies. The one at the top of the source
+  tree is the key of cpk.user.ninja, and cpk installs it as
+  `/etc/cpk/repo.pub`.
+
+Generate the pair once, for all the releases and architectures of the
+repository. This does it in a CRUX container and leaves both files in
+`~/.cpk-keys`:
+```shell
+mkdir -p -m 700 ~/.cpk-keys
+$CONTAINER_ENGINE run --rm -it \
+    -v ~/.cpk-keys:/keys -w /keys \
+    docker.io/sepen/crux-multiarch:3.8 \
+    signify -G -c "cpk.user.ninja" -p repo.pub -s repo.sec
+```
+
+On a CRUX system, run the `signify` command alone, in a directory only you
+can read. signify asks for a passphrase, and again every time the key signs.
+Add `-n` to generate a key without one, for example to sign from a script;
+anyone who gets that file can sign.
+
+Then copy only the public key to the source tree, and commit it:
+```shell
+cp ~/.cpk-keys/repo.pub .
+```
+
+To sign, also mount the keys in the container that holds the repository
+(`-v ~/.cpk-keys:/keys:ro`), and index each directory that has a `CPKINDEX`:
+```shell
+cpk index /cpk-repo --key /keys/repo.sec
+# Check the result against the public key
+cd /cpk-repo && signify -C -p /keys/repo.pub -x .signature
+```
+
+Publish `.signature` with the other files. A new key only reaches users with
+a new version of cpk: `pkgadd` keeps their `/etc/cpk/repo.pub` until they
+accept the new one with `rejmerge`, and until then `cpk update` fails for
+those with `cpk_repo_sign true`.
+
 ### IMPORTANT: Note on containers and overlayfs
 
 When running `cpk` inside containers (e.g. with Podman or Docker), you may encounter issues with overlayfs restrictions when writing to bind-mounted volumes. In particular, the command:

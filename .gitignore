@@ -11,3 +11,4 @@ config.*
 tests/*.log
 tests/*.trs
 test-suite.log
+*.sec

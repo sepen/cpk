@@ -166,7 +166,9 @@ std::string cpk_repo_join(const std::string& path_component) {
 }
 
 // Function to download a file from a URL
-bool download_file(const std::string &url, const std::string &file_path, bool overwrite, bool report_errors) {
+bool download_file(const std::string &url, const std::string &file_path, bool overwrite, bool report_errors,
+                   long* http_status) {
+    if (http_status) *http_status = 0;
 
     if (fs::exists(file_path) && !overwrite) {
         return true;
@@ -212,6 +214,7 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
         return false;
     }
     
+    if (http_status) *http_status = http_code;
     // Check HTTP response code
     if (http_code >= 400) {
         if (CPK_VERBOSE) {
@@ -371,6 +374,8 @@ void print_help_update() {
     print_message("  Download CPKINDEX from the repository (embeds each port's .cpk and deps)");
     print_message("  .cpk.info metadata (description/URL) is fetched on demand, not here");
     print_message("  Summary lists new and updated packages by diffing the previous CPKINDEX");
+    print_message("  With cpk_repo_sign true, also download .signature and keep the previous");
+    print_message("  index unless it verifies with cpk_repo_key (default /etc/cpk/repo.pub)");
     print_message("\nExamples:");
     print_message("  cpk update");
     print_general_options();
@@ -516,7 +521,7 @@ void print_help_upgrade() {
 void print_help_clean() {
     print_message("Usage: cpk clean");
     print_message("\nDescription:");
-    print_message("  As root: clean cpk_home_dir except CPKINDEX");
+    print_message("  As root: clean cpk_home_dir except CPKINDEX and CPKINDEX.signature");
     print_message("  Otherwise: clean user cache (~/.cpk)");
     print_message("\nExamples:");
     print_message("  cpk clean");
@@ -524,15 +529,19 @@ void print_help_clean() {
 }
 
 void print_help_index() {
-    print_message("Usage: cpk index <repo>");
+    print_message("Usage: cpk index <repo> [--key <file.sec>]");
     print_message("\nDescription:");
     print_message("  Create CPKINDEX for a local repository");
     print_message("  Warn about dependencies that no package in the repository provides,");
     print_message("  counting those a package provides through /etc/cpk.aliases");
+    print_message("  With --key, sign it: .signature lists the SHA256 of CPKINDEX and every .cpk");
     print_message("\nArguments:");
     print_message("  <repo>                   Path to repository directory");
+    print_message("\nOptions:");
+    print_message("  --key <file.sec>         signify secret key to sign the repository with");
     print_message("\nExamples:");
     print_message("  cpk index /path/to/repo");
+    print_message("  cpk index /path/to/repo --key repo.sec");
     print_general_options();
 }
 
@@ -738,6 +747,16 @@ bool load_cpk_config(const std::string& config_file) {
             CPK_BUILD_LIST.clear();
             std::string name;
             while (iss >> name) CPK_BUILD_LIST.push_back(name);
+        } else if (key == "cpk_repo_key") {
+            iss >> CPK_REPO_KEY;
+        } else if (key == "cpk_repo_sign") {
+            std::string sign;
+            iss >> sign;
+            // A typo must not turn the check off.
+            CPK_REPO_SIGN = (sign != "false");
+            if (sign != "true" && sign != "false") {
+                print_warning("cpk_repo_sign is '" + sign + "', which is neither true nor false; using true");
+            }
         } else if (key == "cpk_pkginfo_cmd") {
             // No longer used: installed packages are read from the package
             // database. Accepted so existing configs keep working.
@@ -1387,6 +1406,92 @@ bool generate_cpk_index(const fs::path &repo_dir) {
     return true;
 }
 
+const std::string CPK_SIGNATURE_FILE = ".signature";
+
+bool sign_repository(const fs::path& repo_dir, const std::string& seckey) {
+    if (!find_in_path("signify")) {
+        print_error("signify is not installed; it is needed to sign the repository");
+        return false;
+    }
+    std::vector<std::string> files = { "CPKINDEX" };
+    std::vector<std::string> packages;
+    for (const auto& entry : fs::directory_iterator(repo_dir)) {
+        if (fs::is_regular_file(entry.path()) && entry.path().extension() == ".cpk") {
+            packages.push_back(entry.path().filename().string());
+        }
+    }
+    std::sort(packages.begin(), packages.end());
+    files.insert(files.end(), packages.begin(), packages.end());
+
+    const fs::path message = repo_dir / (CPK_SIGNATURE_FILE + ".msg");
+    const fs::path signature_tmp = repo_dir / (CPK_SIGNATURE_FILE + ".tmp");
+    {
+        std::ofstream out(message);
+        for (const auto& file : files) {
+            const std::string sum = calculate_file_sha256((repo_dir / file).string());
+            if (sum.empty()) {
+                print_error("Cannot compute the SHA256 of " + (repo_dir / file).string());
+                out.close();
+                fs::remove(message);
+                return false;
+            }
+            out << "SHA256 (" << file << ") = " << sum << "\n";
+        }
+    }
+    std::string output;
+    const int ret = run_command("signify", { "-S", "-e", "-s", seckey, "-m", message.string(), "-x", signature_tmp.string() },
+                                &output, false);
+    std::error_code ec;
+    fs::remove(message, ec);
+    if (ret != 0) {
+        fs::remove(signature_tmp, ec);
+        print_error("signify could not sign the index with " + seckey + (output.empty() ? "" : ":\n" + output));
+        return false;
+    }
+    fs::rename(signature_tmp, repo_dir / CPK_SIGNATURE_FILE);
+    return true;
+}
+
+bool repository_key(std::string& key) {
+    key.clear();
+    if (!CPK_REPO_SIGN) return true;
+    if (!fs::exists(CPK_REPO_KEY)) {
+        print_error("cpk_repo_sign is true, but the key " + CPK_REPO_KEY + " (cpk_repo_key) does not exist");
+        return false;
+    }
+    if (!find_in_path("signify")) {
+        print_error("cpk_repo_sign is true, but signify is not installed");
+        return false;
+    }
+    key = CPK_REPO_KEY;
+    return true;
+}
+
+bool verify_signature(const std::string& key, const std::string& signature, const std::string& msg_out) {
+    std::string output;
+    return run_command("signify", { "-V", "-q", "-e", "-p", key, "-x", signature, "-m", msg_out }, &output, false) == 0;
+}
+
+std::map<std::string, std::string> read_signed_checksums(const std::string& path) {
+    std::map<std::string, std::string> sums;
+    std::ifstream in(path);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.compare(0, 8, "SHA256 (") != 0) continue;
+        const size_t close = line.rfind(") = ");
+        if (close == std::string::npos || close < 8) continue;
+        std::string sum = line.substr(close + 4);
+        while (!sum.empty() && (sum.back() == '\r' || sum.back() == ' ')) sum.pop_back();
+        std::transform(sum.begin(), sum.end(), sum.begin(), ::tolower);
+        sums[line.substr(8, close - 8)] = sum;
+    }
+    return sums;
+}
+
+std::string get_signed_index_path() {
+    return CPK_HOME_DIR + "/CPKINDEX.signature";
+}
+
 // Function to get system architecture
 std::string get_system_architecture() {
     std::string uname_cmd = "uname";
@@ -1493,10 +1598,31 @@ static std::string expected_package_checksum(const std::string& package) {
     return "";
 }
 
+// Expected SHA256 of a repository package from the signed index that
+// cpk update verified with key; empty (after an error) if it is not there.
+static std::string signed_package_checksum(const std::string& package, const std::string& key) {
+    const std::string signed_index = get_signed_index_path();
+    if (!fs::exists(signed_index)) {
+        print_error("The index was not verified with " + key + "; run cpk update");
+        return "";
+    }
+    const auto sums = read_signed_checksums(signed_index);
+    const auto it = sums.find(package);
+    if (it == sums.end()) {
+        print_error(package + " is not in the repository signature; run cpk update");
+        return "";
+    }
+    return it->second;
+}
+
 bool fetch_verified_package(const std::string& package, const std::string& package_path) {
-    const std::string expected = expected_package_checksum(package);
+    std::string key;
+    if (!repository_key(key)) return false;
+    const std::string expected = key.empty() ? expected_package_checksum(package) : signed_package_checksum(package, key);
     if (expected.empty()) {
-        print_error("No checksum available for " + package + " (missing .cpk.info); refusing to use it");
+        if (key.empty()) {
+            print_error("No checksum available for " + package + " (missing .cpk.info); refusing to use it");
+        }
         return false;
     }
 

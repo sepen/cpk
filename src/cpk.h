@@ -20,6 +20,10 @@ extern std::string CPK_FAKEROOT_CMD;
 extern std::string CPK_BUILD_LOG;
 // cpk_build_list: packages built on this system, never installed from the repository.
 extern std::vector<std::string> CPK_BUILD_LIST;
+// cpk_repo_sign true: only use an index and packages the repository signed.
+extern bool CPK_REPO_SIGN;
+// cpk_repo_key: public signify key to check that signature with.
+extern std::string CPK_REPO_KEY;
 
 extern bool CPK_COLOR_MODE;
 extern bool CPK_VERBOSE;

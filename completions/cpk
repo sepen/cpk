@@ -56,7 +56,13 @@ _cpk() {
 		;;
 	index)
 		compopt -o filenames 2>/dev/null
-		COMPREPLY=($(compgen -d -- "$cur"))
+		if [[ $prev == --key ]]; then
+			COMPREPLY=($(compgen -f -- "$cur"))
+		elif [[ $cur == -* ]]; then
+			COMPREPLY=($(compgen -W "--key" -- "$cur"))
+		else
+			COMPREPLY=($(compgen -d -- "$cur"))
+		fi
 		;;
 	info)
 		COMPREPLY=($(compgen -W "--name --version --arch --description --url --dependencies --runtime-dependencies" -- "$cur"))
