@@ -6,6 +6,11 @@
 
 extern const std::string CPK_VERSION;
 
+// Names of cpk's files in cpk_home_dir; a repository has the first two too.
+extern const std::string CPK_INDEX_FILE;      // CPKINDEX
+extern const std::string CPK_SIGNATURE_FILE;  // CPKSIGNATURE
+extern const std::string CPK_LOCK_FILE;       // .lock
+
 // Global variables (set via config file)
 extern std::string CPK_CONF_FILE;
 extern std::string CPK_REPO_URL;

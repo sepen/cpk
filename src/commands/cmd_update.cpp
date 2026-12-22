@@ -98,7 +98,7 @@ static bool fetch_index_signature(const std::string& index_file, const std::stri
         print_error("The signature of the index does not verify with " + key + keep_note);
         return false;
     }
-    const auto it = sums.find("CPKINDEX");
+    const auto it = sums.find(CPK_INDEX_FILE);
     if (it == sums.end() || it->second != calculate_file_sha256(index_file)) {
         print_error("CPKINDEX does not match its signature" + keep_note);
         return false;
@@ -145,7 +145,7 @@ int cmd_update(const std::vector<std::string>& args) {
     // Download next to the index and only replace it once the new copy is
     // known to be good: a failed download, or an error page served with
     // HTTP 200, must not leave the system without its previous index.
-    const std::string index_url = cpk_repo_join("CPKINDEX");
+    const std::string index_url = cpk_repo_join(CPK_INDEX_FILE);
     const std::string new_index_file = index_file + ".new";
     const std::string keep_note = had_index ? "; keeping the previous index" : "";
     if (!download_file(index_url, new_index_file, true)) {

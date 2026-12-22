@@ -25,6 +25,10 @@
 
 const std::string CPK_VERSION = "0.6";
 
+const std::string CPK_INDEX_FILE = "CPKINDEX";
+const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
+const std::string CPK_LOCK_FILE = ".lock";
+
 std::string CPK_CONF_FILE = "/etc/cpk.conf";
 std::string CPK_ALIASES_FILE = "/etc/cpk.aliases";
 std::string CPK_REPO_URL = "https://cpk.user.ninja";

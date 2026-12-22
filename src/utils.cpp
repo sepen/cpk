@@ -1347,8 +1347,6 @@ std::string words_of(const std::string& text) {
     return out;
 }
 
-const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
-
 // Sign index_file (published as CPKINDEX) and every .cpk in repo_dir into
 // signature_file.
 static bool sign_repository(const fs::path& repo_dir, const fs::path& index_file,
@@ -1357,7 +1355,7 @@ static bool sign_repository(const fs::path& repo_dir, const fs::path& index_file
         print_error("signify is not installed; it is needed to sign the repository");
         return false;
     }
-    std::vector<std::string> files = { "CPKINDEX" };
+    std::vector<std::string> files = { CPK_INDEX_FILE };
     std::vector<std::string> packages;
     for (const auto& entry : fs::directory_iterator(repo_dir)) {
         if (fs::is_regular_file(entry.path()) && entry.path().extension() == ".cpk") {
@@ -1371,7 +1369,7 @@ static bool sign_repository(const fs::path& repo_dir, const fs::path& index_file
     {
         std::ofstream out(message);
         for (const auto& file : files) {
-            const fs::path path = file == "CPKINDEX" ? index_file : repo_dir / file;
+            const fs::path path = file == CPK_INDEX_FILE ? index_file : repo_dir / file;
             const std::string sum = calculate_file_sha256(path.string());
             if (sum.empty()) {
                 print_error("Cannot compute the SHA256 of " + path.string());
@@ -1409,7 +1407,7 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey) {
     std::set<std::string> names;
     std::map<std::string, std::set<std::string>> dependents;  // dependency -> packages that need it
 
-    fs::path index_tmp = repo_dir / "CPKINDEX.tmp";
+    fs::path index_tmp = repo_dir / (CPK_INDEX_FILE + ".tmp");
     std::ofstream index_file(index_tmp);
     int failures = 0;
 
@@ -1437,7 +1435,7 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey) {
         fs::remove(index_tmp);
         return false;
     }
-    fs::rename(index_tmp, repo_dir / "CPKINDEX");
+    fs::rename(index_tmp, repo_dir / CPK_INDEX_FILE);
     if (!seckey.empty()) fs::rename(signature_tmp, repo_dir / CPK_SIGNATURE_FILE);
     cpk_invalidate_cpkindex_deps_cache();
 
@@ -1499,7 +1497,7 @@ std::map<std::string, std::string> read_signed_checksums(const std::string& path
 }
 
 std::string get_signed_index_path() {
-    return CPK_HOME_DIR + "/CPKSIGNATURE";
+    return CPK_HOME_DIR + "/" + CPK_SIGNATURE_FILE;
 }
 
 // Function to get system architecture
@@ -1760,7 +1758,7 @@ std::string merge_dependencies(const std::string& pkgfile_deps, const std::strin
 }
 
 std::string get_cpkindex_path() {
-    return CPK_HOME_DIR + "/CPKINDEX";
+    return CPK_HOME_DIR + "/" + CPK_INDEX_FILE;
 }
 
 // /etc/cpk.aliases: which package can stand in for another on this system,

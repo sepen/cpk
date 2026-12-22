@@ -20,8 +20,8 @@ int cmd_clean(const std::vector<std::string>& args) {
         }
         // Iterate over directory contents and remove them
         for (const auto& entry : fs::directory_iterator(cache_dir)) {
-            if (entry.path().filename() == "CPKINDEX" || entry.path().filename() == "CPKSIGNATURE" ||
-                entry.path().filename() == CPK_LOCK_FILE) {
+            const std::string name = entry.path().filename().string();
+            if (name == CPK_INDEX_FILE || name == CPK_SIGNATURE_FILE || name == CPK_LOCK_FILE) {
                 continue;
             }
             fs::remove_all(entry);

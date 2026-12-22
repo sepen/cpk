@@ -18,9 +18,6 @@ private:
     int fd_;
 };
 
-// Name of the lock file in cpk_home_dir; cpk clean keeps it.
-extern const std::string CPK_LOCK_FILE;
-
 // "cpk upgrade vim": the command as the user would type it again.
 std::string command_line_of(const std::string& command, const std::vector<std::string>& args);
 

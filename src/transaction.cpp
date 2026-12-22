@@ -11,8 +11,6 @@
 #include <sys/file.h>
 #include <unistd.h>
 
-const std::string CPK_LOCK_FILE = ".lock";
-
 std::string command_line_of(const std::string& command, const std::vector<std::string>& args) {
     std::string line = "cpk ";
     if (CPK_INSTALL_ROOT != "/") line += "-r " + CPK_INSTALL_ROOT + " ";
