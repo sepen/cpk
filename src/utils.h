@@ -113,7 +113,7 @@ std::string get_cache_dir();
 std::string get_cache_file(const std::string &filename);
 // System package index (cpk_home_dir/CPKINDEX); read-only commands use this path only.
 std::string get_cpkindex_path();
-// Package aliases (/etc/cpk.aliases, "provider: original" per line; see utils.cpp)
+// Package aliases (/etc/cpk/aliases, "provider: original" per line; see utils.cpp)
 std::string get_aliases_path();
 const std::vector<std::pair<std::string, std::string>>& system_aliases();
 bool parse_aliases_file(const std::string& path, std::vector<std::pair<std::string, std::string>>& out,

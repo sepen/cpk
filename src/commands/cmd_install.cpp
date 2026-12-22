@@ -60,7 +60,7 @@ static bool visit_for_plan(const std::string& spec,
     }
 
     // A dependency is satisfied by an installed package that stands in for
-    // it (/etc/cpk.aliases, e.g. mariadb for mysql): installing it would clash.
+    // it (/etc/cpk/aliases, e.g. mariadb for mysql): installing it would clash.
     if (allow_skip_missing_index_dep) {
         const std::vector<std::string> providers = alias_providers(spec);
         if (!providers.empty() && !is_package_installed(spec)) {

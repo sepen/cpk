@@ -20,7 +20,7 @@ static void deptree_format_line(const std::string& mark, int depth, const std::s
 static void deptree_walk(const std::string& pkg, int depth, std::set<std::string>& expanded,
                          const std::unordered_set<std::string>& installed, std::ostringstream& out) {
     // A dependency can be satisfied by a package that stands in for it
-    // (/etc/cpk.aliases): an installed one, or else one the index has when it
+    // (/etc/cpk/aliases): an installed one, or else one the index has when it
     // does not have the dependency itself. Shown as "mysql (mariadb)".
     std::string node = pkg;
     std::string label = pkg;

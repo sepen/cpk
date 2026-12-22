@@ -533,7 +533,7 @@ void print_help_index() {
     print_message("\nDescription:");
     print_message("  Create CPKINDEX for a local repository");
     print_message("  Warn about dependencies that no package in the repository provides,");
-    print_message("  counting those a package provides through /etc/cpk.aliases");
+    print_message("  counting those a package provides through /etc/cpk/aliases");
     print_message("  With --key, sign it: CPKSIGNATURE lists the SHA256 of CPKINDEX and every .cpk");
     print_message("\nArguments:");
     print_message("  <repo>                   Path to repository directory");
@@ -1761,7 +1761,7 @@ std::string get_cpkindex_path() {
     return CPK_HOME_DIR + "/" + CPK_INDEX_FILE;
 }
 
-// /etc/cpk.aliases: which package can stand in for another on this system,
+// /etc/cpk/aliases: which package can stand in for another on this system,
 // one "provider: original" pair per line, meaning a dependency on <original>
 // is satisfied by <provider> (e.g. "mariadb: mysql"). Optional.
 std::string get_aliases_path() {
