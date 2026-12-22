@@ -1,6 +1,7 @@
 #include "../cpk.h"
 #include "../utils.h"
 #include "../fs_compat.h"
+#include "../transaction.h"
 #include <fstream>
 #include <string>
 #include <unordered_map>
@@ -107,8 +108,6 @@ static bool fetch_index_signature(const std::string& index_file, const std::stri
 }
 
 int cmd_update(const std::vector<std::string>& args) {
-    (void)args;
-
     if(!fs::is_directory(CPK_HOME_DIR)) {
         print_error("Home directory does not exist: " + CPK_HOME_DIR);
         return 1;
@@ -118,6 +117,9 @@ int cmd_update(const std::vector<std::string>& args) {
         print_error("cpk update must be run as root to refresh the system index under " + CPK_HOME_DIR);
         return 1;
     }
+
+    SystemLock lock(command_line_of("update", args));
+    if (!lock.held()) return 1;
 
     const std::string index_file = get_cpkindex_path();
     const bool had_index = fs::exists(index_file);

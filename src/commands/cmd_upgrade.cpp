@@ -1,5 +1,6 @@
 #include "../cpk.h"
 #include "../utils.h"
+#include "../transaction.h"
 #include "cmd_install.h"
 #include <sstream>
 #include <vector>
@@ -34,7 +35,15 @@ int cmd_upgrade(const std::vector<std::string>& args) {
         return 1;
     }
 
+    const std::string command = command_line_of("upgrade", args);
+    SystemLock lock(command);
+    if (!lock.held()) return 1;
+    // Before looking for outdated packages: one cut short halfway may already
+    // be recorded with its new version.
+    if (!finish_unfinished(command)) return 1;
+
     bool failed = false;
+    std::vector<InstallRequest> requests;
     std::vector<std::string> packages;
     std::vector<std::string> local_builds;
 
@@ -82,7 +91,7 @@ int cmd_upgrade(const std::vector<std::string>& args) {
         packages = args;
     }
 
-    // Check which packages have updates available and upgrade them
+    // Check which packages have updates available
     for (const std::string& pkg : packages) {
         std::string package, pkgname, pkgver, pkgarch;
         if (find_package(pkg, package, pkgname, pkgver, pkgarch)) {
@@ -108,13 +117,18 @@ int cmd_upgrade(const std::vector<std::string>& args) {
                 local_builds.push_back(pkgname);
                 continue;
             }
-            if (cmd_install({pkgname, "--upgrade"}) != 0) failed = true;
+            InstallRequest request;
+            request.spec = pkgname;
+            request.upgrade = true;
+            requests.push_back(request);
         }
         else {
             print_error(missing_package_message(pkg));
             failed = true;
         }
     }
+
+    if (!requests.empty() && install_packages(requests, command) != 0) failed = true;
 
     print_local_builds(local_builds);
     return failed ? 1 : 0;

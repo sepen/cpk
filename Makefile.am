@@ -2,7 +2,7 @@ AUTOMAKE_OPTIONS = subdir-objects
 
 bin_PROGRAMS = cpk
 
-cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp \
+cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp src/transaction.cpp \
               src/commands/cmd_update.cpp \
               src/commands/cmd_info.cpp \
               src/commands/cmd_deps.cpp \
@@ -20,7 +20,7 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp \
               src/commands/cmd_index.cpp \
               src/commands/cmd_archive.cpp
 # All headers used by the tree must be listed so `make dist` includes them.
-noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h src/elf_deps.h \
+noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h src/elf_deps.h src/transaction.h \
               src/commands/cmd_archive.h \
               src/commands/cmd_build.h \
               src/commands/cmd_clean.h \
@@ -88,6 +88,7 @@ dist_check_SCRIPTS = \
               tests/cmd_install.sh \
               tests/cmd_uninstall.sh \
               tests/cmd_upgrade.sh \
+              tests/cmd_recovery.sh \
               tests/cmd_clean.sh \
               tests/cmd_index.sh \
               tests/cmd_archive.sh \

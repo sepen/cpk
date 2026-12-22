@@ -521,7 +521,7 @@ void print_help_upgrade() {
 void print_help_clean() {
     print_message("Usage: cpk clean");
     print_message("\nDescription:");
-    print_message("  As root: clean cpk_home_dir except CPKINDEX and CPKSIGNATURE");
+    print_message("  As root: clean cpk_home_dir except CPKINDEX, CPKSIGNATURE and the lock");
     print_message("  Otherwise: clean user cache (~/.cpk)");
     print_message("\nExamples:");
     print_message("  cpk clean");
