@@ -38,7 +38,7 @@ int cmd_index(const std::vector<std::string>& args) {
     if (CPK_VERBOSE) {
         print_header("Generating the index of " + repo_dir.string());
     }
-    if (!generate_cpk_index(repo_dir)) {
+    if (!generate_cpk_index(repo_dir, seckey)) {
         return 1;
     }
     print_success("Generated CPKINDEX in " + repo_dir.string());
@@ -51,9 +51,6 @@ int cmd_index(const std::vector<std::string>& args) {
             print_warning("Removed " + signature.string() + ", which no longer matches CPKINDEX; sign it with --key");
         }
         return 0;
-    }
-    if (!sign_repository(repo_dir, seckey)) {
-        return 1;
     }
     print_success("Signed it in " + signature.string());
     return 0;

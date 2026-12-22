@@ -21,6 +21,17 @@ cpk index "$REPO" --key "$WORK/nokey.sec"
 check "index --key with a missing key fails" exited_failed
 check "index --key with a missing key says so" output_has "Key does not exist: $WORK/nokey.sec"
 
+# A key signify cannot use: neither the index nor the signature changes.
+echo "not a key" > "$WORK/bad.sec"
+echo "cpk-test-old#1.0-1.$(uname -m).cpk: " >> "$REPO/CPKINDEX"
+cp "$REPO/CPKINDEX" "$WORK/index.before"
+cp "$REPO/CPKSIGNATURE" "$WORK/signature.before"
+cpk index "$REPO" --key "$WORK/bad.sec"
+check "index --key that cannot sign fails" exited_failed
+check "index --key that cannot sign keeps the previous index" cmp -s "$REPO/CPKINDEX" "$WORK/index.before"
+check "index --key that cannot sign keeps the previous signature" cmp -s "$REPO/CPKSIGNATURE" "$WORK/signature.before"
+check "index --key that cannot sign leaves no temporary files" [ -z "$(ls -A "$REPO" | grep -e '\.msg$' -e '\.tmp$')" ]
+
 cpk index "$REPO" --key
 check "index --key without a file prints its usage" output_has "Usage: cpk index <repo> [--key <file.sec>]"
 

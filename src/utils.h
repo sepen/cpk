@@ -62,12 +62,12 @@ void ensure_directory(const fs::path &dir);
 std::vector<std::string> filter_local_files(const std::vector<std::string> &sources);
 void copy_files(const fs::path &source_dir, const fs::path &dest_dir, const std::vector<std::string> &files);
 void archive_package_files(const std::string &name, const std::string &version, const std::string &release, const std::string &arch, const fs::path &output_dir);
-bool generate_cpk_index(const fs::path &repo_dir);
+// Write <repo>/CPKINDEX and, with the signify secret key seckey, <repo>/CPKSIGNATURE.
+// Both are replaced together at the end: a failure to sign keeps the previous ones.
+bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey = "");
 // The repository signature: a signify list of SHA256 checksums of CPKINDEX
 // and every .cpk, with the message embedded (like a port's .signature).
 extern const std::string CPK_SIGNATURE_FILE;
-// Write <repo>/CPKSIGNATURE, signed with the signify secret key seckey.
-bool sign_repository(const fs::path& repo_dir, const std::string& seckey);
 // The repository's public key (cpk_repo_key) into key, or "" when
 // cpk_repo_sign is false. False when it is true and the key or signify is missing.
 bool repository_key(std::string& key);

@@ -503,10 +503,13 @@ With `--key`, it also signs the repository with that
 lists the SHA256 of `CPKINDEX` and of every `.cpk`, in the same format as
 a port's `.signature`. Hosts with the matching public key then refuse an
 index or a package that does not match it, and by default they refuse an
-[unsigned repository](#signed-repositories). Run
-`cpk index --key` again after every change to the repository, and publish
-`CPKSIGNATURE` with the other files; without `--key`, `cpk index` removes the
-old `CPKSIGNATURE`, which no longer matches.
+[unsigned repository](#signed-repositories). `CPKINDEX` and `CPKSIGNATURE`
+are replaced together once both are ready; if signing fails, the previous
+ones stay.
+
+Run `cpk index --key` again after every change to the repository, and
+publish `CPKSIGNATURE` with the other files. Without `--key`, `cpk index`
+removes the old `CPKSIGNATURE`, which no longer matches.
 
 ```
 $ signify -G -p repo.pub -s repo.sec

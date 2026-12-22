@@ -1347,8 +1347,56 @@ std::string words_of(const std::string& text) {
     return out;
 }
 
+const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
+
+// Sign index_file (published as CPKINDEX) and every .cpk in repo_dir into
+// signature_file.
+static bool sign_repository(const fs::path& repo_dir, const fs::path& index_file,
+                            const fs::path& signature_file, const std::string& seckey) {
+    if (!find_in_path("signify")) {
+        print_error("signify is not installed; it is needed to sign the repository");
+        return false;
+    }
+    std::vector<std::string> files = { "CPKINDEX" };
+    std::vector<std::string> packages;
+    for (const auto& entry : fs::directory_iterator(repo_dir)) {
+        if (fs::is_regular_file(entry.path()) && entry.path().extension() == ".cpk") {
+            packages.push_back(entry.path().filename().string());
+        }
+    }
+    std::sort(packages.begin(), packages.end());
+    files.insert(files.end(), packages.begin(), packages.end());
+
+    const fs::path message = repo_dir / (CPK_SIGNATURE_FILE + ".msg");
+    {
+        std::ofstream out(message);
+        for (const auto& file : files) {
+            const fs::path path = file == "CPKINDEX" ? index_file : repo_dir / file;
+            const std::string sum = calculate_file_sha256(path.string());
+            if (sum.empty()) {
+                print_error("Cannot compute the SHA256 of " + path.string());
+                out.close();
+                fs::remove(message);
+                return false;
+            }
+            out << "SHA256 (" << file << ") = " << sum << "\n";
+        }
+    }
+    std::string output;
+    const int ret = run_command("signify", { "-S", "-e", "-s", seckey, "-m", message.string(), "-x", signature_file.string() },
+                                &output, false);
+    std::error_code ec;
+    fs::remove(message, ec);
+    if (ret != 0) {
+        fs::remove(signature_file, ec);
+        print_error("signify could not sign the index with " + seckey + (output.empty() ? "" : ":\n" + output));
+        return false;
+    }
+    return true;
+}
+
 // Function to update the index of a local repository
-bool generate_cpk_index(const fs::path &repo_dir) {
+bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey) {
     std::vector<std::string> cpk_files;
     for (const auto &entry : fs::directory_iterator(repo_dir)) {
         if (fs::is_regular_file(entry.path()) && entry.path().extension() == ".cpk") {
@@ -1382,7 +1430,15 @@ bool generate_cpk_index(const fs::path &repo_dir) {
         names.insert(name);
     }
     index_file.close();
+    // Sign before replacing anything: hashing every .cpk takes a while, and a
+    // new index next to the old signature would be refused meanwhile.
+    const fs::path signature_tmp = repo_dir / (CPK_SIGNATURE_FILE + ".tmp");
+    if (!seckey.empty() && !sign_repository(repo_dir, index_tmp, signature_tmp, seckey)) {
+        fs::remove(index_tmp);
+        return false;
+    }
     fs::rename(index_tmp, repo_dir / "CPKINDEX");
+    if (!seckey.empty()) fs::rename(signature_tmp, repo_dir / CPK_SIGNATURE_FILE);
     cpk_invalidate_cpkindex_deps_cache();
 
     if (failures > 0) {
@@ -1403,52 +1459,6 @@ bool generate_cpk_index(const fs::path &repo_dir) {
         for (const auto& name : entry.second) needed_by += (needed_by.empty() ? "" : ", ") + name;
         print_warning(dep + " is not in the repository (needed by " + needed_by + ")");
     }
-    return true;
-}
-
-const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
-
-bool sign_repository(const fs::path& repo_dir, const std::string& seckey) {
-    if (!find_in_path("signify")) {
-        print_error("signify is not installed; it is needed to sign the repository");
-        return false;
-    }
-    std::vector<std::string> files = { "CPKINDEX" };
-    std::vector<std::string> packages;
-    for (const auto& entry : fs::directory_iterator(repo_dir)) {
-        if (fs::is_regular_file(entry.path()) && entry.path().extension() == ".cpk") {
-            packages.push_back(entry.path().filename().string());
-        }
-    }
-    std::sort(packages.begin(), packages.end());
-    files.insert(files.end(), packages.begin(), packages.end());
-
-    const fs::path message = repo_dir / (CPK_SIGNATURE_FILE + ".msg");
-    const fs::path signature_tmp = repo_dir / (CPK_SIGNATURE_FILE + ".tmp");
-    {
-        std::ofstream out(message);
-        for (const auto& file : files) {
-            const std::string sum = calculate_file_sha256((repo_dir / file).string());
-            if (sum.empty()) {
-                print_error("Cannot compute the SHA256 of " + (repo_dir / file).string());
-                out.close();
-                fs::remove(message);
-                return false;
-            }
-            out << "SHA256 (" << file << ") = " << sum << "\n";
-        }
-    }
-    std::string output;
-    const int ret = run_command("signify", { "-S", "-e", "-s", seckey, "-m", message.string(), "-x", signature_tmp.string() },
-                                &output, false);
-    std::error_code ec;
-    fs::remove(message, ec);
-    if (ret != 0) {
-        fs::remove(signature_tmp, ec);
-        print_error("signify could not sign the index with " + seckey + (output.empty() ? "" : ":\n" + output));
-        return false;
-    }
-    fs::rename(signature_tmp, repo_dir / CPK_SIGNATURE_FILE);
     return true;
 }
 
