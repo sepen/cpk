@@ -75,6 +75,37 @@ static void remove_old_aliases() {
     fs::remove(CPK_HOME_DIR + "/CPKALIASES", ec);
 }
 
+// Download the repository's CPKSIGNATURE into signed_index, check it with key
+// and that it lists the checksum of the downloaded index.
+static bool fetch_index_signature(const std::string& index_file, const std::string& signed_index,
+                                  const std::string& key, const std::string& keep_note) {
+    const std::string url = cpk_repo_join(CPK_SIGNATURE_FILE);
+    long status = 0;
+    if (!download_file(url, signed_index, true, false, &status)) {
+        std::string reason;
+        if (status > 0) reason = " (HTTP " + std::to_string(status) + ")";
+        print_error("Cannot download " + url_decode(url) + reason +
+                    "; cpk_repo_sign is true, so the repository must be signed (cpk_repo_sign false uses it unsigned)" + keep_note);
+        return false;
+    }
+    const std::string message = signed_index + ".msg";
+    const bool valid = verify_signature(key, signed_index, message);
+    const auto sums = read_signed_checksums(message);
+    std::error_code ec;
+    fs::remove(message, ec);
+    if (!valid) {
+        print_error("The signature of the index does not verify with " + key + keep_note);
+        return false;
+    }
+    const auto it = sums.find("CPKINDEX");
+    if (it == sums.end() || it->second != calculate_file_sha256(index_file)) {
+        print_error("CPKINDEX does not match its signature" + keep_note);
+        return false;
+    }
+    if (CPK_VERBOSE) print_message("Signature OK with " + key);
+    return true;
+}
+
 int cmd_update(const std::vector<std::string>& args) {
     (void)args;
 
@@ -125,11 +156,38 @@ int cmd_update(const std::vector<std::string>& args) {
         fs::remove(new_index_file);
         return 1;
     }
+    // With cpk_repo_sign true, the index must come with a valid signature
+    // that lists its checksum; install then checks each .cpk against it.
+    std::string key;
+    if (!repository_key(key)) {
+        fs::remove(new_index_file);
+        return 1;
+    }
+    if (key.empty()) {
+        print_warning("cpk_repo_sign is false; the repository's signature is not checked");
+    }
+    const std::string signed_index = get_signed_index_path();
+    const std::string new_signed_index = signed_index + ".new";
+    if (!key.empty()) {
+        if (!fetch_index_signature(new_index_file, new_signed_index, key, keep_note)) {
+            fs::remove(new_index_file);
+            fs::remove(new_signed_index);
+            return 1;
+        }
+    }
+
     std::error_code rename_error;
     fs::rename(new_index_file, index_file, rename_error);
+    if (!rename_error && !key.empty()) {
+        fs::rename(new_signed_index, signed_index, rename_error);
+    } else if (!rename_error) {
+        // A signature kept from when cpk_repo_sign was true would not match.
+        fs::remove(signed_index, rename_error);
+    }
     if (rename_error) {
         print_error("Failed to replace index file " + index_file + ": " + rename_error.message());
         fs::remove(new_index_file);
+        fs::remove(new_signed_index);
         return 1;
     }
     cpk_invalidate_cpkindex_deps_cache();

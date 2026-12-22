@@ -26,8 +26,10 @@ std::string trim_leading(const std::string& str);
 // Compare versions semantically
 int compare_versions(const std::string& v1, const std::string& v2);
 
-// report_errors false: fail quietly (for optional files)
-bool download_file(const std::string& url, const std::string &file_path, bool overwrite = false, bool report_errors = true);
+// report_errors false: fail quietly (for optional files). http_status, if
+// given, receives the HTTP response code (0 when there is none, e.g. file://).
+bool download_file(const std::string& url, const std::string &file_path, bool overwrite = false, bool report_errors = true,
+                   long* http_status = nullptr);
 bool extract_package(const std::string &tar_file, const std::string &dest_dir);
 bool parse_pkgfile(const std::string &pkgfile_path, std::string &pkgname, std::string &pkgdesc, std::string &pkgurl, std::string &pkgdeps);
 void parse_pkgfile_text(const std::string &text, std::string &pkgname, std::string &pkgdesc, std::string &pkgurl, std::string &pkgdeps);
@@ -60,7 +62,21 @@ void ensure_directory(const fs::path &dir);
 std::vector<std::string> filter_local_files(const std::vector<std::string> &sources);
 void copy_files(const fs::path &source_dir, const fs::path &dest_dir, const std::vector<std::string> &files);
 void archive_package_files(const std::string &name, const std::string &version, const std::string &release, const std::string &arch, const fs::path &output_dir);
-bool generate_cpk_index(const fs::path &repo_dir);
+// Write <repo>/CPKINDEX and, with the signify secret key seckey, <repo>/CPKSIGNATURE.
+// Both are replaced together at the end: a failure to sign keeps the previous ones.
+bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey = "");
+// The repository signature: a signify list of SHA256 checksums of CPKINDEX
+// and every .cpk, with the message embedded (like a port's .signature).
+extern const std::string CPK_SIGNATURE_FILE;
+// The repository's public key (cpk_repo_key) into key, or "" when
+// cpk_repo_sign is false. False when it is true and the key or signify is missing.
+bool repository_key(std::string& key);
+// Check a signature with signify against key and write its message to msg_out.
+bool verify_signature(const std::string& key, const std::string& signature, const std::string& msg_out);
+// file -> SHA256 from the "SHA256 (file) = hash" lines of a signature or its message.
+std::map<std::string, std::string> read_signed_checksums(const std::string& path);
+// The verified signature of the system index (cpk_home_dir/CPKSIGNATURE).
+std::string get_signed_index_path();
 // CPKINDEX line format (required): "name#ver-rel.arch.cpk: dep1 dep2" (deps may be empty)
 bool cpk_index_line_valid(const std::string& index_line);
 std::string cpk_index_line_package(const std::string& index_line);
@@ -77,7 +93,8 @@ std::vector<std::string> get_installed_packages();
 std::string get_installed_version(const std::string& package_name);
 std::string calculate_file_sha256(const std::string &file_path);
 // Download a repository package (or reuse the cached copy) and check its
-// SHA256 against the checksum in its .cpk.info. False if it cannot be verified.
+// SHA256: against the signed index when cpk_repo_sign is true, else
+// against the checksum in its .cpk.info. False if it cannot be verified.
 bool fetch_verified_package(const std::string& package, const std::string& package_path);
 bool parse_cpk_info(const std::string &info_file_path, std::string &name, std::string &version, std::string &arch, std::string &description, std::string &url, std::string &dependencies);
 // Every "key: value" field of a .cpk.info, for the optional ones

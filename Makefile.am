@@ -48,6 +48,10 @@ sysconfdir = /etc
 sysconf_DATA = cpk.conf
 dist_sysconf_DATA = cpk.aliases
 
+# Public key of the default repository (cpk_repo_url in cpk.conf)
+cpkconfdir = $(sysconfdir)/cpk
+dist_cpkconf_DATA = repo.pub
+
 man_MANS     = man/cpk.1
 EXTRA_DIST   = $(man_MANS) cpk.conf.in
 
@@ -80,6 +84,7 @@ dist_check_SCRIPTS = \
               tests/cmd_download.sh \
               tests/cmd_build.sh \
               tests/cmd_build_list.sh \
+              tests/cmd_sign.sh \
               tests/cmd_install.sh \
               tests/cmd_uninstall.sh \
               tests/cmd_upgrade.sh \

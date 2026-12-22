@@ -49,11 +49,17 @@ bool download_to(const std::string& spec, const fs::path& dir, Downloaded& out) 
         return false;
     }
 
-    // fetch_verified_package read the .cpk.info into the cache (or found it
-    // under cpk_home_dir): copy that one, the checksum just verified.
+    // Without cpk_repo_sign, fetch_verified_package read the .cpk.info into
+    // the cache (or found it under cpk_home_dir) for the checksum: copy that
+    // one. With it the checksum came from the signed index, so the .cpk.info
+    // may still have to be downloaded.
     const std::string info_bn = package + ".info";
     std::string info_src = get_cache_file(info_bn);
     if (!cpk_file_readable(info_src)) info_src = resolve_cpk_metadata_read_path(info_bn);
+    if (!cpk_file_readable(info_src)) {
+        info_src = get_cache_file(info_bn);
+        if (!download_file(cpk_repo_join(url_encode(info_bn)), info_src, true)) return false;
+    }
     std::error_code ec;
     // Into the cache itself, the .cpk.info is already there.
     if (fs::exists(dir / info_bn) && fs::equivalent(info_src, dir / info_bn, ec)) return true;
