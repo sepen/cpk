@@ -191,7 +191,7 @@ cpk deps <package>
 
 Same as `cpk info <package> --dependencies`: what the package declares,
 the same on every system. It does not apply
-[`/etc/cpk.aliases`](#package-aliases); `deptree` shows the dependencies
+[`/etc/cpk/aliases`](#package-aliases); `deptree` shows the dependencies
 resolved against them, and `install` and `upgrade` act on them.
 
 ```
@@ -495,7 +495,7 @@ cpk index <repo> [--key <file.sec>]
 For repository maintainers. Writes `<repo>/CPKINDEX` from the `.cpk` files
 in `<repo>`, and warns about every dependency that no package in `<repo>`
 provides, so the repository can be completed. A dependency that a package
-in `<repo>` provides through [`/etc/cpk.aliases`](#package-aliases) on the
+in `<repo>` provides through [`/etc/cpk/aliases`](#package-aliases) on the
 machine running it counts as present. A `.cpk` with no `.cpk.info` gets
 one, written from the port inside it. Publish the directory over HTTP(S) and point `cpk_repo_url` at
 it; [doc/HOWITWORKS.md](doc/HOWITWORKS.md) walks through the whole flow.
@@ -673,7 +673,7 @@ Other lines are plain. Colors are off unless `--color` or
 | Path | What it is |
 |---|---|
 | `/etc/cpk.conf` | Configuration |
-| `/etc/cpk.aliases` | Package aliases; installed with defaults, yours to edit ([details](#package-aliases)) |
+| `/etc/cpk/aliases` | Package aliases; installed with defaults, yours to edit ([details](#package-aliases)) |
 | `<cpk_install_root>/var/lib/pkg/db` | pkgutils package database, read to know what is installed |
 | `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
 | `/var/lib/cpk/CPKSIGNATURE` | The repository's signature, verified by `cpk update` ([details](#signed-repositories)) |
@@ -760,7 +760,7 @@ bash#5.3.3-1.x86_64.cpk: glibc ncurses readline
 ### Package aliases
 
 Some packages stand in for others: `mariadb` for `mysql`, `rust-bin` for
-`rust`. cpk reads them from `/etc/cpk.aliases`, one `provider: original`
+`rust`. cpk reads them from `/etc/cpk/aliases`, one `provider: original`
 pair per line. `make install` puts a default one there with the usual
 ones; edit it to suit your system (add, change or remove lines), or remove
 the file to have no aliases at all:
@@ -778,6 +778,14 @@ cpk installs `mariadb` instead. `cpk index` reads the same file on the
 machine it runs on, so it does not warn about `mysql` when the repository
 has `mariadb`. The file is optional and local: repositories do not publish
 aliases.
+
+Up to cpk 0.6 the file was `/etc/cpk.aliases`, which is no longer read.
+Upgrading the package removes it, so if you edited it, save it first:
+
+```sh
+sudo cp /etc/cpk.aliases /root/cpk.aliases      # before upgrading cpk
+sudo cp /root/cpk.aliases /etc/cpk/aliases      # after
+```
 
 
 ## Recipes

@@ -1,4 +1,4 @@
-# /etc/cpk.aliases: packages that stand in for others, one
+# /etc/cpk/aliases: packages that stand in for others, one
 # "provider: original" pair per line. A dependency on <original> is
 # satisfied by an installed <provider>, and <provider> is installed when
 # the repository has no <original>. Edit it to suit this system; see

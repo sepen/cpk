@@ -46,11 +46,11 @@ cpk_LDADD = $(LIBARCHIVE_LIBS) $(LIBCURL_LIBS)
 
 sysconfdir = /etc
 sysconf_DATA = cpk.conf
-dist_sysconf_DATA = cpk.aliases
 
-# Public key of the default repository (cpk_repo_url in cpk.conf)
+# Package aliases, and the public key of the default repository
+# (cpk_repo_url in cpk.conf)
 cpkconfdir = $(sysconfdir)/cpk
-dist_cpkconf_DATA = repo.pub
+dist_cpkconf_DATA = aliases repo.pub
 
 man_MANS     = man/cpk.1
 EXTRA_DIST   = $(man_MANS) cpk.conf.in

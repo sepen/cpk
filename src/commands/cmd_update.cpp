@@ -70,7 +70,7 @@ static bool read_index_labels(const std::string& index_file,
 }
 
 // cpk 0.5 kept a copy of the repository's CPKALIASES here; aliases now come
-// from /etc/cpk.aliases only.
+// from /etc/cpk/aliases only.
 static void remove_old_aliases() {
     std::error_code ec;
     fs::remove(CPK_HOME_DIR + "/CPKALIASES", ec);
