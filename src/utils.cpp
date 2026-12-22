@@ -374,8 +374,8 @@ void print_help_update() {
     print_message("  Download CPKINDEX from the repository (embeds each port's .cpk and deps)");
     print_message("  .cpk.info metadata (description/URL) is fetched on demand, not here");
     print_message("  Summary lists new and updated packages by diffing the previous CPKINDEX");
-    print_message("  With cpk_repo_sign true, also download .signature and keep the previous");
-    print_message("  index unless it verifies with cpk_repo_key (default /etc/cpk/repo.pub)");
+    print_message("  Also download CPKSIGNATURE and keep the previous index unless it verifies with");
+    print_message("  cpk_repo_key (default /etc/cpk/repo.pub); not with cpk_repo_sign false");
     print_message("\nExamples:");
     print_message("  cpk update");
     print_general_options();
@@ -521,7 +521,7 @@ void print_help_upgrade() {
 void print_help_clean() {
     print_message("Usage: cpk clean");
     print_message("\nDescription:");
-    print_message("  As root: clean cpk_home_dir except CPKINDEX and CPKINDEX.signature");
+    print_message("  As root: clean cpk_home_dir except CPKINDEX and CPKSIGNATURE");
     print_message("  Otherwise: clean user cache (~/.cpk)");
     print_message("\nExamples:");
     print_message("  cpk clean");
@@ -534,7 +534,7 @@ void print_help_index() {
     print_message("  Create CPKINDEX for a local repository");
     print_message("  Warn about dependencies that no package in the repository provides,");
     print_message("  counting those a package provides through /etc/cpk.aliases");
-    print_message("  With --key, sign it: .signature lists the SHA256 of CPKINDEX and every .cpk");
+    print_message("  With --key, sign it: CPKSIGNATURE lists the SHA256 of CPKINDEX and every .cpk");
     print_message("\nArguments:");
     print_message("  <repo>                   Path to repository directory");
     print_message("\nOptions:");
@@ -1406,7 +1406,7 @@ bool generate_cpk_index(const fs::path &repo_dir) {
     return true;
 }
 
-const std::string CPK_SIGNATURE_FILE = ".signature";
+const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
 
 bool sign_repository(const fs::path& repo_dir, const std::string& seckey) {
     if (!find_in_path("signify")) {
@@ -1489,7 +1489,7 @@ std::map<std::string, std::string> read_signed_checksums(const std::string& path
 }
 
 std::string get_signed_index_path() {
-    return CPK_HOME_DIR + "/CPKINDEX.signature";
+    return CPK_HOME_DIR + "/CPKSIGNATURE";
 }
 
 // Function to get system architecture

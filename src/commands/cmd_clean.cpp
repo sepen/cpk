@@ -12,7 +12,7 @@ int cmd_clean(const std::vector<std::string>& args) {
     if (fs::exists(cache_dir) && fs::is_directory(cache_dir)) {
         // Iterate over directory contents and remove them
         for (const auto& entry : fs::directory_iterator(cache_dir)) {
-            if (entry.path().filename() == "CPKINDEX" || entry.path().filename() == "CPKINDEX.signature") {
+            if (entry.path().filename() == "CPKINDEX" || entry.path().filename() == "CPKSIGNATURE") {
                 continue;
             }
             fs::remove_all(entry);

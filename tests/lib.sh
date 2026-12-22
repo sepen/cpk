@@ -54,6 +54,7 @@ cpk_install_root     /
 cpk_pkgmk_cmd        pkgmk
 cpk_pkgadd_cmd       pkgadd
 cpk_pkgrm_cmd        pkgrm
+cpk_repo_sign        false
 cpk_color_mode       false
 cpk_verbose_mode     false
 CONF
@@ -75,7 +76,7 @@ bump_release() {
     publish
 }
 
-# Publish what is built under $PORTS into $REPO and rebuild CPKINDEX.
+# Publish what is built under $PORTS into $REPO, unsigned, and rebuild CPKINDEX.
 publish() {
     if ! "$CPK" -c "$CONF" archive "$PORTS" "$REPO" >"$OUT" 2>&1 ||
        ! "$CPK" -c "$CONF" index "$REPO" >>"$OUT" 2>&1; then

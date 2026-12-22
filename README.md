@@ -36,8 +36,8 @@ and rebuilt, from what was downloaded, with no separate source package.
   ([recipe](#go-back-to-an-older-version)).
 - **Architecture-aware**: packages for another architecture are refused.
 - **Easy to publish**: `cpk archive` and `cpk index` make a repository.
-- **Signed repositories** (optional): with `cpk_repo_sign true`, cpk only
-  installs packages the repository's owner signed
+- **Signed repositories**: cpk only installs packages the repository's owner
+  signed, unless you turn the check off
   ([details](#signed-repositories)).
 
 pkgutils (`pkgadd`, `pkgrm`, `pkgmk`) does the actual work, and cpk reads
@@ -118,11 +118,11 @@ download fails, or what comes back lists no packages, the previous index is
 kept. From the second run on it also lists the packages that are new or
 have a new version.
 
-With [`cpk_repo_sign true`](#signed-repositories) it also downloads the
-repository's `.signature`, checks it with `cpk_repo_key` and checks that it
-lists the checksum of the new `CPKINDEX`. If any of that fails, the previous
-index is kept. With `false`, the default, it only warns that the signature
-is not checked.
+It also downloads the repository's `CPKSIGNATURE`, checks it with
+`cpk_repo_key` and checks that it lists the checksum of the new `CPKINDEX`.
+If any of that fails, the previous index is kept. With
+[`cpk_repo_sign false`](#signed-repositories) it only warns that the
+signature is not checked.
 
 ```
 $ sudo cpk update
@@ -231,9 +231,9 @@ installed package stands in for ([aliases](#package-aliases)) is not
 installed; one missing from the index is replaced by the package that
 stands in for it. For each package cpk
 downloads the `.cpk`, checks its SHA256 (a package it cannot verify is
-never installed) against the signed index with
-[`cpk_repo_sign true`](#signed-repositories), or else against the
-`checksum` in its `.cpk.info`, runs the
+never installed) against the repository's
+[signature](#signed-repositories), or against the `checksum` in its
+`.cpk.info` with `cpk_repo_sign false`, runs the
 port's `pre-install` script, calls `pkgadd`, runs `post-install` and prints
 the port's `README`. Packages built for another architecture are refused.
 A package in [`cpk_build_list`](#packages-built-locally), or a dependency
@@ -451,9 +451,8 @@ $ cpk verify vim
 cpk clean
 ```
 
-As root, empties `cpk_home_dir` except `CPKINDEX` and
-`CPKINDEX.signature`. As any other user,
-empties the user cache (`~/.cpk`).
+As root, empties `cpk_home_dir` except `CPKINDEX` and `CPKSIGNATURE`. As any
+other user, empties the user cache (`~/.cpk`).
 
 ```
 $ sudo cpk clean
@@ -500,28 +499,24 @@ Warning: libxcrypt is not in the repository (needed by python3, shadow, sysvinit
 ```
 
 With `--key`, it also signs the repository with that
-[signify](https://man.openbsd.org/signify) secret key: `<repo>/.signature`
+[signify](https://man.openbsd.org/signify) secret key: `<repo>/CPKSIGNATURE`
 lists the SHA256 of `CPKINDEX` and of every `.cpk`, in the same format as
-a port's `.signature`. Hosts with
-[`cpk_repo_sign true`](#signed-repositories) and the matching public key
-then refuse an index or a package that does not match it. Run `cpk index --key` again after every change to the
-repository; without `--key`, `cpk index` removes the old `.signature`,
-which no longer matches.
+a port's `.signature`. Hosts with the matching public key then refuse an
+index or a package that does not match it, and by default they refuse an
+[unsigned repository](#signed-repositories). Run
+`cpk index --key` again after every change to the repository, and publish
+`CPKSIGNATURE` with the other files; without `--key`, `cpk index` removes the
+old `CPKSIGNATURE`, which no longer matches.
 
 ```
 $ signify -G -p repo.pub -s repo.sec
 $ cpk index /srv/cpk/3.8/x86_64 --key repo.sec
 ==> Generated CPKINDEX in /srv/cpk/3.8/x86_64
-==> Signed it in /srv/cpk/3.8/x86_64/.signature
+==> Signed it in /srv/cpk/3.8/x86_64/CPKSIGNATURE
 ```
 
 [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md#signing-the-repository) explains how
 to generate the key pair and look after it.
-
-The web server must serve `.signature`: many configurations refuse files
-whose name starts with a dot (for example nginx's `location ~ /\.
-{ deny all; }`), and GitHub Pages needs a `.nojekyll` file. Copy the
-repository with `rsync -a dir/`, not `dir/*`, which leaves dotfiles out.
 
 
 ## Options
@@ -557,7 +552,7 @@ over it.
 | `cpk_fakeroot_cmd` | `fakeroot` | fakeroot command `cpk build` runs pkgmk under, as a user |
 | `cpk_build_log` | `failed` | `failed`: remove `build.log` after a successful build; `keep`: keep it |
 | `cpk_build_list` | (empty) | Packages built on this system, never installed from the repository ([details](#packages-built-locally)) |
-| `cpk_repo_sign` | `false` | `true`: only use an index and packages the repository signed ([details](#signed-repositories)) |
+| `cpk_repo_sign` | `true` | `true`: only use an index and packages the repository signed; `false`: do not check (needed for an unsigned repository) ([details](#signed-repositories)) |
 | `cpk_repo_key` | `/etc/cpk/repo.pub` | Public key to check that signature with |
 | `cpk_color_mode` | `false` | Color the output (same as `--color`) |
 | `cpk_verbose_mode` | `false` | Verbose output (same as `--verbose`) |
@@ -586,23 +581,25 @@ with the `pkgadd` command it prints.
 
 ### Signed repositories
 
-Checking signatures is off by default, and `cpk update` warns about it. To
-only use what the repository's owner [signed](#index), turn it on in
-`/etc/cpk.conf` and run `sudo cpk update`:
+By default cpk only uses an index and packages the repository's owner
+[signed](#index):
 
 ```
 cpk_repo_sign        true
 cpk_repo_key         /etc/cpk/repo.pub
 ```
 
-This needs `signify`, which cpk does not use for the repository otherwise.
+This needs `signify`.
 
-- `cpk update` refuses an index whose `.signature` is missing, does not
+- `cpk update` refuses an index whose `CPKSIGNATURE` is missing, does not
   verify with the key, or does not list the index's checksum, and keeps the
   previous one.
 - `cpk install`, `upgrade`, `download` and `build` check every `.cpk`
-  against the checksum in that signature, instead of the one in its
-  `.cpk.info`.
+  against the checksum in that signature.
+
+To use a repository that is not signed, set `cpk_repo_sign false`: cpk then
+checks each `.cpk` against the `checksum` in its `.cpk.info`, does not need
+`signify`, and every `cpk update` warns that the signature is not checked.
 
 `/etc/cpk/repo.pub` comes with cpk and is the key of
 [cpk.user.ninja](https://cpk.user.ninja/). For another repository, point
@@ -633,7 +630,7 @@ Other lines are plain. Colors are off unless `--color` or
 | `/etc/cpk.aliases` | Package aliases; installed with defaults, yours to edit ([details](#package-aliases)) |
 | `<cpk_install_root>/var/lib/pkg/db` | pkgutils package database, read to know what is installed |
 | `/var/lib/cpk/CPKINDEX` | Index of available packages (in `cpk_home_dir`) |
-| `/var/lib/cpk/CPKINDEX.signature` | The repository's `.signature`, verified by `cpk update` with [`cpk_repo_sign true`](#signed-repositories) |
+| `/var/lib/cpk/CPKSIGNATURE` | The repository's signature, verified by `cpk update` ([details](#signed-repositories)) |
 | `/etc/cpk/repo.pub` | Public key of cpk.user.ninja (`cpk_repo_key`) |
 | `/var/lib/cpk/<name>/<version>/` | Extracted packages: package file, Pkgfile, scripts, README |
 | `~/.cpk/` | Cache for commands run as a user, and where `cpk build` builds |

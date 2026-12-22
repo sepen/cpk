@@ -33,9 +33,9 @@ Download the index of available packages (\fBCPKINDEX\fR) from
 \fBcpk_repo_url\fR into \fBcpk_home_dir\fR. If the download fails, or what
 comes back lists no packages, the previous index is kept. Prints the number
 of available packages and, when there was a previous index, the packages
-that are new or have a new version. With \fBcpk_repo_sign true\fR it also
-downloads the repository's \fB.signature\fR and keeps the previous index
-unless the signature verifies with \fBcpk_repo_key\fR and lists the
+that are new or have a new version. Unless \fBcpk_repo_sign\fR is
+\fBfalse\fR, it also downloads the repository's \fBCPKSIGNATURE\fR and
+keeps the previous index unless the signature verifies with \fBcpk_repo_key\fR and lists the
 checksum of the new index.
 .TP
 .B search \fItext\fR
@@ -153,7 +153,7 @@ with the public keys in \fI/etc/ports/\fR. Succeeds if any key verifies it.
 .TP
 .B clean
 As root, empty \fBcpk_home_dir\fR except \fBCPKINDEX\fR and
-\fBCPKINDEX.signature\fR; as any other
+\fBCPKSIGNATURE\fR; as any other
 user, empty \fI$HOME/.cpk\fR.
 .TP
 .B archive \fIportsdir repo\fR
@@ -176,10 +176,9 @@ provides through \fI/etc/cpk.aliases\fR (see \fBPACKAGE ALIASES\fR)
 counts as present. A \fB.cpk\fR without a \fB.cpk.info\fR gets one,
 written from its port. With \fB\-\-key\fR, sign the repository with that
 .BR signify (1)
-secret key: \fIrepo\fB/.signature\fR lists the SHA256 of \fBCPKINDEX\fR
+secret key: \fIrepo\fB/CPKSIGNATURE\fR lists the SHA256 of \fBCPKINDEX\fR
 and of every \fB.cpk\fR, like a port's \fB.signature\fR. Without it, an
-old \fB.signature\fR, which no longer matches, is removed. The web server
-must serve files whose name starts with a dot.
+old \fBCPKSIGNATURE\fR, which no longer matches, is removed.
 .TP
 .B help \fR[\fIcommand\fR]
 Show the help, or the detailed help of \fIcommand\fR.
@@ -243,13 +242,13 @@ dependency. Build them with \fBbuild\fR and install them with
 \fBpkgadd\fR.
 .TP
 .B cpk_repo_sign
-\fBtrue\fR to only use an index and packages the repository signed:
+\fBtrue\fR (default) to only use an index and packages the repository signed:
 \fBupdate\fR refuses an index without a valid signature, and
 \fBinstall\fR, \fBupgrade\fR, \fBdownload\fR and \fBbuild\fR check each
 \fB.cpk\fR against that signature instead of its \fB.cpk.info\fR. It needs
 .BR signify (1).
-With \fBfalse\fR (default), \fBupdate\fR warns that the signature is not
-checked.
+With \fBfalse\fR, needed for a repository that is not signed, \fBupdate\fR
+warns that the signature is not checked.
 .TP
 .B cpk_repo_key
 Public
@@ -322,9 +321,9 @@ Index of available packages (in \fBcpk_home_dir\fR). One line per package:
 \fIname\fB#\fIversion\-release\fB.\fIarch\fB.cpk: \fIdep1 dep2\fR.
 Non\-root users need read access to it.
 .TP
-.I /var/lib/cpk/CPKINDEX.signature
-The repository's \fB.signature\fR, verified by \fBupdate\fR with
-\fBcpk_repo_sign true\fR. Packages are checked against it.
+.I /var/lib/cpk/CPKSIGNATURE
+The repository's signature, verified by \fBupdate\fR unless
+\fBcpk_repo_sign\fR is \fBfalse\fR. Packages are checked against it.
 .TP
 .I /etc/cpk/repo.pub
 Public key of cpk.user.ninja (\fBcpk_repo_key\fR).

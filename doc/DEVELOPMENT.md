@@ -75,6 +75,9 @@ cpk_home_dir         /opt/cpk/tmp
 
 # Root directory where packages will be installed
 cpk_install_root     /opt/cpk/sysroot
+
+# Do not check the repository's signature, which needs signify
+cpk_repo_sign        false
 ```
 
 and try some commands:
@@ -194,13 +197,13 @@ To sign, also mount the keys in the container that holds the repository
 ```shell
 cpk index /cpk-repo --key /keys/repo.sec
 # Check the result against the public key
-cd /cpk-repo && signify -C -p /keys/repo.pub -x .signature
+cd /cpk-repo && signify -C -p /keys/repo.pub -x CPKSIGNATURE
 ```
 
-Publish `.signature` with the other files. A new key only reaches users with
+Publish `CPKSIGNATURE` with the other files. A new key only reaches users with
 a new version of cpk: `pkgadd` keeps their `/etc/cpk/repo.pub` until they
-accept the new one with `rejmerge`, and until then `cpk update` fails for
-those with `cpk_repo_sign true`.
+accept the new one with `rejmerge`, and until then `cpk update` fails unless
+they set `cpk_repo_sign false`.
 
 ### IMPORTANT: Note on containers and overlayfs
 

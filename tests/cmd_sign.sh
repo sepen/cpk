@@ -3,18 +3,18 @@
 . "${srcdir:-.}/tests/lib.sh"
 setup_repo
 
-no_stored_signature() { [ ! -e "$HOME_DIR/CPKINDEX.signature" ]; }
-no_leftovers() { [ ! -e "$HOME_DIR/CPKINDEX.new" ] && [ ! -e "$HOME_DIR/CPKINDEX.signature.new" ]; }
+no_stored_signature() { [ ! -e "$HOME_DIR/CPKSIGNATURE" ]; }
+no_leftovers() { [ ! -e "$HOME_DIR/CPKINDEX.new" ] && [ ! -e "$HOME_DIR/CPKSIGNATURE.new" ]; }
 sign() { cpk index "$REPO" --key "$SECKEY"; }
 
 # cpk index --key
 sign
-check "index --key says where it signed" output_has "Signed it in $REPO/.signature"
+check "index --key says where it signed" output_has "Signed it in $REPO/CPKSIGNATURE"
 check "index --key exits 0" exited_ok
-check "the signature lists the index" grep -q '^SHA256 (CPKINDEX) = ' "$REPO/.signature"
-check "the signature lists every .cpk" [ "$(grep -c '^SHA256 (.*\.cpk) = ' "$REPO/.signature")" -eq 3 ]
+check "the signature lists the index" grep -q '^SHA256 (CPKINDEX) = ' "$REPO/CPKSIGNATURE"
+check "the signature lists every .cpk" [ "$(grep -c '^SHA256 (.*\.cpk) = ' "$REPO/CPKSIGNATURE")" -eq 3 ]
 check "signify checks it like a port's .signature" \
-    sh -c "cd '$REPO' && signify -q -C -p '$PUBKEY' -x .signature CPKINDEX cpk-test-lib#*.cpk"
+    sh -c "cd '$REPO' && signify -q -C -p '$PUBKEY' -x CPKSIGNATURE CPKINDEX cpk-test-lib#*.cpk"
 check "index --key leaves no temporary files" [ -z "$(ls -A "$REPO" | grep -e '\.msg$' -e '\.tmp$')" ]
 
 cpk index "$REPO" --key "$WORK/nokey.sec"
@@ -25,18 +25,29 @@ cpk index "$REPO" --key
 check "index --key without a file prints its usage" output_has "Usage: cpk index <repo> [--key <file.sec>]"
 
 cpk index "$REPO"
-check "index without --key removes the old signature" [ ! -e "$REPO/.signature" ]
+check "index without --key removes the old signature" [ ! -e "$REPO/CPKSIGNATURE" ]
 check "index without --key says why it removed it" output_has "no longer matches CPKINDEX"
 
-# cpk_repo_sign is false by default: nothing is checked, signify is not
-# needed, and every update warns.
+# cpk_repo_sign is true by default: without it in cpk.conf, update refuses an
+# unsigned repository.
 conf_set cpk_repo_key "$PUBKEY"
+sed -i '/^cpk_repo_sign /d' "$CONF"
 cpk update
-check "update does not need a signature by default" exited_ok
+check "update refuses an unsigned repository by default" exited_failed
+check "update says how to use an unsigned repository" output_has "cpk_repo_sign false uses it unsigned"
+sign
+cpk update
+check "update accepts a signed repository by default" exited_ok
+cpk index "$REPO"
+
+# With false nothing is checked, signify is not needed, and every update warns.
+conf_set cpk_repo_sign false
+cpk update
+check "update with cpk_repo_sign false does not need a signature" exited_ok
 check "update warns that the signature is not checked" output_has "cpk_repo_sign is false; the repository's signature is not checked"
 cpk update
 check "every update warns again" output_has "cpk_repo_sign is false"
-check "update stores no signature by default" no_stored_signature
+check "update stores no signature with cpk_repo_sign false" no_stored_signature
 
 # cpk_repo_sign true and an unsigned repository: update refuses the index.
 cp "$HOME_DIR/CPKINDEX" "$WORK/CPKINDEX.before"
@@ -51,7 +62,7 @@ check "a refused index leaves no partial download" no_leftovers
 sign
 cpk update
 check "update accepts a signed repository" exited_ok
-check "update stores the verified signature" cmp -s "$HOME_DIR/CPKINDEX.signature" "$REPO/.signature"
+check "update stores the verified signature" cmp -s "$HOME_DIR/CPKSIGNATURE" "$REPO/CPKSIGNATURE"
 
 cpk install cpk-test-app
 check "install with signing installs from the signed index" installed cpk-test-app
@@ -70,7 +81,7 @@ cp "$WORK/lib.info.orig" "$info"
 pkgrm cpk-test-lib
 
 cpk clean
-check "clean keeps the verified signature" [ -f "$HOME_DIR/CPKINDEX.signature" ]
+check "clean keeps the verified signature" [ -f "$HOME_DIR/CPKSIGNATURE" ]
 
 tamper_cpk cpk-test-lib
 cpk install cpk-test-lib
@@ -102,7 +113,7 @@ sign
 cpk update
 
 # The verified signature is gone (e.g. removed by hand): install refuses.
-rm "$HOME_DIR/CPKINDEX.signature"
+rm "$HOME_DIR/CPKSIGNATURE"
 cpk install cpk-test-lib
 check "install without a verified signature fails" not_installed cpk-test-lib
 check "install without a verified signature says to update" output_has "run cpk update"
@@ -110,7 +121,7 @@ cpk update
 
 # A value that is neither true nor false must not turn the check off.
 conf_set cpk_repo_sign yes
-rm -f "$REPO/.signature"
+rm -f "$REPO/CPKSIGNATURE"
 cpk update
 check "a mistyped cpk_repo_sign still checks the signature" exited_failed
 check "a mistyped cpk_repo_sign is reported" output_has "neither true nor false"

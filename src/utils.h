@@ -66,7 +66,7 @@ bool generate_cpk_index(const fs::path &repo_dir);
 // The repository signature: a signify list of SHA256 checksums of CPKINDEX
 // and every .cpk, with the message embedded (like a port's .signature).
 extern const std::string CPK_SIGNATURE_FILE;
-// Write <repo>/.signature, signed with the signify secret key seckey.
+// Write <repo>/CPKSIGNATURE, signed with the signify secret key seckey.
 bool sign_repository(const fs::path& repo_dir, const std::string& seckey);
 // The repository's public key (cpk_repo_key) into key, or "" when
 // cpk_repo_sign is false. False when it is true and the key or signify is missing.
@@ -75,7 +75,7 @@ bool repository_key(std::string& key);
 bool verify_signature(const std::string& key, const std::string& signature, const std::string& msg_out);
 // file -> SHA256 from the "SHA256 (file) = hash" lines of a signature or its message.
 std::map<std::string, std::string> read_signed_checksums(const std::string& path);
-// The verified signature of the system index (cpk_home_dir/CPKINDEX.signature).
+// The verified signature of the system index (cpk_home_dir/CPKSIGNATURE).
 std::string get_signed_index_path();
 // CPKINDEX line format (required): "name#ver-rel.arch.cpk: dep1 dep2" (deps may be empty)
 bool cpk_index_line_valid(const std::string& index_line);

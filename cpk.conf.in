@@ -28,12 +28,12 @@ cpk_build_log        failed
 #cpk_build_list       llvm mesa xorg-server
 
 # Only use an index and packages signed by the repository (needs
-# signify). When false, cpk update warns that the signature is not checked
-#cpk_repo_sign        false
+# signify). With false, cpk update warns that the signature is not checked
+cpk_repo_sign        true
 
 # Public signify key of cpk_repo_url, to check that signature with
 # (/etc/cpk/repo.pub is the key of cpk.user.ninja)
-#cpk_repo_key         /etc/cpk/repo.pub
+cpk_repo_key         /etc/cpk/repo.pub
 
 # Show color output messages
 cpk_color_mode       false

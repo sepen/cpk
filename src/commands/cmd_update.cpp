@@ -75,7 +75,7 @@ static void remove_old_aliases() {
     fs::remove(CPK_HOME_DIR + "/CPKALIASES", ec);
 }
 
-// Download the repository's .signature into signed_index, check it with key
+// Download the repository's CPKSIGNATURE into signed_index, check it with key
 // and that it lists the checksum of the downloaded index.
 static bool fetch_index_signature(const std::string& index_file, const std::string& signed_index,
                                   const std::string& key, const std::string& keep_note) {
@@ -83,13 +83,9 @@ static bool fetch_index_signature(const std::string& index_file, const std::stri
     long status = 0;
     if (!download_file(url, signed_index, true, false, &status)) {
         std::string reason;
-        if (status == 403) {
-            reason = " (HTTP 403; the server may refuse files whose name starts with a dot)";
-        } else if (status > 0) {
-            reason = " (HTTP " + std::to_string(status) + ")";
-        }
+        if (status > 0) reason = " (HTTP " + std::to_string(status) + ")";
         print_error("Cannot download " + url_decode(url) + reason +
-                    "; cpk_repo_sign is true, so the repository must be signed" + keep_note);
+                    "; cpk_repo_sign is true, so the repository must be signed (cpk_repo_sign false uses it unsigned)" + keep_note);
         return false;
     }
     const std::string message = signed_index + ".msg";
