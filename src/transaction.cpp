@@ -13,7 +13,7 @@
 
 std::string command_line_of(const std::string& command, const std::vector<std::string>& args) {
     std::string line = "cpk ";
-    if (CPK_INSTALL_ROOT != "/") line += "-r " + CPK_INSTALL_ROOT + " ";
+    if (config.install_root != "/") line += "-r " + config.install_root + " ";
     line += command;
     for (const auto& arg : args) line += " " + arg;
     return line;
@@ -34,8 +34,8 @@ static bool write_all(int fd, const std::string& text) {
 
 SystemLock::SystemLock(const std::string& command) : fd_(-1) {
     std::error_code ec;
-    fs::create_directories(CPK_HOME_DIR, ec);
-    const std::string path = CPK_HOME_DIR + "/" + CPK_LOCK_FILE;
+    fs::create_directories(config.home_dir, ec);
+    const std::string path = config.home_dir + "/" + CPK_LOCK_FILE;
     // O_CLOEXEC: a daemon started by a post-install script must not keep it.
     const int fd = open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
     if (fd < 0) {
@@ -70,7 +70,7 @@ SystemLock::~SystemLock() {
 }
 
 std::string unfinished_path() {
-    return CPK_INSTALL_ROOT + (CPK_INSTALL_ROOT.empty() || CPK_INSTALL_ROOT.back() != '/' ? "/" : "") +
+    return config.install_root + (config.install_root.empty() || config.install_root.back() != '/' ? "/" : "") +
            "var/lib/pkg/cpk.unfinished";
 }
 

@@ -46,7 +46,7 @@ int cmd_diff(const std::vector<std::string>& args) {
     // Common on a system built from ports, which runs ahead of the
     // repository: a count by default, the list with --verbose.
     if (!newer.empty()) {
-        if (CPK_VERBOSE) {
+        if (config.verbose) {
             print_header("Newer than the index (" + std::to_string(newer.size()) + ")");
             print_columns(newer);
         } else {

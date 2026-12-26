@@ -19,7 +19,7 @@ int cmd_list(const std::vector<std::string>& args) {
     while (lines >> name >> version) {
         rows.push_back({name, version});
     }
-    if (CPK_VERBOSE) {
+    if (config.verbose) {
         print_header("Installed packages (" + std::to_string(rows.size()) + ")");
     }
     print_columns(rows);

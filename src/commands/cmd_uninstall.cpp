@@ -31,14 +31,14 @@ int cmd_uninstall(const std::vector<std::string>& args) {
     const std::string installed_ver = get_installed_version(pkgname);
     print_header("Uninstalling " + pkgname + " " + installed_ver);
 
-    std::vector<std::string> pkgrm_args = { "-r", CPK_INSTALL_ROOT, pkgname };
+    std::vector<std::string> pkgrm_args = { "-r", config.install_root, pkgname };
     std::string pkgrm_output;
 
-    if (CPK_VERBOSE) {
-        print_message(CPK_PKGRM_CMD + " -r " + CPK_INSTALL_ROOT + " " + pkgname);
+    if (config.verbose) {
+        print_message(config.pkgrm_cmd + " -r " + config.install_root + " " + pkgname);
     }
 
-    const int pkgrm_ret = run_command(CPK_PKGRM_CMD, pkgrm_args, &pkgrm_output);
+    const int pkgrm_ret = run_command(config.pkgrm_cmd, pkgrm_args, &pkgrm_output);
     forget_installed_packages();
     if (pkgrm_ret != 0) {
         print_error("Failed to uninstall " + pkgname);

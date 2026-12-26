@@ -19,7 +19,7 @@ extern const std::string NEWLINE;
 // 
 std::string url_encode(const std::string& value);
 std::string url_decode(const std::string& value);
-// Append path under CPK_REPO_URL (avoids "//" when the configured URL ends with "/")
+// Append path under cpk_repo_url (avoids "//" when the configured URL ends with "/")
 std::string cpk_repo_join(const std::string& path_component);
 std::string trim_leading(const std::string& str);
 
@@ -45,7 +45,6 @@ std::string missing_package_message(const std::string &name);
 void print_version();
 void print_help(const std::string& command = "");
 void print_general_options();
-bool load_cpk_config(const std::string &config_file);
 std::string find_package_file(const std::string& directory, const std::string& pkgname, const std::string& pkgver);
 bool find_package(const std::string& package_name, std::string& package, std::string& pkgname, std::string& pkgver, std::string& pkgarch, bool report_missing = false);
 bool parse_cpk_filename(const std::string& filepath, std::string& pkgname, std::string& pkgver, std::string& pkgarch);
@@ -100,7 +99,7 @@ bool read_cpk_port_files(const std::string& cpk_path, const std::vector<std::str
                          std::map<std::string, std::string>& out);
 // One entry per line (.runtime-dependencies, .needed) -> space-separated.
 std::string words_of(const std::string& text);
-// Writable cache (~/.cpk when CPK_HOME_DIR is not writable): .info, .cpk downloads, extracted trees.
+// Writable cache (~/.cpk when cpk_home_dir is not writable): .info, .cpk downloads, extracted trees.
 std::string get_cache_dir();
 std::string get_cache_file(const std::string &filename);
 // System package index (cpk_home_dir/CPKINDEX); read-only commands use this path only.

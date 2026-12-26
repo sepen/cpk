@@ -35,7 +35,7 @@ int cmd_index(const std::vector<std::string>& args) {
         print_error("Key does not exist: " + seckey);
         return 1;
     }
-    if (CPK_VERBOSE) {
+    if (config.verbose) {
         print_header("Generating the index of " + repo_dir.string());
     }
     if (!generate_cpk_index(repo_dir, seckey)) {

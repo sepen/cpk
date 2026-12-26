@@ -137,7 +137,7 @@ int cmd_download(const std::vector<std::string>& args) {
     // those, and show all it said if it fails (or with --verbose, as it goes).
     print_message("Downloading sources");
     std::string output;
-    const int ret = run_command(CPK_PKGMK_CMD, {"-do"}, &output, CPK_VERBOSE > 0);
+    const int ret = run_command(config.pkgmk_cmd, {"-do"}, &output, config.verbose);
     set_working_directory(cwd.string());
     int fetched = 0;
     std::istringstream lines(output);
@@ -154,7 +154,7 @@ int cmd_download(const std::vector<std::string>& args) {
         ++fetched;
     }
     if (ret != 0) {
-        if (!CPK_VERBOSE) std::cout << output << std::flush;
+        if (!config.verbose) std::cout << output << std::flush;
         print_error("Failed to download the sources of " + pkgname + " " + pkgver);
         return 1;
     }

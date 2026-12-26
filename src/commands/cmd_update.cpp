@@ -73,7 +73,7 @@ static bool read_index_labels(const std::string& index_file,
 // from /etc/cpk/aliases only.
 static void remove_old_aliases() {
     std::error_code ec;
-    fs::remove(CPK_HOME_DIR + "/CPKALIASES", ec);
+    fs::remove(config.home_dir + "/CPKALIASES", ec);
 }
 
 // Download the repository's CPKSIGNATURE into signed_index, check it with key
@@ -103,18 +103,18 @@ static bool fetch_index_signature(const std::string& index_file, const std::stri
         print_error("CPKINDEX does not match its signature" + keep_note);
         return false;
     }
-    if (CPK_VERBOSE) print_message("Signature OK with " + key);
+    if (config.verbose) print_message("Signature OK with " + key);
     return true;
 }
 
 int cmd_update(const std::vector<std::string>& args) {
-    if(!fs::is_directory(CPK_HOME_DIR)) {
-        print_error("Home directory does not exist: " + CPK_HOME_DIR);
+    if(!fs::is_directory(config.home_dir)) {
+        print_error("Home directory does not exist: " + config.home_dir);
         return 1;
     }
 
     if (!cpk_is_privileged_process()) {
-        print_error("cpk update must be run as root to refresh the system index under " + CPK_HOME_DIR);
+        print_error("cpk update must be run as root to refresh the system index under " + config.home_dir);
         return 1;
     }
 
@@ -123,7 +123,7 @@ int cmd_update(const std::vector<std::string>& args) {
 
     const std::string index_file = get_cpkindex_path();
     const bool had_index = fs::exists(index_file);
-    if (CPK_VERBOSE) {
+    if (config.verbose) {
         if (!had_index) {
             print_header("Initializing index of available packages");
         }

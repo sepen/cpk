@@ -51,7 +51,7 @@ int cmd_verify(const std::vector<std::string>& args) {
     std::vector<std::string> pkgmk_args = { "-do" };
     std::string pkgmk_output;
 
-    int ret = run_command(CPK_PKGMK_CMD, pkgmk_args, &pkgmk_output, false);
+    int ret = run_command(config.pkgmk_cmd, pkgmk_args, &pkgmk_output, false);
 
     if (ret != 0) {
         print_error("Failed to download missing source files");
