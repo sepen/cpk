@@ -169,7 +169,7 @@ $(pwd)/crux-volume/cpk-repo
   server, and keep a backup: without it, the repository needs a new key.
 - `repo.pub`, the public key, verifies. The one at the top of the source
   tree is the key of cpk.user.ninja, and cpk installs it as
-  `/etc/cpk/repo.pub`.
+  `/etc/cpk/repo.pub`. `misc/install.sh` has a copy: change both.
 
 Generate the pair once, for all the releases and architectures of the
 repository. This does it in a CRUX container and leaves both files in

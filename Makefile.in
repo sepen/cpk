@@ -596,7 +596,7 @@ cpkconfdir = $(sysconfdir)/cpk
 dist_cpkconf_DATA = aliases repo.pub
 man_MANS = man/cpk.1
 EXTRA_DIST = $(man_MANS) cpk.conf.in tap-driver.sh tests/lib.sh \
-	tests/ports tests/elf-ports
+	tests/ports tests/elf-ports misc/install.sh
 bashcompdir = $(datadir)/bash-completion/completions
 dist_bashcomp_DATA = completions/cpk
 zshcompdir = $(datadir)/zsh/site-functions
@@ -628,7 +628,8 @@ dist_check_SCRIPTS = \
               tests/cmd_clean.sh \
               tests/cmd_index.sh \
               tests/cmd_archive.sh \
-              tests/cmd_runtime_deps.sh
+              tests/cmd_runtime_deps.sh \
+              tests/install_script.sh
 
 TESTS = $(dist_check_SCRIPTS)
 LOG_DRIVER = env AM_TAP_AWK='$(AWK)' $(SHELL) $(top_srcdir)/tap-driver.sh
@@ -1608,6 +1609,13 @@ tests/cmd_archive.sh.log: tests/cmd_archive.sh
 tests/cmd_runtime_deps.sh.log: tests/cmd_runtime_deps.sh
 	@p='tests/cmd_runtime_deps.sh'; \
 	b='tests/cmd_runtime_deps.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/install_script.sh.log: tests/install_script.sh
+	@p='tests/install_script.sh'; \
+	b='tests/install_script.sh'; \
 	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
