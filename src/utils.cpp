@@ -13,7 +13,6 @@
 #include <iomanip>
 #include <cstdlib>
 #include <stdexcept>
-#include <regex>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -1148,30 +1147,6 @@ std::vector<std::string> find_public_keys(const std::string& directory) {
 void ensure_directory(const fs::path &dir) {
     if (!fs::exists(dir)) {
         fs::create_directories(dir);
-    }
-}
-
-// Function to get local files from sources list
-std::vector<std::string> filter_local_files(const std::vector<std::string> &sources) {
-    std::vector<std::string> local_files = {"Pkgfile", ".footprint", ".signature", "pre-install", "post-install", "README"};
-    std::regex url_regex("^(https?|ftp)://");
-    for (const auto &item : sources) {
-        if (!std::regex_match(item, url_regex)) {
-            local_files.push_back(item);
-        }
-    }
-    return local_files;
-}
-
-// Function to copy files from source to destination directory
-void copy_files(const fs::path &source_dir, const fs::path &dest_dir, const std::vector<std::string> &files) {
-    create_directory(dest_dir);
-    for (const auto &file : files) {
-        fs::path src = source_dir / file;
-        fs::path dest = dest_dir / file;
-        if (fs::exists(src)) {
-            fs::copy(src, dest, fs::copy_options::overwrite_existing);
-        }
     }
 }
 

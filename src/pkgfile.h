@@ -8,7 +8,10 @@
 struct Pkgfile {
     std::string name, version, release;
     std::string description, url, dependencies;  // "# Description:", "# URL:", "# Depends on:"
-    std::vector<std::string> sources;            // the source=( line as written, unsplit
+    // The entries of source=(), with the variables set before it replaced.
+    // One that only bash can work out, like a-${version%.*}.patch, is left
+    // as written.
+    std::vector<std::string> sources;
 };
 
 Pkgfile parse_pkgfile(const std::string& text);

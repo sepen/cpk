@@ -145,6 +145,28 @@ static bool runtime_info_from_cpk(const fs::path& cpk_path, RuntimeInfo& info) {
     return true;
 }
 
+// Copy the port's own files: the usual ones it has, and those in source=()
+// that are not downloaded (patches, rc scripts, configuration files).
+static void copy_port_files(const fs::path& port_dir, const fs::path& dest_dir, const Pkgfile& pkgfile) {
+    auto copy = [&](const fs::path& file) {
+        if (!fs::is_regular_file(port_dir / file)) return false;
+        ensure_directory((dest_dir / file).parent_path());
+        fs::copy(port_dir / file, dest_dir / file, fs::copy_options::overwrite_existing);
+        return true;
+    };
+    for (const char* file : {"Pkgfile", ".footprint", ".signature", "pre-install", "post-install", "README"}) {
+        copy(file);
+    }
+    for (const auto& source : pkgfile.sources) {
+        if (source.find("://") != std::string::npos) continue;
+        const fs::path file = source;
+        const bool inside = !file.is_absolute() && std::find(file.begin(), file.end(), "..") == file.end();
+        if (!inside || !copy(file)) {
+            print_warning(pkgfile.name + ": source file " + source + " not found in the port; the .cpk goes without it");
+        }
+    }
+}
+
 int cmd_archive(const std::vector<std::string>& args) {
     if (args.size() != 2) {
         print_message("Usage: cpk archive <prtdir> <repo>");
@@ -213,8 +235,7 @@ int cmd_archive(const std::vector<std::string>& args) {
                     print_message("Packaging " + output_dir.string() + "/" + cpk_filename);
                     fs::path basedir = output_dir / name / version;
                     ensure_directory(basedir);
-                    auto local_files = filter_local_files(pkgfile.sources);
-                    copy_files(package_dir, basedir, local_files);
+                    copy_port_files(package_dir, basedir, pkgfile);
                     fs::copy(package_path, basedir / package, fs::copy_options::overwrite_existing);
                     runtime = runtime_of(package_path, name);
                     have_runtime = true;
