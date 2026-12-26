@@ -81,32 +81,7 @@ On a CRUX system, as root:
 curl -fsSL https://raw.githubusercontent.com/sepen/cpk/main/misc/install.sh | sh
 ```
 
-[`misc/install.sh`](misc/install.sh) installs the cpk package of
-[cpk.user.ninja](https://cpk.user.ninja/) for your CRUX release and
-architecture with `pkgadd`, sets `cpk_repo_url` in `/etc/cpk.conf` and runs
-`cpk update`. It carries the repository's public key, and installs nothing
-unless the signature and the package's checksum are right. It only needs
-what a CRUX system already has.
-
-To read it before running it:
-
-```sh
-curl -fsSLO https://raw.githubusercontent.com/sepen/cpk/main/misc/install.sh
-less install.sh
-sh install.sh
-```
-
-Options go after `sh -s --` in the one-line form, or after `sh install.sh`:
-
-| Option | Meaning |
-|---|---|
-| `--arch <arch>` | Architecture of the repository: `x86_64`, `i686`, `arm64` or `armhf` (default: the one of this system) |
-| `--repo <url>` | Install from [another repository](#build-once-install-everywhere), and use it in `cpk.conf` |
-| `--key <file.pub>` | Public key of that repository. Keep the file: `cpk_repo_key` points to it |
-| `--root <dir>` | Install into another root directory, without running `cpk update` |
-
-If cpk is already installed it changes nothing; upgrade cpk with
-`cpk upgrade cpk`.
+For more information and options, read [`misc/install.sh`](misc/install.sh).
 
 
 ## Quick start
