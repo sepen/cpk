@@ -42,6 +42,11 @@ int cmd_upgrade(const std::vector<std::string>& args) {
     // be recorded with its new version.
     if (!finish_unfinished(command)) return 1;
 
+    if (!cpk_file_readable(get_cpkindex_path())) {
+        cpk_print_missing_index_error();
+        return 1;
+    }
+
     bool failed = false;
     std::vector<InstallRequest> requests;
     std::vector<std::string> packages;

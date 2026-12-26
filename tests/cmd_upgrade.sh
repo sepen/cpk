@@ -57,4 +57,12 @@ cpk install --upgrade cpk-test-lib
 check "install --upgrade <name> says when it is up to date" output_has "cpk-test-lib 1.1-3 is already installed and up-to-date"
 check "install --upgrade <name> up to date does not reinstall" output_lacks "==> Upgrading"
 
+rm "$HOME_DIR/CPKINDEX"
+cpk upgrade
+check "upgrade without an index says so once" [ "$(grep -c 'Package index not found' "$OUT")" -eq 1 ]
+check "upgrade without an index does not say all is up to date" output_lacks "No outdated packages"
+check "upgrade without an index exits non-zero" exited_failed
+cpk upgrade cpk-test-app
+check "upgrade <package> without an index says only that" [ "$(grep -c . "$OUT")" -eq 1 ]
+
 finish
