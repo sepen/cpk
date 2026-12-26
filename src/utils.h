@@ -57,8 +57,6 @@ bool set_working_directory(const std::string& path);
 void print_columns(const std::vector<std::vector<std::string>>& rows);
 std::vector<std::string> find_public_keys(const std::string& directory);
 void ensure_directory(const fs::path &dir);
-std::vector<std::string> filter_local_files(const std::vector<std::string> &sources);
-void copy_files(const fs::path &source_dir, const fs::path &dest_dir, const std::vector<std::string> &files);
 void archive_package_files(const std::string &name, const std::string &version, const std::string &release, const std::string &arch, const fs::path &output_dir);
 // Write <repo>/CPKINDEX and, with the signify secret key seckey, <repo>/CPKSIGNATURE.
 // Both are replaced together at the end: a failure to sign keeps the previous ones.
