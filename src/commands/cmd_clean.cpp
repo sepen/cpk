@@ -8,7 +8,7 @@ int cmd_clean(const std::vector<std::string>& args) {
 
     // As root: clean system cpk home except CPKINDEX, its verified signature
     // and the lock; otherwise clean user cache only.
-    std::string cache_dir = cpk_is_privileged_process() ? CPK_HOME_DIR : get_cache_dir();
+    std::string cache_dir = cpk_is_privileged_process() ? config.home_dir : get_cache_dir();
 
 
     if (fs::exists(cache_dir) && fs::is_directory(cache_dir)) {

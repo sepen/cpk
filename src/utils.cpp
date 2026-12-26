@@ -153,7 +153,7 @@ std::string url_decode(const std::string &value) {
 }
 
 std::string cpk_repo_join(const std::string& path_component) {
-    std::string base = CPK_REPO_URL;
+    std::string base = config.repo_url;
     while (!base.empty() && base.back() == '/') {
         base.pop_back();
     }
@@ -175,7 +175,7 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
         return true;
     }
 
-    if (CPK_VERBOSE) print_header("Downloading " + url_decode(url));
+    if (config.verbose) print_header("Downloading " + url_decode(url));
     
     FILE *fp = fopen(file_path.c_str(), "wb");
     if (fp == nullptr) {
@@ -218,7 +218,7 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
     if (http_status) *http_status = http_code;
     // Check HTTP response code
     if (http_code >= 400) {
-        if (CPK_VERBOSE) {
+        if (config.verbose) {
             print_error("HTTP error " + std::to_string(http_code) + " for " + url_decode(url));
         }
         fs::remove(file_path); // Remove error response file
@@ -238,7 +238,7 @@ bool download_file(const std::string &url, const std::string &file_path, bool ov
 static const std::string UNDERLINE = "\033[4m";
 
 static void print_arrow(const std::string& message, const std::string& color) {
-    if (CPK_COLOR_MODE) {
+    if (config.color) {
         std::cout << color << BOLD << "==>" << NONE << " " << BOLD << message << NONE << std::endl;
     } else {
         std::cout << "==> " << message << std::endl;
@@ -248,7 +248,7 @@ static void print_arrow(const std::string& message, const std::string& color) {
 static void print_labelled(std::ostream& out, const std::string& label, const std::string& color,
                            const std::string& message) {
     std::cout.flush();  // keep stdout and stderr lines in order when both go to one place
-    if (CPK_COLOR_MODE) {
+    if (config.color) {
         out << color << UNDERLINE << label << NONE << ": " << message << std::endl;
     } else {
         out << label << ": " << message << std::endl;
@@ -281,7 +281,7 @@ std::string missing_package_message(const std::string& name) {
 }
 
 std::string bold(const std::string& text) {
-    return CPK_COLOR_MODE ? BOLD + text + NONE : text;
+    return config.color ? BOLD + text + NONE : text;
 }
 
 // Function to show version information
@@ -644,7 +644,7 @@ bool extract_package(const std::string& tar_file, const std::string& dest_dir) {
 
     // Open the archive
     if (archive_read_open_filename(a, tar_file.c_str(), 10240) != ARCHIVE_OK) {
-        if (CPK_VERBOSE > 0) {
+        if (config.verbose) {
             std::cerr << "Error opening archive: " << archive_error_string(a) << std::endl;
         }
         archive_read_free(a);
@@ -654,7 +654,7 @@ bool extract_package(const std::string& tar_file, const std::string& dest_dir) {
     // Read and extract entries
     while (archive_read_next_header(a, &entry) == ARCHIVE_OK) {
         const char* entry_name = archive_entry_pathname(entry);
-        if (CPK_VERBOSE > 0) {
+        if (config.verbose) {
             print_message(std::string("Extracting ") + entry_name);
         }
 
@@ -664,7 +664,7 @@ bool extract_package(const std::string& tar_file, const std::string& dest_dir) {
 
         // Extract keeping mtimes; refuse ".." paths
         if (archive_read_extract(a, entry, ARCHIVE_EXTRACT_TIME | ARCHIVE_EXTRACT_SECURE_NODOTDOT) != ARCHIVE_OK) {
-            if (CPK_VERBOSE > 0) {
+            if (config.verbose) {
                 std::cerr << "Error extracting file: " << archive_error_string(a) << std::endl;
             }
             archive_read_free(a);
@@ -673,75 +673,6 @@ bool extract_package(const std::string& tar_file, const std::string& dest_dir) {
     }
 
     archive_read_free(a);  // Clean up
-    return true;
-}
-
-// Function to load the configuration from the cpk.conf file
-bool load_cpk_config(const std::string& config_file) {
-    std::ifstream file(config_file);
-    if (!file.is_open()) {
-        print_error("Cannot open config file " + config_file);
-        return false;
-    }
-
-    std::string line;
-    while (std::getline(file, line)) {
-        std::istringstream iss(line);
-        std::string key;
-        iss >> key;
-
-        if (key == "cpk_repo_url") {
-            iss >> CPK_REPO_URL;
-        } else if (key == "cpk_home_dir") {
-            iss >> CPK_HOME_DIR;
-        } else if (key == "cpk_install_root") {
-            iss >> CPK_INSTALL_ROOT;
-        } else if (key == "cpk_pkgmk_cmd") {
-            iss >> CPK_PKGMK_CMD;
-        } else if (key == "cpk_pkgadd_cmd") {
-            iss >> CPK_PKGADD_CMD;
-        } else if (key == "cpk_pkgrm_cmd") {
-            iss >> CPK_PKGRM_CMD;
-        } else if (key == "cpk_fakeroot_cmd") {
-            iss >> CPK_FAKEROOT_CMD;
-        } else if (key == "cpk_build_log") {
-            iss >> CPK_BUILD_LOG;
-            if (CPK_BUILD_LOG != "failed" && CPK_BUILD_LOG != "keep") {
-                print_warning("cpk_build_log is '" + CPK_BUILD_LOG + "', which is neither failed nor keep; using failed");
-                CPK_BUILD_LOG = "failed";
-            }
-        } else if (key == "cpk_build_list") {
-            // The rest of the line: package names separated by spaces.
-            CPK_BUILD_LIST.clear();
-            std::string name;
-            while (iss >> name) CPK_BUILD_LIST.push_back(name);
-        } else if (key == "cpk_repo_key") {
-            iss >> CPK_REPO_KEY;
-        } else if (key == "cpk_repo_sign") {
-            std::string sign;
-            iss >> sign;
-            // A typo must not turn the check off.
-            CPK_REPO_SIGN = (sign != "false");
-            if (sign != "true" && sign != "false") {
-                print_warning("cpk_repo_sign is '" + sign + "', which is neither true nor false; using true");
-            }
-        } else if (key == "cpk_pkginfo_cmd") {
-            // No longer used: installed packages are read from the package
-            // database. Accepted so existing configs keep working.
-        } else if (key == "cpk_color_mode") {
-            std::string colors;
-            iss >> colors;
-            CPK_COLOR_MODE = (colors == "true");
-        } else if (key == "cpk_verbose_mode" || key == "cpk_verbose") {
-            // cpk_verbose_mode is the documented key; cpk_verbose is the name
-            // older builds read, still accepted so existing configs keep working.
-            std::string verbose;
-            iss >> verbose;
-            CPK_VERBOSE = (verbose == "true");
-        }
-    }
-
-    file.close();
     return true;
 }
 
@@ -820,7 +751,7 @@ bool execute_script(const std::string& script_path, const std::string& msg) {
         return false;
     }
     // pre-install and post-install scripts do not support alternative installation root
-    if (CPK_INSTALL_ROOT != "/") {
+    if (config.install_root != "/") {
         print_warning("Skipping script " + script_path + " (not supported with alternative root)");
         return true;
     }
@@ -1047,7 +978,7 @@ static void load_installed_packages() {
     if (g_installed_loaded) return;
     g_installed_loaded = true;
     g_installed.clear();
-    const fs::path db = fs::path(CPK_INSTALL_ROOT) / "var/lib/pkg/db";
+    const fs::path db = fs::path(config.install_root) / "var/lib/pkg/db";
     std::ifstream in(db);
     if (!in.is_open()) {
         print_error("Cannot read the package database " + db.string());
@@ -1331,7 +1262,7 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey) {
         std::string deps_str;
         if (!dependencies_from_local_cpk(cpk_path, deps_str)) {
             ++failures;
-            if (CPK_VERBOSE) {
+            if (config.verbose) {
                 print_warning("Could not read the dependencies of " + file);
             }
         }
@@ -1377,16 +1308,16 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey) {
 
 bool repository_key(std::string& key) {
     key.clear();
-    if (!CPK_REPO_SIGN) return true;
-    if (!fs::exists(CPK_REPO_KEY)) {
-        print_error("cpk_repo_sign is true, but the key " + CPK_REPO_KEY + " (cpk_repo_key) does not exist");
+    if (!config.repo_sign) return true;
+    if (!fs::exists(config.repo_key)) {
+        print_error("cpk_repo_sign is true, but the key " + config.repo_key + " (cpk_repo_key) does not exist");
         return false;
     }
     if (!find_in_path("signify")) {
         print_error("cpk_repo_sign is true, but signify is not installed");
         return false;
     }
-    key = CPK_REPO_KEY;
+    key = config.repo_key;
     return true;
 }
 
@@ -1412,7 +1343,7 @@ std::map<std::string, std::string> read_signed_checksums(const std::string& path
 }
 
 std::string get_signed_index_path() {
-    return CPK_HOME_DIR + "/" + CPK_SIGNATURE_FILE;
+    return config.home_dir + "/" + CPK_SIGNATURE_FILE;
 }
 
 // Function to get system architecture
@@ -1557,7 +1488,7 @@ bool fetch_verified_package(const std::string& package, const std::string& packa
         }
         const std::string actual = calculate_file_sha256(package_path);
         if (actual == expected) {
-            if (CPK_VERBOSE) print_message("Checksum OK for " + package);
+            if (config.verbose) print_message("Checksum OK for " + package);
             return true;
         }
         fs::remove(package_path);
@@ -1584,14 +1515,14 @@ std::string merge_dependencies(const std::string& pkgfile_deps, const std::strin
 }
 
 std::string get_cpkindex_path() {
-    return CPK_HOME_DIR + "/" + CPK_INDEX_FILE;
+    return config.home_dir + "/" + CPK_INDEX_FILE;
 }
 
 // /etc/cpk/aliases: which package can stand in for another on this system,
 // one "provider: original" pair per line, meaning a dependency on <original>
 // is satisfied by <provider> (e.g. "mariadb: mysql"). Optional.
 std::string get_aliases_path() {
-    return CPK_ALIASES_FILE;
+    return config.aliases_file;
 }
 
 static std::string trim_spaces(const std::string& text) {
@@ -1653,54 +1584,54 @@ bool package_in_index(const std::string& name) {
     return lookup_cpkindex_deps_by_port(name, deps);
 }
 
-// Writable cache: CPK_HOME_DIR when writable, else ~/.cpk (never used for CPKINDEX).
+// Writable cache: cpk_home_dir when writable, else ~/.cpk (never used for CPKINDEX).
 static std::string resolve_cache_dir() {
-    // Check if we can write to CPK_HOME_DIR
-    if (fs::exists(CPK_HOME_DIR) && fs::is_directory(CPK_HOME_DIR)) {
+    // Check if we can write to cpk_home_dir
+    if (fs::exists(config.home_dir) && fs::is_directory(config.home_dir)) {
         // Try to create a test file to check write permissions
-        std::string test_file = CPK_HOME_DIR + "/.write_test";
+        std::string test_file = config.home_dir + "/.write_test";
         FILE *test_fp = fopen(test_file.c_str(), "w");
         if (test_fp != nullptr) {
             fclose(test_fp);
             fs::remove(test_file);
-            return CPK_HOME_DIR;
+            return config.home_dir;
         }
     } else {
-        // Try to create CPK_HOME_DIR if it doesn't exist
+        // Try to create cpk_home_dir if it doesn't exist
         try {
-            fs::create_directories(CPK_HOME_DIR);
+            fs::create_directories(config.home_dir);
             // Test if we can write
-            std::string test_file = CPK_HOME_DIR + "/.write_test";
+            std::string test_file = config.home_dir + "/.write_test";
             FILE *test_fp = fopen(test_file.c_str(), "w");
             if (test_fp != nullptr) {
                 fclose(test_fp);
                 fs::remove(test_file);
-                return CPK_HOME_DIR;
+                return config.home_dir;
             }
         } catch (const std::exception& e) {
-            // Can't create or write to CPK_HOME_DIR, fall through to user cache
+            // Can't create or write to cpk_home_dir, fall through to user cache
         }
     }
 
-    // If we couldn't use CPK_HOME_DIR, fallback to user cache directory (~/.cpk)
+    // If we couldn't use cpk_home_dir, fallback to user cache directory (~/.cpk)
     const char* home = std::getenv("HOME");
     if (home != nullptr) {
         std::string user_cache = std::string(home) + "/.cpk";
         // Ensure the directory exists
         try {
             fs::create_directories(user_cache);
-            if (CPK_VERBOSE) {
+            if (config.verbose) {
                 print_message("Using user cache directory " + user_cache);
             }
             return user_cache;
         } catch (const std::exception& e) {
-            // If we can't create user cache dir, use CPK_HOME_DIR anyway
-            return CPK_HOME_DIR;
+            // If we can't create user cache dir, use cpk_home_dir anyway
+            return config.home_dir;
         }
     }
 
-    // If all else fails, return CPK_HOME_DIR
-    return CPK_HOME_DIR;
+    // If all else fails, return cpk_home_dir
+    return config.home_dir;
 }
 
 // Memoize: resolve the cache dir once so the write probe and the verbose
@@ -1729,7 +1660,7 @@ bool cpk_is_privileged_process() {
 }
 
 std::string resolve_cpk_metadata_read_path(const std::string& basename) {
-    const std::string sys = CPK_HOME_DIR + "/" + basename;
+    const std::string sys = config.home_dir + "/" + basename;
     if (cpk_file_readable(sys)) {
         return sys;
     }
@@ -1737,7 +1668,7 @@ std::string resolve_cpk_metadata_read_path(const std::string& basename) {
 }
 
 std::string resolve_package_extract_dir(const std::string& pkgname, const std::string& pkgver) {
-    const std::string sys = CPK_HOME_DIR + "/" + pkgname + "/" + pkgver;
+    const std::string sys = config.home_dir + "/" + pkgname + "/" + pkgver;
     if (fs::is_directory(sys) && fs::exists(sys + "/Pkgfile")) {
         return sys;
     }
@@ -1883,7 +1814,7 @@ std::string get_installed_version(const std::string& package_name) {
 }
 
 bool in_build_list(const std::string& name) {
-    return std::find(CPK_BUILD_LIST.begin(), CPK_BUILD_LIST.end(), name) != CPK_BUILD_LIST.end();
+    return std::find(config.build_list.begin(), config.build_list.end(), name) != config.build_list.end();
 }
 
 bool find_in_path(const std::string& command) {

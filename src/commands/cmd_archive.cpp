@@ -28,7 +28,7 @@ struct InstalledPackages {
 
 static InstalledPackages read_package_database() {
     InstalledPackages db;
-    std::ifstream in((fs::path(CPK_INSTALL_ROOT) / "var/lib/pkg/db").string());
+    std::ifstream in((fs::path(config.install_root) / "var/lib/pkg/db").string());
     std::string line, name;
     int field = 0;  // 0: name, 1: version, 2: files
     while (std::getline(in, line)) {
@@ -188,7 +188,7 @@ int cmd_archive(const std::vector<std::string>& args) {
         return runtime_info(package_path, name, db);
     };
 
-    if (CPK_VERBOSE) {
+    if (config.verbose) {
         print_header("Creating .cpk archive(s) from ports in " + ports_dir.string());
     }
 
@@ -208,7 +208,7 @@ int cmd_archive(const std::vector<std::string>& args) {
 
         // Detect known compressed pkg formats
         if ((ends_with(package, ".pkg.tar.gz") || ends_with(package, ".pkg.tar.bz2") || ends_with(package, ".pkg.tar.xz"))) {
-            if (CPK_VERBOSE) {
+            if (config.verbose) {
                 print_message("Processing package file: " + entry.path().string());
             }
 
@@ -228,7 +228,7 @@ int cmd_archive(const std::vector<std::string>& args) {
 
                 // Check if .cpk file already exists
                 if (fs::exists(cpk_path)) {
-                    if (CPK_VERBOSE) {
+                    if (config.verbose) {
                         print_message("Skipping " + cpk_path.string() + " (already exists)");
                     }
                 } else {
@@ -266,7 +266,7 @@ int cmd_archive(const std::vector<std::string>& args) {
                         info.runtime_dependencies = join(runtime.runtime_dependencies);
                         info.needed = join(runtime.needed);
                         if (write_cpk_info(info_path.string(), info)) {
-                            if (CPK_VERBOSE) {
+                            if (config.verbose) {
                                 print_message("Generated " + info_path.string());
                             }
                         } else {
@@ -278,7 +278,7 @@ int cmd_archive(const std::vector<std::string>& args) {
                         failed = true;
                     }
                 } else if (fs::exists(info_path)) {
-                    if (CPK_VERBOSE) {
+                    if (config.verbose) {
                         print_message("Skipping " + info_path.string() + " (already exists)");
                     }
                 }

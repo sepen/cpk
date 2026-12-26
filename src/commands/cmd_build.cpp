@@ -43,7 +43,7 @@ int cmd_build(const std::vector<std::string>& args) {
             return 1;
         }
         mode = BuildMode::Root;
-    } else if (find_in_path(CPK_FAKEROOT_CMD)) {
+    } else if (find_in_path(config.fakeroot_cmd)) {
         mode = BuildMode::Fakeroot;
     } else if (user_namespace_available()) {
         mode = BuildMode::UserNamespace;
@@ -76,43 +76,43 @@ int cmd_build(const std::vector<std::string>& args) {
     std::string how;
     switch (mode) {
     case BuildMode::Fakeroot:
-        command = { CPK_FAKEROOT_CMD, CPK_PKGMK_CMD, "-d" };
-        how = "with " + CPK_FAKEROOT_CMD;
+        command = { config.fakeroot_cmd, config.pkgmk_cmd, "-d" };
+        how = "with " + config.fakeroot_cmd;
         break;
     case BuildMode::UserNamespace:
-        command = { CPK_PKGMK_CMD, "-d" };
+        command = { config.pkgmk_cmd, "-d" };
         how = "in a user namespace";
         break;
     case BuildMode::Root:
-        command = { CPK_PKGMK_CMD, "-d" };
+        command = { config.pkgmk_cmd, "-d" };
         how = "as root";
         break;
     }
 
     const std::string log_path = package_source + "/build.log";
     print_header("Building " + pkgname + " " + pkgver);
-    if (CPK_VERBOSE) {
+    if (config.verbose) {
         std::string line;
         for (const auto& c : command) line += (line.empty() ? "" : " ") + c;
         print_message(line + " (" + how + ", in " + package_source + ")");
     }
     print_message("Build log: " + log_path);
 
-    const int ret = run_logged_command(command, log_path, CPK_VERBOSE, mode == BuildMode::UserNamespace);
+    const int ret = run_logged_command(command, log_path, config.verbose, mode == BuildMode::UserNamespace);
     if (ret != 0) {
-        if (!CPK_VERBOSE) {
+        if (!config.verbose) {
             for (const auto& line : last_lines(log_path, 20)) std::cout << line << "\n";
             std::cout.flush();
         }
         if (mode == BuildMode::UserNamespace && log_mentions_owner_change(log_path)) {
             print_message("Only your own user is mapped in the user namespace; a port that changes "
-                          "file owners needs " + CPK_FAKEROOT_CMD + " (cpk_fakeroot_cmd)");
+                          "file owners needs " + config.fakeroot_cmd + " (cpk_fakeroot_cmd)");
         }
         print_error("Build failed, see " + log_path);
         return 1;
     }
 
-    if (CPK_BUILD_LOG != "keep") {
+    if (config.build_log != "keep") {
         std::error_code ec;
         fs::remove(log_path, ec);
     }
@@ -123,7 +123,7 @@ int cmd_build(const std::vector<std::string>& args) {
         print_message("Package: " + package_file);
         std::string install = cpk_is_privileged_process() ? "" : "sudo ";
         install += "pkgadd ";
-        if (CPK_INSTALL_ROOT != "/") install += "-r " + CPK_INSTALL_ROOT + " ";
+        if (config.install_root != "/") install += "-r " + config.install_root + " ";
         if (is_package_installed(pkgname)) install += "-u ";
         print_message("To install it, run:\n  " + install + package_file);
     }

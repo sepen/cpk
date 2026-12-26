@@ -29,23 +29,6 @@ const std::string CPK_INDEX_FILE = "CPKINDEX";
 const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
 const std::string CPK_LOCK_FILE = ".lock";
 
-std::string CPK_CONF_FILE = "/etc/cpk.conf";
-std::string CPK_ALIASES_FILE = "/etc/cpk/aliases";
-std::string CPK_REPO_URL = "https://cpk.user.ninja";
-std::string CPK_HOME_DIR = "/var/lib/cpk";
-std::string CPK_INSTALL_ROOT = "/";
-std::string CPK_PKGMK_CMD = "pkgmk";
-std::string CPK_PKGADD_CMD = "pkgadd";
-std::string CPK_PKGRM_CMD = "pkgrm";
-std::string CPK_FAKEROOT_CMD = "fakeroot";
-std::string CPK_BUILD_LOG = "failed";
-std::vector<std::string> CPK_BUILD_LIST;
-bool CPK_REPO_SIGN = true;
-std::string CPK_REPO_KEY = "/etc/cpk/repo.pub";
-
-bool CPK_COLOR_MODE = false;
-bool CPK_VERBOSE = false;
-
 int main(int argc, char* argv[]) {
     // Parse command-line arguments
     std::vector<std::string> command_args;
@@ -58,14 +41,14 @@ int main(int argc, char* argv[]) {
         std::string arg = argv[i];
 
         if ((arg == "--config" || arg == "-c") && i + 1 < argc) {
-            CPK_CONF_FILE = argv[++i];  // Increment i after consuming argument
+            config.conf_file = argv[++i];  // Increment i after consuming argument
         } else if ((arg == "--root" || arg == "-r") && i + 1 < argc) {
             cli_install_root = argv[++i];
         } else if ((arg == "--color" || arg == "-C")) {
             cli_color = true;
         } else if ((arg == "--verbose" || arg == "-v")) {
             cli_verbose = true;
-            CPK_VERBOSE = true;  // also before the config, to report a config that fails to load
+            config.verbose = true;  // also before the config, to report a config that fails to load
         } else if (arg == "--help" || arg == "-h") {
             print_help("");
             return 0;
@@ -81,15 +64,15 @@ int main(int argc, char* argv[]) {
     }
 
     // Load the configuration file
-    if (!load_cpk_config(CPK_CONF_FILE)) {
-        if (CPK_VERBOSE) {
-            print_error("Failed to load config file " + CPK_CONF_FILE);
+    if (!load_cpk_config(config.conf_file)) {
+        if (config.verbose) {
+            print_error("Failed to load config file " + config.conf_file);
         }
         return 1;
     }
-    if (!cli_install_root.empty()) CPK_INSTALL_ROOT = cli_install_root;
-    if (cli_color) CPK_COLOR_MODE = true;
-    if (cli_verbose) CPK_VERBOSE = true;
+    if (!cli_install_root.empty()) config.install_root = cli_install_root;
+    if (cli_color) config.color = true;
+    if (cli_verbose) config.verbose = true;
 
     // Get the first argument as the command and the rest as its arguments
     std::string command = command_args[0];

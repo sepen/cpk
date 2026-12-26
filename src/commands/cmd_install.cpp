@@ -66,7 +66,7 @@ static bool visit_for_plan(const std::string& spec,
         if (!providers.empty() && !is_package_installed(spec)) {
             for (const auto& provider : providers) {
                 if (is_package_installed(provider)) {
-                    if (CPK_VERBOSE) {
+                    if (config.verbose) {
                         print_message("Dependency " + spec + " is provided by " + provider + ", which is installed");
                     }
                     done.insert(spec);
@@ -107,7 +107,7 @@ static bool visit_for_plan(const std::string& spec,
         // Not in the index: install a package that stands in for it, if any.
         for (const auto& provider : alias_providers(spec)) {
             if (package_in_index(provider)) {
-                if (CPK_VERBOSE) {
+                if (config.verbose) {
                     print_message("Dependency " + spec + " is provided by " + provider);
                 }
                 visit_stack.erase(spec);
@@ -185,7 +185,7 @@ Resolved resolve_step(const std::string& spec, bool allow_upgrade_if_installed, 
     const std::string system_arch = get_system_architecture();
     if (pkgarch != system_arch) {
         print_error(step.package + " is built for " + pkgarch + ", but this system is " + system_arch +
-                    "; not installing it (check cpk_repo_url in " + CPK_CONF_FILE + ")");
+                    "; not installing it (check cpk_repo_url in " + config.conf_file + ")");
         return Resolved::error;
     }
 
@@ -258,19 +258,19 @@ Applied apply_step(const Step& step) {
         return Applied::unfinished;
     }
 
-    std::vector<std::string> pkgadd_args = { "-r", CPK_INSTALL_ROOT };
+    std::vector<std::string> pkgadd_args = { "-r", config.install_root };
     if (!step.from.empty()) pkgadd_args.push_back("-u");
     if (step.force) pkgadd_args.push_back("-f");
     pkgadd_args.push_back(step.package_file);
 
-    if (CPK_VERBOSE) {
-        std::string command_line = CPK_PKGADD_CMD;
+    if (config.verbose) {
+        std::string command_line = config.pkgadd_cmd;
         for (const auto& a : pkgadd_args) command_line += " " + a;
         print_message(command_line);
     }
 
     std::string pkgadd_output;
-    const int pkgadd_ret = run_command(CPK_PKGADD_CMD, pkgadd_args, &pkgadd_output);
+    const int pkgadd_ret = run_command(config.pkgadd_cmd, pkgadd_args, &pkgadd_output);
     forget_installed_packages();
     // Killed: it may have recorded the package without copying all its files.
     if (pkgadd_ret < 0) return Applied::unfinished;
