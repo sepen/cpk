@@ -31,8 +31,6 @@ int compare_versions(const std::string& v1, const std::string& v2);
 bool download_file(const std::string& url, const std::string &file_path, bool overwrite = false, bool report_errors = true,
                    long* http_status = nullptr);
 bool extract_package(const std::string &tar_file, const std::string &dest_dir);
-bool parse_pkgfile(const std::string &pkgfile_path, std::string &pkgname, std::string &pkgdesc, std::string &pkgurl, std::string &pkgdeps);
-void parse_pkgfile_text(const std::string &text, std::string &pkgname, std::string &pkgdesc, std::string &pkgurl, std::string &pkgdeps);
 int run_command(const std::string& command, const std::vector<std::string>& args, std::string* output, bool show_output = true);
 bool execute_script(const std::string& script_path, const std::string& msg);
 // Output helpers (Homebrew style; see utils.cpp)
@@ -97,10 +95,6 @@ std::string calculate_file_sha256(const std::string &file_path);
 // SHA256: against the signed index when cpk_repo_sign is true, else
 // against the checksum in its .cpk.info. False if it cannot be verified.
 bool fetch_verified_package(const std::string& package, const std::string& package_path);
-bool parse_cpk_info(const std::string &info_file_path, std::string &name, std::string &version, std::string &arch, std::string &description, std::string &url, std::string &dependencies);
-// Every "key: value" field of a .cpk.info, for the optional ones
-// (runtime-dependencies, needed) parse_cpk_info does not return.
-std::map<std::string, std::string> read_cpk_info_fields(const std::string& info_file_path);
 std::string merge_dependencies(const std::string& pkgfile_deps, const std::string& runtime_deps);
 // Files of the port inside a .cpk (<name>/<version-release>/<file>), read
 // without extracting it: file name -> content. False if it cannot be read.

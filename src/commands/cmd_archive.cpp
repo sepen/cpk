@@ -2,6 +2,8 @@
 #include "../utils.h"
 #include "../fs_compat.h"
 #include "../elf_deps.h"
+#include "../cpk_info.h"
+#include "../pkgfile.h"
 #include <algorithm>
 #include <fstream>
 #include <map>
@@ -191,41 +193,12 @@ int cmd_archive(const std::vector<std::string>& args) {
             // Get port source directory and read Pkgfile
             std::string package_prefix = package.substr(0, package.find(".pkg."));
             fs::path package_dir = package_path.parent_path();
-            fs::path pkgfile_path = package_dir / "Pkgfile";
-            std::ifstream pkgfile(pkgfile_path);
-            if (!pkgfile) continue;
+            Pkgfile pkgfile;
+            if (!read_pkgfile((package_dir / "Pkgfile").string(), pkgfile)) continue;
+            const std::string& name = pkgfile.name;
+            const std::string version = pkgfile.version + "-" + pkgfile.release;
 
-            // Parse Pkgfile once to get all needed values
-            std::string name, version, release;
-            std::string pkgdesc, pkgurl, pkgdeps;
-            std::vector<std::string> sources;
-            std::string line;
-            while (std::getline(pkgfile, line)) {
-                // Trim leading/trailing whitespace
-                std::string trimmed_line = line;
-                trimmed_line.erase(0, trimmed_line.find_first_not_of(" \t"));
-                trimmed_line.erase(trimmed_line.find_last_not_of(" \t") + 1);
-
-                if (trimmed_line.find("name=") == 0) {
-                    name = trimmed_line.substr(5);
-                } else if (trimmed_line.find("version=") == 0) {
-                    version = trimmed_line.substr(8);
-                } else if (trimmed_line.find("release=") == 0) {
-                    release = trimmed_line.substr(8);
-                } else if (trimmed_line.find("source=(") == 0) {
-                    std::string source_line = trimmed_line.substr(7, trimmed_line.length() - 8); // Remove 'source=(' and ')'
-                    sources.push_back(source_line);
-                } else if (trimmed_line.find("# Description:") == 0) {
-                    pkgdesc = trimmed_line.substr(14); // Extract after '# Description:'
-                } else if (trimmed_line.find("# URL:") == 0) {
-                    pkgurl = trimmed_line.substr(6); // Extract after '# URL:'
-                } else if (trimmed_line.find("# Depends on:") == 0) {
-                    pkgdeps = trimmed_line.substr(13); // Extract after '# Depends on:'
-                }
-            }
-            pkgfile.close();
-
-            if (package_prefix == name + "#" + version + "-" + release) {
+            if (package_prefix == name + "#" + version) {
                 RuntimeInfo runtime;
                 bool have_runtime = false;
                 std::string cpk_filename = package_prefix + "." + arch + ".cpk";
@@ -238,15 +211,15 @@ int cmd_archive(const std::vector<std::string>& args) {
                     }
                 } else {
                     print_message("Packaging " + output_dir.string() + "/" + cpk_filename);
-                    fs::path basedir = output_dir / name / (version + "-" + release);
+                    fs::path basedir = output_dir / name / version;
                     ensure_directory(basedir);
-                    auto local_files = filter_local_files(sources);
+                    auto local_files = filter_local_files(pkgfile.sources);
                     copy_files(package_dir, basedir, local_files);
                     fs::copy(package_path, basedir / package, fs::copy_options::overwrite_existing);
                     runtime = runtime_of(package_path, name);
                     have_runtime = true;
                     write_runtime_files(basedir, runtime);
-                    archive_package_files(name, version, release, arch, output_dir);
+                    archive_package_files(name, pkgfile.version, pkgfile.release, arch, output_dir);
                 }
 
                 // Generate .cpk.info file (only if .cpk file exists)
@@ -260,20 +233,18 @@ int cmd_archive(const std::vector<std::string>& args) {
                         if (!have_runtime && !runtime_info_from_cpk(cpk_path, runtime)) {
                             runtime = runtime_of(package_path, name);
                         }
-                        // Write .cpk.info file
-                        std::ofstream info_file(info_path);
-                        if (info_file.is_open()) {
-                            info_file << "checksum: " << checksum << "\n";
-                            info_file << "name: " << name << "\n";
-                            info_file << "version: " << version << "-" << release << "\n";
-                            info_file << "arch: " << arch << "\n";
-                            info_file << "description: " << trim_leading(pkgdesc) << "\n";
-                            info_file << "url: " << trim_leading(pkgurl) << "\n";
-                            info_file << "dependencies: " << trim_leading(pkgdeps) << "\n";
-                            info_file << "runtime-dependencies: " << join(runtime.runtime_dependencies) << "\n";
-                            info_file << "needed: " << join(runtime.needed) << "\n";
-                            info_file.close();
-
+                        CpkInfo info;
+                        info.checksum = checksum;
+                        info.name = name;
+                        info.version = version;
+                        info.arch = arch;
+                        info.description = pkgfile.description;
+                        info.url = pkgfile.url;
+                        info.dependencies = pkgfile.dependencies;
+                        info.has_runtime = true;
+                        info.runtime_dependencies = join(runtime.runtime_dependencies);
+                        info.needed = join(runtime.needed);
+                        if (write_cpk_info(info_path.string(), info)) {
                             if (CPK_VERBOSE) {
                                 print_message("Generated " + info_path.string());
                             }

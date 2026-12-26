@@ -3,6 +3,7 @@ AUTOMAKE_OPTIONS = subdir-objects
 bin_PROGRAMS = cpk
 
 cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp src/transaction.cpp \
+              src/pkgfile.cpp src/cpk_info.cpp \
               src/commands/cmd_update.cpp \
               src/commands/cmd_info.cpp \
               src/commands/cmd_deps.cpp \
@@ -21,6 +22,7 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp src/transaction.cpp \
               src/commands/cmd_archive.cpp
 # All headers used by the tree must be listed so `make dist` includes them.
 noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h src/elf_deps.h src/transaction.h \
+              src/pkgfile.h src/cpk_info.h \
               src/commands/cmd_archive.h \
               src/commands/cmd_build.h \
               src/commands/cmd_clean.h \
