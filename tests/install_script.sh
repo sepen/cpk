@@ -97,6 +97,10 @@ check "install picks the newest version (0.10 over 0.9)" root_has 0.10-1
 check "install points cpk.conf at the repository" conf_has cpk_repo_url "file://$REPO/"
 check "install points cpk.conf at the key" conf_has cpk_repo_key "$PUBKEY"
 
+new_root
+install_here --arch "$ARCH-device"
+check "--arch <arch>-<device> installs the package of <arch>" root_has 0.10-1
+
 install_here
 check "a second run changes nothing and exits 0" exited_ok
 check "a second run says cpk is installed" output_has "cpk 0.10-1 is already installed"
@@ -104,18 +108,32 @@ check "a second run says cpk is installed" output_has "cpk 0.10-1 is already ins
 # Which repository it chooses, with commands that answer like other systems.
 mkdir "$WORK/stubs"
 printf '#!/bin/sh\nexit 22\n' > "$WORK/stubs/curl"
+# The installer only uses grep to look for a machine in /proc/cpuinfo:
+# answer with $HARDWARE instead.
+printf '#!/bin/sh\necho "$HARDWARE" | %s "$1" "$2"\n' "$(command -v grep)" > "$WORK/stubs/grep"
+export HARDWARE=
 chooses() {
     printf '#!/bin/sh\necho "%s"\n' "$1" > "$WORK/stubs/crux"
     printf '#!/bin/sh\necho "%s"\n' "$2" > "$WORK/stubs/uname"
     chmod +x "$WORK"/stubs/*
     (PATH="$WORK/stubs:$PATH"; run_installer --root "$ROOT")
-    [ -z "${3:-}" ] || check "'$1' on $2 uses $3" output_has "Repository: https://cpk.user.ninja/$3/"
+    [ -z "${3:-}" ] || check "'$1' on $2${HARDWARE:+ ($HARDWARE)} uses $3" output_has "Repository: https://cpk.user.ninja/$3/"
 }
 new_root
 chooses "CRUX version 3.8" x86_64 3.8/x86_64
 chooses "CRUX-i686 3.8" i686 3.8/i686
 chooses "CRUX-ARM64 version 3.8" aarch64 3.8/arm64
 chooses "CRUX-ARM version 3.8" armv7l 3.8/armhf
+HARDWARE="Hardware : ODROID-XU4"
+chooses "CRUX-ARM version 3.8" armv7l 3.8/armhf
+HARDWARE="Hardware : Genesi Efika MX (Smarttop)"
+chooses "CRUX-ARM version 3.8" armv7l 3.8/armhf-efikamx
+HARDWARE="Hardware : IMAPX200"
+chooses "CRUX-ARM version 3.8" armv6l 3.8/armhf-imapx200
+HARDWARE="Hardware : BCM2835"
+chooses "CRUX-ARM version 3.8" armv6l
+check "another armv6l machine says to use --arch" output_has "choose one with --arch"
+HARDWARE=
 chooses "CRUX version 3.10" x86_64 3.10/x86_64
 chooses "CRUX version 3.8" ppc64
 check "an unknown architecture says to use --arch" output_has "choose one with --arch"

@@ -28,7 +28,8 @@ usage() {
 Usage: install.sh [--arch <arch>] [--repo <url>] [--key <file.pub>] [--root <dir>]
 
   --arch <arch>      Repository architecture (default: this system's):
-                     x86_64, i686, arm64 or armhf
+                     x86_64, i686, arm64, armhf, armhf-efikamx or
+                     armhf-imapx200
   --repo <url>       Install from this repository instead, and use it in
                      cpk.conf (its CPKINDEX must be right under the URL)
   --key <file.pub>   Public signify key of that repository
@@ -42,14 +43,24 @@ die() {
     exit 1
 }
 
-# The names cpk and its repositories use for 'uname -m'. These are the
-# architectures of the sepen/crux-multiarch image.
+# True if the kernel says this machine is a $1, for example "Hardware :
+# Genesi Efika MX (Smarttop)" or "Hardware : IMAPX200".
+machine_is() { grep -qsi "$1" /proc/cpuinfo /proc/device-tree/model; }
+
+# The repository for this system: the architectures of the
+# sepen/crux-multiarch image, and two ARM machines that have a repository of
+# their own, built for their CPU.
 detect_arch() {
     case $(uname -m) in
         x86_64|amd64)  echo x86_64 ;;
         i686)          echo i686 ;;
         aarch64|arm64) echo arm64 ;;
-        armv7l)        echo armhf ;;
+        armv7l)
+            if machine_is efika; then echo armhf-efikamx; else echo armhf; fi ;;
+        armv6l)
+            machine_is imapx200 ||
+                die "no repository for this armv6l machine; choose one with --arch"
+            echo armhf-imapx200 ;;
         *) die "no repository for $(uname -m); choose one with --arch" ;;
     esac
 }
@@ -106,6 +117,8 @@ main() {
         repo=$REPO_BASE/$release/$arch
     fi
     repo=${repo%/}
+    # The packages of armhf-efikamx and armhf-imapx200 are named armhf.
+    arch=${arch%%-*}
 
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
