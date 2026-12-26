@@ -1,5 +1,7 @@
 #include "cpk.h"
 #include "utils.h"
+#include "cpk_info.h"
+#include "pkgfile.h"
 #include <string>
 #include <vector>
 #include "fs_compat.h"
@@ -675,39 +677,6 @@ bool extract_package(const std::string& tar_file, const std::string& dest_dir) {
     return true;
 }
 
-// Function to parse the Pkgfile
-bool parse_pkgfile(const std::string& pkgfile_path, std::string& name, std::string& desc, std::string& url, std::string& deps) {
-    std::ifstream infile(pkgfile_path);
-    if (!infile.is_open()) {
-        return false;
-    }
-    std::stringstream text;
-    text << infile.rdbuf();
-    parse_pkgfile_text(text.str(), name, desc, url, deps);
-    return true;
-}
-
-void parse_pkgfile_text(const std::string& text, std::string& name, std::string& desc, std::string& url, std::string& deps) {
-    std::istringstream infile(text);
-    std::string line;
-    while (std::getline(infile, line)) {
-        // Trim leading/trailing whitespace
-        line.erase(0, line.find_first_not_of(" \t"));
-        line.erase(line.find_last_not_of(" \t") + 1);
-
-        if (line.rfind("name=", 0) == 0) {
-            name = trim_leading(line.substr(5)); // Extract after 'name=' and trim
-        } else if (line.rfind("# Description:", 0) == 0) {
-            desc = trim_leading(line.substr(14)); // Extract after '# Description:' and trim
-        } else if (line.rfind("# URL:", 0) == 0) {
-            url = trim_leading(line.substr(6)); // Extract after '# URL:' and trim
-        } else if (line.rfind("# Depends on:", 0) == 0) {
-            deps = trim_leading(line.substr(13)); // Extract after '# Depends on:' and trim
-        }
-    }
-
-}
-
 // Function to load the configuration from the cpk.conf file
 bool load_cpk_config(const std::string& config_file) {
     std::ifstream file(config_file);
@@ -1258,50 +1227,21 @@ void archive_package_files(const std::string &name, const std::string &version, 
 // missing .cpk.info is written from that port.
 static bool dependencies_from_local_cpk(const fs::path& cpk_path, std::string& deps_str) {
     const std::string info_path = cpk_path.string() + ".info";
-    std::string name, ver, arch, desc, url;
-    if (fs::exists(info_path) && parse_cpk_info(info_path, name, ver, arch, desc, url, deps_str)) {
-        const auto fields = read_cpk_info_fields(info_path);
-        const auto runtime = fields.find("runtime-dependencies");
-        if (runtime != fields.end()) deps_str = merge_dependencies(deps_str, runtime->second);
+    CpkInfo info;
+    if (read_cpk_info(info_path, info)) {
+        deps_str = info.has_runtime ? merge_dependencies(info.dependencies, info.runtime_dependencies)
+                                    : info.dependencies;
         return true;
     }
 
-    std::string pkgname, pkgver, pkgarch;
-    if (!parse_cpk_filename(cpk_path.string(), pkgname, pkgver, pkgarch)) {
-        return false;
-    }
-    std::map<std::string, std::string> port;
-    if (!read_cpk_port_files(cpk_path.string(), {"Pkgfile", ".runtime-dependencies", ".needed"}, port) ||
-        !port.count("Pkgfile")) {
-        return false;
-    }
-    std::string pn, pd, pu, pkgfile_deps;
-    parse_pkgfile_text(port["Pkgfile"], pn, pd, pu, pkgfile_deps);
-    const bool has_runtime = port.count(".runtime-dependencies") > 0;
-    const std::string runtime = words_of(port[".runtime-dependencies"]);
-    deps_str = merge_dependencies(pkgfile_deps, runtime);
+    if (!cpk_info_from_port(cpk_path.string(), info)) return false;
+    deps_str = merge_dependencies(info.dependencies, info.runtime_dependencies);
 
-    const std::string checksum = calculate_file_sha256(cpk_path.string());
-    if (checksum.empty()) return true;
-    const std::string tmp = info_path + ".tmp";
-    std::ofstream out(tmp);
-    out << "checksum: " << checksum << "\n";
-    out << "name: " << pkgname << "\n";
-    out << "version: " << pkgver << "\n";
-    out << "arch: " << pkgarch << "\n";
-    out << "description: " << pd << "\n";
-    out << "url: " << pu << "\n";
-    out << "dependencies: " << pkgfile_deps << "\n";
-    if (has_runtime) {
-        out << "runtime-dependencies: " << runtime << "\n";
-        out << "needed: " << words_of(port[".needed"]) << "\n";
-    }
-    out.close();
-    if (out) {
-        fs::rename(tmp, info_path);
+    info.checksum = calculate_file_sha256(cpk_path.string());
+    if (info.checksum.empty()) return true;
+    if (write_cpk_info(info_path, info)) {
         print_message("Wrote " + info_path + " from the port in " + cpk_path.filename().string());
     } else {
-        fs::remove(tmp);
         print_warning("Could not write " + info_path);
     }
     return true;
@@ -1654,95 +1594,6 @@ bool fetch_verified_package(const std::string& package, const std::string& packa
     return false;
 }
 
-// Function to parse a .cpk.info file
-bool parse_cpk_info(const std::string &info_file_path, std::string &name, std::string &version, std::string &arch, std::string &description, std::string &url, std::string &dependencies) {
-    std::ifstream infile(info_file_path);
-    if (!infile.is_open()) {
-        return false;
-    }
-
-    std::string line;
-    bool found_valid_field = false;
-    while (std::getline(infile, line)) {
-        // Skip empty lines and comments
-        if (line.empty() || line[0] == '#') {
-            continue;
-        }
-
-        // Check if this looks like HTML (common in 404 pages)
-        if (line.find("<html") != std::string::npos || line.find("<!DOCTYPE") != std::string::npos) {
-            infile.close();
-            return false;
-        }
-
-        // Find the colon separator
-        size_t colon_pos = line.find(':');
-        if (colon_pos == std::string::npos) {
-            continue;
-        }
-
-        std::string key = line.substr(0, colon_pos);
-        std::string value = line.substr(colon_pos + 1);
-
-        // Trim whitespace from key and value
-        key = trim_leading(key);
-        size_t key_end = key.find_last_not_of(" \t\r\n");
-        if (key_end != std::string::npos) {
-            key = key.substr(0, key_end + 1);
-        } else {
-            key.clear();
-        }
-        value = trim_leading(value);
-        size_t value_end = value.find_last_not_of(" \t\r\n");
-        if (value_end != std::string::npos) {
-            value = value.substr(0, value_end + 1);
-        } else {
-            value.clear();
-        }
-
-        if (key == "name") {
-            name = value;
-            found_valid_field = true;
-        } else if (key == "version") {
-            version = value;
-            found_valid_field = true;
-        } else if (key == "arch") {
-            arch = value;
-            found_valid_field = true;
-        } else if (key == "description") {
-            description = value;
-            found_valid_field = true;
-        } else if (key == "url") {
-            url = value;
-            found_valid_field = true;
-        } else if (key == "dependencies") {
-            dependencies = value;
-            found_valid_field = true;
-        }
-    }
-
-    infile.close();
-    
-    // Return true only if we found at least one valid field (name and version are required)
-    return found_valid_field && !name.empty() && !version.empty();
-}
-
-std::map<std::string, std::string> read_cpk_info_fields(const std::string& info_file_path) {
-    std::map<std::string, std::string> fields;
-    std::ifstream infile(info_file_path);
-    std::string line;
-    while (std::getline(infile, line)) {
-        const auto colon = line.find(':');
-        if (line.empty() || line[0] == '#' || colon == std::string::npos) continue;
-        std::string key = line.substr(0, colon);
-        std::string value = trim_leading(line.substr(colon + 1));
-        key.erase(key.find_last_not_of(" \t\r") + 1);
-        value.erase(value.find_last_not_of(" \t\r") + 1);
-        fields[key] = value;
-    }
-    return fields;
-}
-
 // Pkgfile dependencies followed by the runtime ones cpk archive found in the
 // binaries, without repeating any.
 std::string merge_dependencies(const std::string& pkgfile_deps, const std::string& runtime_deps) {
@@ -2004,7 +1855,6 @@ bool lookup_cpkindex_deps(const std::string& package_line, std::vector<std::stri
 // spec: repository name / name#version / or path to a .cpk file
 bool get_package_dependency_names(const std::string& spec, std::vector<std::string>& out) {
     out.clear();
-    std::string deps_str;
     std::string package, pkgname, pkgver, pkgarch;
     std::string cache_dir = get_cache_dir();
 
@@ -2025,12 +1875,12 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
             print_error("No Pkgfile in " + spec);
             return false;
         }
-        std::string pn, pd, pu;
-        if (!parse_pkgfile(pkgfile_path, pn, pd, pu, deps_str)) {
+        Pkgfile pkgfile;
+        if (!read_pkgfile(pkgfile_path, pkgfile)) {
             print_error("Failed to parse Pkgfile");
             return false;
         }
-        split_dependency_words(deps_str, out);
+        split_dependency_words(pkgfile.dependencies, out);
         return true;
     }
 
