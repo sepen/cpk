@@ -92,11 +92,13 @@ dist_check_SCRIPTS = \
               tests/cmd_clean.sh \
               tests/cmd_index.sh \
               tests/cmd_archive.sh \
-              tests/cmd_runtime_deps.sh
+              tests/cmd_runtime_deps.sh \
+              tests/install_script.sh
 TESTS = $(dist_check_SCRIPTS)
 LOG_DRIVER = env AM_TAP_AWK='$(AWK)' $(SHELL) $(top_srcdir)/tap-driver.sh
 # Results come from the TAP lines; the script's exit status would count a
 # failing case twice.
 AM_LOG_DRIVER_FLAGS = --ignore-exit
 AM_TESTS_ENVIRONMENT = srcdir='$(srcdir)'; CPK="$${CPK:-$(abs_top_builddir)/cpk}"; export srcdir CPK;
-EXTRA_DIST += tap-driver.sh tests/lib.sh tests/ports tests/elf-ports
+EXTRA_DIST += tap-driver.sh tests/lib.sh tests/ports tests/elf-ports \
+              misc/install.sh
