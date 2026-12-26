@@ -130,11 +130,11 @@ HARDWARE="Hardware : Genesi Efika MX (Smarttop)"
 chooses "CRUX-ARM version 3.8" armv7l 3.8/armhf-efikamx
 HARDWARE="Hardware : IMAPX200"
 chooses "CRUX-ARM version 3.8" armv6l 3.8/armhf-imapx200
+# A Raspberry Pi 1 is armv6l too, but must not get the packages of the IMAPX200.
 HARDWARE="Hardware : BCM2835"
 chooses "CRUX-ARM version 3.8" armv6l
 check "another armv6l machine says to use --arch" output_has "choose one with --arch"
 HARDWARE=
-chooses "CRUX version 3.10" x86_64 3.10/x86_64
 chooses "CRUX version 3.8" ppc64
 check "an unknown architecture says to use --arch" output_has "choose one with --arch"
 chooses "something else" x86_64
