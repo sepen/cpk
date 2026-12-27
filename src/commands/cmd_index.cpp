@@ -1,5 +1,6 @@
 #include "../cpk.h"
-#include "../utils.h"
+#include "../output.h"
+#include "../package_index.h"
 #include "../fs_compat.h"
 
 static void index_usage() {

@@ -1,4 +1,8 @@
 #include "../cpk.h"
+#include "../installed.h"
+#include "../output.h"
+#include "../package_index.h"
+#include "../process.h"
 #include "../utils.h"
 #include "../transaction.h"
 #include "cmd_install.h"

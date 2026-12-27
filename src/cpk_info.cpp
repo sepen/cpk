@@ -1,6 +1,7 @@
 #include "cpk_info.h"
 #include "fs_compat.h"
 #include "pkgfile.h"
+#include "cpk_archive.h"
 #include "utils.h"
 #include <fstream>
 #include <map>

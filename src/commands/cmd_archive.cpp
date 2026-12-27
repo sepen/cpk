@@ -1,4 +1,7 @@
 #include "../cpk.h"
+#include "../cpk_archive.h"
+#include "../output.h"
+#include "../signature.h"
 #include "../utils.h"
 #include "../fs_compat.h"
 #include "../elf_deps.h"
@@ -9,6 +12,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <utility>
 #include <vector>
 #include <string>
 

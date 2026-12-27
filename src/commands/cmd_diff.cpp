@@ -1,4 +1,7 @@
 #include "../cpk.h"
+#include "../installed.h"
+#include "../output.h"
+#include "../package_index.h"
 #include "../utils.h"
 #include "../fs_compat.h"
 #include <sstream>

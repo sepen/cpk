@@ -1,5 +1,6 @@
 #include "cpk.h"
-#include "utils.h"
+#include "help.h"
+#include "output.h"
 #include "commands/cmd_update.h"
 #include "commands/cmd_info.h"
 #include "commands/cmd_deps.h"

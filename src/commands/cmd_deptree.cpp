@@ -1,5 +1,8 @@
 #include "../cpk.h"
-#include "../utils.h"
+#include "../aliases.h"
+#include "../installed.h"
+#include "../output.h"
+#include "../package_index.h"
 #include "cmd_deptree.h"
 #include <iostream>
 #include <set>

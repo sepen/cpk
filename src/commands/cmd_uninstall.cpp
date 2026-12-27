@@ -1,5 +1,8 @@
 #include "../cpk.h"
-#include "../utils.h"
+#include "../installed.h"
+#include "../output.h"
+#include "../package_index.h"
+#include "../process.h"
 #include "../fs_compat.h"
 #include "../transaction.h"
 #include <vector>
