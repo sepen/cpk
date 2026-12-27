@@ -20,13 +20,9 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey = ""
 // CPKINDEX line format (required): "name#ver-rel.arch.cpk: dep1 dep2" (deps may be empty)
 bool cpk_index_line_valid(const std::string& index_line);
 std::string cpk_index_line_package(const std::string& index_line);
-std::string cpk_index_line_deps(const std::string& index_line);
 
-bool lookup_cpkindex_deps(const std::string& package_line, std::vector<std::string>& out);
-bool lookup_cpkindex_deps_by_port(const std::string& port_name, std::vector<std::string>& out);
-
-void cpk_preload_index_deps_cache();
-void cpk_invalidate_cpkindex_deps_cache();
+// Read CPKINDEX again on the next query (after replacing it).
+void forget_index();
 
 // System package index (cpk_home_dir/CPKINDEX); read-only commands use this path only.
 std::string get_cpkindex_path();

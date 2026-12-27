@@ -53,8 +53,17 @@ static bool index_has_packages(const std::string& index_file) {
     return false;
 }
 
-// Map each port name to the label of its newest revision (first CPKINDEX line
-// per port name wins). Returns false only if the file cannot be opened.
+// "name#version-release.arch" -> "version-release"
+static std::string label_version(const std::string& label) {
+    const size_t hash = label.find('#');
+    const size_t dot = label.rfind('.');
+    if (hash == std::string::npos || dot == std::string::npos || dot < hash) return "";
+    return label.substr(hash + 1, dot - hash - 1);
+}
+
+// Map each port name to the label of its newest version, which is not always
+// the first one listed (1.9 comes before 1.10). Returns false only if the file
+// cannot be opened.
 static bool read_index_labels(const std::string& index_file,
                               std::unordered_map<std::string, std::string>& labels) {
     std::ifstream in(index_file);
@@ -69,7 +78,11 @@ static bool read_index_labels(const std::string& index_file,
         }
         const std::string pkg_line = cpk_index_line_package(trimmed);
         const std::string pkgname = index_pkgname(pkg_line);
-        labels.emplace(pkgname, index_package_label(pkg_line));
+        const std::string label = index_package_label(pkg_line);
+        const auto added = labels.emplace(pkgname, label);
+        if (!added.second && compare_versions(label_version(label), label_version(added.first->second)) > 0) {
+            added.first->second = label;
+        }
     }
     return true;
 }
@@ -197,12 +210,15 @@ int cmd_update(const std::vector<std::string>& args) {
         fs::remove(new_signed_index);
         return 1;
     }
-    cpk_invalidate_cpkindex_deps_cache();
+    forget_index();
     remove_old_aliases();
 
     std::vector<std::string> new_labels;
     std::vector<std::string> updated_labels;
     std::unordered_set<std::string> seen;
+
+    std::unordered_map<std::string, std::string> labels;
+    read_index_labels(index_file, labels);
 
     std::ifstream index_in(index_file);
     if (!index_in.is_open()) {
@@ -218,13 +234,13 @@ int cmd_update(const std::vector<std::string>& args) {
         }
         const std::string pkg_line = cpk_index_line_package(trimmed);
 
-        // Only the first index row per port name is the newest revision.
+        // Each package once, with its newest version.
         const std::string pkgname = index_pkgname(pkg_line);
         if (!seen.insert(pkgname).second) {
             continue;
         }
 
-        const std::string label = index_package_label(pkg_line);
+        const std::string& label = labels[pkgname];
         auto it = old_labels.find(pkgname);
         if (it == old_labels.end()) {
             new_labels.push_back(label);

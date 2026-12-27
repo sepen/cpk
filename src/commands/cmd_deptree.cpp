@@ -72,7 +72,6 @@ int cmd_deptree(const std::vector<std::string>& args) {
     }
 
     const std::string& root = args[0];
-    cpk_preload_index_deps_cache();
 
     std::vector<std::string> probe;
     if (!get_package_dependency_names(root, probe)) {

@@ -21,4 +21,16 @@ cpk deptree
 check "deptree without a package asks for one" output_has "Package name is required"
 check "deptree without a package exits non-zero" exited_failed
 
+# The index does not always list the newest version first.
+cat > "$HOME_DIR/CPKINDEX" <<INDEX
+cpk-test-order#1.9-1.$(uname -m).cpk: cpk-test-old
+cpk-test-order#1.10-1.$(uname -m).cpk: cpk-test-new
+cpk-test-old#1.0-1.$(uname -m).cpk:
+cpk-test-new#1.0-1.$(uname -m).cpk:
+INDEX
+cpk deptree cpk-test-order
+check "deptree uses the dependencies of the newest version" output_has "cpk-test-new"
+cpk deptree "cpk-test-order#1.9-1"
+check "deptree name#version uses the dependencies of that version" output_has "cpk-test-old"
+
 finish
