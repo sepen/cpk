@@ -125,6 +125,43 @@ cpk -r "$ROOT" uninstall cpk-test-lib
 check "uninstall --root removes the package from the root" not_in_root cpk-test-lib
 check "uninstall --root exits 0" exited_ok
 
+# From a web server: every file over one connection.
+if command -v python3 >/dev/null 2>&1; then
+    # Serves $REPO and logs the client port of each request: one per connection.
+    (cd "$REPO" && exec python3 - "$WORK" 2>/dev/null 9>&- <<'EOF'
+import http.server, os, sys
+work = sys.argv[1]
+class Handler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_request(self, code="-", size="-"):
+        with open(work + "/requests", "a") as log:
+            print(self.client_address[1], file=log)
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+with open(work + "/port.tmp", "w") as port:
+    print(server.server_port, file=port)
+os.rename(work + "/port.tmp", work + "/port")
+server.serve_forever()
+EOF
+    ) &
+    SERVER=$!
+    tries=0
+    while [ ! -s "$WORK/port" ] && [ $tries -lt 50 ]; do sleep 0.1; tries=$((tries + 1)); done
+    rm -f "$HOME_DIR"/*.cpk
+    conf_set cpk_repo_url "http://127.0.0.1:$(cat "$WORK/port")/"
+    cpk install cpk-test-app-extras
+    check "install from a web server installs the package" installed cpk-test-app-extras
+    check "install from a web server exits 0" exited_ok
+    check "install downloads each package and its .cpk.info" [ "$(wc -l < "$WORK/requests")" -eq 6 ]
+    check "install downloads everything over one connection" [ "$(sort -u "$WORK/requests" | wc -l)" -eq 1 ]
+    kill $SERVER
+    conf_set cpk_repo_url "file://$REPO/"
+    pkgrm cpk-test-app-extras
+    pkgrm cpk-test-app
+    pkgrm cpk-test-lib
+else
+    skip "install downloads everything over one connection" "needs python3"
+fi
+
 # -u is short for --upgrade.
 cpk install --no-deps cpk-test-lib
 bump_port cpk-test-lib 1.2
