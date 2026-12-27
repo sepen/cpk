@@ -72,4 +72,13 @@ check "--color underlines Error in red" output_has "$ESC[31m$ESC[4mError$ESC[0m:
 errors_on_stderr() { [ -z "$("$CPK" -c "$CONF" info cpk-test-missing 2>/dev/null)" ]; }
 check "errors go to stderr" errors_on_stderr
 
+# The index does not always list the newest version first.
+echo "cpk-test-order#1.9-1.x86_64.cpk:" > "$REPO/CPKINDEX"
+cpk update
+echo "cpk-test-order#1.10-1.x86_64.cpk:" >> "$REPO/CPKINDEX"
+cpk update
+check "update reports a newer version listed after an older one" output_has "cpk-test-order#1.10-1.x86_64"
+cpk update
+check "update reports nothing if the index is the same" output_lacks "cpk-test-order"
+
 finish

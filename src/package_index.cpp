@@ -20,172 +20,141 @@ std::string missing_package_message(const std::string& name) {
     return "No package named " + name + " in the index";
 }
 
-static std::string cpk_trim_index_line(std::string line) {
-    while (!line.empty() && (line.back() == '\r' || line.back() == '\n' || line.back() == ' ' || line.back() == '\t')) {
-        line.pop_back();
+// "name#ver-rel.arch.cpk: dep1 dep2" into package and deps (as written).
+// False for blank lines, comments, and lines without a package.
+static bool split_index_line(const std::string& index_line, std::string& package, std::string& deps) {
+    const char* const blanks = " \t\r\n";
+    const size_t first = index_line.find_first_not_of(" \t");
+    const size_t last = index_line.find_last_not_of(blanks);
+    if (first == std::string::npos || last == std::string::npos || last < first || index_line[first] == '#') {
+        return false;
     }
-    size_t i = 0;
-    while (i < line.size() && (line[i] == ' ' || line[i] == '\t')) {
-        ++i;
-    }
-    return line.substr(i);
+    const std::string line = index_line.substr(first, last - first + 1);
+    const size_t cpk_pos = line.rfind(".cpk");
+    if (cpk_pos == std::string::npos) return false;
+    const size_t colon = cpk_pos + 4;
+    if (colon >= line.size() || line[colon] != ':') return false;
+    package = line.substr(0, colon);
+    const size_t deps_start = line.find_first_not_of(" \t", colon + 1);
+    deps = deps_start == std::string::npos ? "" : line.substr(deps_start);
+    return true;
 }
 
 bool cpk_index_line_valid(const std::string& index_line) {
-    const std::string line = cpk_trim_index_line(index_line);
-    if (line.empty() || line[0] == '#') {
-        return false;
-    }
-    const size_t cpk_pos = line.rfind(".cpk");
-    if (cpk_pos == std::string::npos) {
-        return false;
-    }
-    const size_t after = cpk_pos + 4;
-    return after < line.size() && line[after] == ':';
+    std::string package, deps;
+    return split_index_line(index_line, package, deps);
 }
 
 std::string cpk_index_line_package(const std::string& index_line) {
-    if (!cpk_index_line_valid(index_line)) {
-        return "";
-    }
-    const std::string line = cpk_trim_index_line(index_line);
-    const size_t cpk_pos = line.rfind(".cpk");
-    const size_t after = cpk_pos + 4;
-    return line.substr(0, after);
+    std::string package, deps;
+    return split_index_line(index_line, package, deps) ? package : "";
 }
 
-std::string cpk_index_line_deps(const std::string& index_line) {
-    if (!cpk_index_line_valid(index_line)) {
-        return "";
+namespace {
+
+struct IndexEntry {
+    std::string package;               // name#version-release.arch.cpk
+    std::string name, version, arch;
+    std::string deps;                  // separated by spaces
+};
+
+// The system's CPKINDEX, read once per run.
+struct Index {
+    bool loaded = false;
+    bool readable = false;
+    int packages = 0;
+    std::unordered_map<std::string, std::vector<IndexEntry>> by_name;  // each in the order of the file
+};
+
+Index g_index;
+
+const Index& system_index() {
+    if (g_index.loaded) return g_index;
+    g_index.loaded = true;
+    std::ifstream file(get_cpkindex_path());
+    if (!file.is_open()) return g_index;
+    g_index.readable = true;
+    std::string line;
+    while (std::getline(file, line)) {
+        IndexEntry entry;
+        if (!split_index_line(line, entry.package, entry.deps)) continue;
+        ++g_index.packages;
+        const size_t hash = entry.package.find('#');
+        const size_t dot = entry.package.rfind('.', entry.package.size() - 5);  // the one before .cpk
+        if (hash == std::string::npos || dot == std::string::npos || dot < hash) continue;
+        entry.name = entry.package.substr(0, hash);
+        entry.version = entry.package.substr(hash + 1, dot - hash - 1);
+        entry.arch = entry.package.substr(dot + 1, entry.package.size() - 4 - dot - 1);
+        g_index.by_name[entry.name].push_back(entry);
     }
-    const std::string line = cpk_trim_index_line(index_line);
-    const size_t cpk_pos = line.rfind(".cpk");
-    const size_t after = cpk_pos + 4;
-    size_t deps_start = after + 1;
-    while (deps_start < line.size() && (line[deps_start] == ' ' || line[deps_start] == '\t')) {
-        ++deps_start;
-    }
-    return line.substr(deps_start);
+    return g_index;
 }
 
-// Helper function to find package details
-// package_name is either "pkgname" (newest version in index) or "pkgname#version-release"
-// (exact version; architecture prefers get_system_architecture() when several match).
+// Every version of a package in the index; empty if it is not there.
+const std::vector<IndexEntry>& index_entries(const std::string& name) {
+    static const std::vector<IndexEntry> none;
+    const auto& by_name = system_index().by_name;
+    const auto it = by_name.find(name);
+    return it == by_name.end() ? none : it->second;
+}
+
+}  // namespace
+
+void forget_index() {
+    g_index = Index();
+}
+
+// Find a package in the index. package_name is either "name" (its newest
+// version) or "name#version-release" (that version; if it is there for
+// several architectures, the one of this system).
 bool find_package(const std::string& package_name, std::string& package, std::string& pkgname, std::string& pkgver, std::string& pkgarch, bool report_missing) {
-    const std::string index_file = get_cpkindex_path();
-
-    std::string requested_name = package_name;
-    std::string requested_version;
-    size_t spec_hash = package_name.find('#');
-    if (spec_hash != std::string::npos) {
-        requested_name = package_name.substr(0, spec_hash);
-        requested_version = package_name.substr(spec_hash + 1);
-        if (requested_name.empty() || requested_version.empty()) {
+    std::string name = package_name;
+    std::string version;
+    const size_t hash = package_name.find('#');
+    if (hash != std::string::npos) {
+        name = package_name.substr(0, hash);
+        version = package_name.substr(hash + 1);
+        if (name.empty() || version.empty()) {
             print_error("Invalid package specifier (use name or name#version-release): " + package_name);
             return false;
         }
     }
 
-    const std::string search_prefix = requested_name + "#";
-    const std::string sys_arch = requested_version.empty() ? std::string() : get_system_architecture();
-
-    bool result = false;
-    std::string best_version;  // Store the newest version (unpinned queries only)
-    bool pinned_have_system_arch = false;
-
-    bool index_opened = false;
-
-    std::ifstream file(index_file);
-    if (!file.is_open()) {
+    if (!system_index().readable) {
         cpk_print_missing_index_error();
-        result = false;
+        return false;
+    }
+
+    const IndexEntry* found = nullptr;
+    if (version.empty()) {
+        for (const auto& entry : index_entries(name)) {
+            if (!found || compare_versions(entry.version, found->version) > 0) found = &entry;
+        }
     } else {
-            index_opened = true;
-            std::string index_line;
-            while (std::getline(file, index_line)) {
-                if (!cpk_index_line_valid(index_line)) {
-                    continue;
-                }
-                const std::string pkg_entry = cpk_index_line_package(index_line);
-                if (pkg_entry.find(search_prefix) != std::string::npos) {
-                    size_t cpk_pos = pkg_entry.rfind(".cpk");
-                    size_t last_dot = pkg_entry.rfind('.', cpk_pos - 1);
-                    size_t hash_pos = pkg_entry.find('#');
-
-                    if (cpk_pos != std::string::npos && last_dot != std::string::npos && hash_pos != std::string::npos) {
-                        std::string temp_pkgname = pkg_entry.substr(0, hash_pos);
-                        std::string temp_pkgver = pkg_entry.substr(hash_pos + 1, last_dot - hash_pos - 1);
-                        std::string temp_pkgarch = pkg_entry.substr(last_dot + 1, cpk_pos - last_dot - 1);
-
-                        if (requested_name != temp_pkgname) {
-                            continue;
-                        }
-
-                        if (!requested_version.empty()) {
-                            if (temp_pkgver != requested_version) {
-                                continue;
-                            }
-                            if (temp_pkgarch == sys_arch) {
-                                pkgname = temp_pkgname;
-                                pkgver = temp_pkgver;
-                                pkgarch = temp_pkgarch;
-                                package = pkg_entry;
-                                result = true;
-                                pinned_have_system_arch = true;
-                            } else if (!pinned_have_system_arch) {
-                                if (!result) {
-                                    pkgname = temp_pkgname;
-                                    pkgver = temp_pkgver;
-                                    pkgarch = temp_pkgarch;
-                                    package = pkg_entry;
-                                    result = true;
-                                }
-                            }
-                        } else {
-                            if (!result || compare_versions(temp_pkgver, best_version) > 0) {
-                                pkgname = temp_pkgname;
-                                pkgver = temp_pkgver;
-                                pkgarch = temp_pkgarch;
-                                package = pkg_entry;
-                                best_version = temp_pkgver;
-                                result = true;
-                            }
-                        }
-                    }
-                }
-            }
-        file.close();
+        const std::string system_arch = get_system_architecture();
+        for (const auto& entry : index_entries(name)) {
+            if (entry.version != version) continue;
+            if (!found || entry.arch == system_arch) found = &entry;
+        }
     }
-
-    // Index was readable but the package name is simply not listed: tell the
-    // caller so single-package commands don't fail silently.
-    if (!result && index_opened && report_missing) {
-        print_error(missing_package_message(package_name));
+    if (!found) {
+        // Tell the caller, so single-package commands don't fail silently.
+        if (report_missing) print_error(missing_package_message(package_name));
+        return false;
     }
-
-    return result;
+    package = found->package;
+    pkgname = found->name;
+    pkgver = found->version;
+    pkgarch = found->arch;
+    return true;
 }
 
 int count_packages() {
-    const std::string index_file = get_cpkindex_path();
-    std::ifstream file(index_file);
-    if (!file.is_open()) {
+    if (!system_index().readable) {
         cpk_print_missing_index_error();
         return -1;
     }
-
-    int package_count = 0;
-    std::string index_line;
-    
-    // Read the file line by line and count the lines (packages)
-    while (std::getline(file, index_line)) {
-        if (cpk_index_line_valid(index_line)) {
-            ++package_count;
-        }
-    }
-
-    file.close();  // Close the file
-    return package_count;
+    return system_index().packages;
 }
 
 // The dependencies of a .cpk in the repository: from its .cpk.info, or else
@@ -303,7 +272,7 @@ bool generate_cpk_index(const fs::path &repo_dir, const std::string& seckey) {
     }
     fs::rename(index_tmp, repo_dir / CPK_INDEX_FILE);
     if (!seckey.empty()) fs::rename(signature_tmp, repo_dir / CPK_SIGNATURE_FILE);
-    cpk_invalidate_cpkindex_deps_cache();
+    forget_index();
 
     if (failures > 0) {
         print_warning("CPKINDEX: " + std::to_string(failures) + " package(s) have empty deps (check .cpk.info or Pkgfile)");
@@ -331,8 +300,7 @@ std::string get_cpkindex_path() {
 }
 
 bool package_in_index(const std::string& name) {
-    std::vector<std::string> deps;
-    return lookup_cpkindex_deps_by_port(name, deps);
+    return !index_entries(name).empty();
 }
 
 void cpk_print_missing_index_error() {
@@ -350,76 +318,6 @@ static void split_dependency_words(const std::string& deps_str, std::vector<std:
             out.push_back(tok);
         }
     }
-}
-
-static std::unordered_map<std::string, std::vector<std::string>> g_cpkindex_deps_cache;
-static std::unordered_map<std::string, std::vector<std::string>> g_cpkindex_deps_by_port;
-static std::string g_cpkindex_deps_cache_path;
-static bool g_cpkindex_deps_cache_loaded = false;
-
-void cpk_invalidate_cpkindex_deps_cache() {
-    g_cpkindex_deps_cache.clear();
-    g_cpkindex_deps_by_port.clear();
-    g_cpkindex_deps_cache_path.clear();
-    g_cpkindex_deps_cache_loaded = false;
-}
-
-static void load_cpkindex_deps_cache() {
-    const std::string path = get_cpkindex_path();
-    if (g_cpkindex_deps_cache_loaded && g_cpkindex_deps_cache_path == path) {
-        return;
-    }
-    cpk_invalidate_cpkindex_deps_cache();
-    g_cpkindex_deps_cache_path = path;
-    g_cpkindex_deps_cache_loaded = true;
-
-    std::ifstream in(path);
-    if (!in.is_open()) {
-        return;
-    }
-
-    std::string line;
-    while (std::getline(in, line)) {
-        const std::string trimmed = cpk_trim_index_line(line);
-        if (!cpk_index_line_valid(trimmed)) {
-            continue;
-        }
-        const std::string pkg = cpk_index_line_package(trimmed);
-        std::vector<std::string> deps;
-        split_dependency_words(cpk_index_line_deps(trimmed), deps);
-        g_cpkindex_deps_cache[pkg] = std::move(deps);
-        const size_t hash = pkg.find('#');
-        if (hash != std::string::npos && hash > 0) {
-            const std::string port = pkg.substr(0, hash);
-            if (g_cpkindex_deps_by_port.find(port) == g_cpkindex_deps_by_port.end()) {
-                g_cpkindex_deps_by_port[port] = g_cpkindex_deps_cache[pkg];
-            }
-        }
-    }
-}
-
-void cpk_preload_index_deps_cache() {
-    load_cpkindex_deps_cache();
-}
-
-bool lookup_cpkindex_deps_by_port(const std::string& port_name, std::vector<std::string>& out) {
-    load_cpkindex_deps_cache();
-    const auto it = g_cpkindex_deps_by_port.find(port_name);
-    if (it == g_cpkindex_deps_by_port.end()) {
-        return false;
-    }
-    out = it->second;
-    return true;
-}
-
-bool lookup_cpkindex_deps(const std::string& package_line, std::vector<std::string>& out) {
-    load_cpkindex_deps_cache();
-    const auto it = g_cpkindex_deps_cache.find(package_line);
-    if (it == g_cpkindex_deps_cache.end()) {
-        return false;
-    }
-    out = it->second;
-    return true;
 }
 
 // spec: repository name / name#version / or path to a .cpk file
@@ -454,19 +352,15 @@ bool get_package_dependency_names(const std::string& spec, std::vector<std::stri
         return true;
     }
 
-    if (spec.find('#') == std::string::npos && lookup_cpkindex_deps_by_port(spec, out)) {
-        return true;
-    }
-
     if (!find_package(spec, package, pkgname, pkgver, pkgarch)) {
         print_error(missing_package_message(spec));
         return false;
     }
-
-    if (lookup_cpkindex_deps(package, out)) {
-        return true;
+    for (const auto& entry : index_entries(pkgname)) {
+        if (entry.package == package) {
+            split_dependency_words(entry.deps, out);
+            break;
+        }
     }
-
-    print_error("Invalid CPKINDEX entry for \"" + package + "\"");
-    return false;
+    return true;
 }
