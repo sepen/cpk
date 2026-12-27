@@ -19,6 +19,7 @@
 #include "commands/cmd_archive.h"
 #include <fstream>
 #include <iostream>
+#include <map>
 #include "fs_compat.h"
 #include <set>
 #include <sstream>
@@ -29,6 +30,13 @@ const std::string CPK_VERSION = "0.7";
 const std::string CPK_INDEX_FILE = "CPKINDEX";
 const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
 const std::string CPK_LOCK_FILE = ".lock";
+
+// How many arguments these commands take; the others check their own.
+static const std::map<std::string, size_t> MAX_ARGS = {
+    {"update", 0}, {"list", 0}, {"diff", 0}, {"clean", 0},
+    {"search", 1}, {"deps", 1}, {"deptree", 1}, {"verify", 1},
+    {"info", 2},  // the package and a --field
+};
 
 int main(int argc, char* argv[]) {
     // Parse command-line arguments
@@ -78,6 +86,12 @@ int main(int argc, char* argv[]) {
     // Get the first argument as the command and the rest as its arguments
     std::string command = command_args[0];
     std::vector<std::string> args(command_args.begin() + 1, command_args.end());
+
+    const auto max_args = MAX_ARGS.find(command);
+    if (max_args != MAX_ARGS.end() && args.size() > max_args->second) {
+        print_unexpected_argument(command, args[max_args->second]);
+        return 1;
+    }
 
     // Execute the corresponding command
     if (command == "update") {

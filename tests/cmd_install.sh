@@ -162,6 +162,18 @@ else
     skip "install downloads everything over one connection" "needs python3"
 fi
 
+# Several packages at once.
+cpk install cpk-test-lib cpk-test-app-extras
+check "install takes several packages" installed cpk-test-app-extras
+check "install of several packages exits 0" exited_ok
+check "install does not repeat a package that is also a dependency" [ "$(grep -c '==> Installing cpk-test-lib' "$OUT")" -eq 1 ]
+cpk uninstall cpk-test-app-extras cpk-test-app cpk-test-lib
+cpk install cpk-test-missing cpk-test-lib
+check "install names the package it cannot find" output_has "No package named cpk-test-missing"
+check "install goes on with the other packages" installed cpk-test-lib
+check "install exits non-zero if a package could not be installed" exited_failed
+cpk uninstall cpk-test-lib
+
 # -u is short for --upgrade.
 cpk install --no-deps cpk-test-lib
 bump_port cpk-test-lib 1.2
@@ -200,5 +212,17 @@ cpk update
 cpk install -f cpk-test-app-extras
 check "--force does not apply to dependencies" not_installed cpk-test-app
 check "a dependency that conflicts makes install exit non-zero" exited_failed
+cpk install -f cpk-test-app-extras cpk-test-app
+check "--force applies to a dependency that is also named" installed cpk-test-app
+check "install --force of several packages exits 0" exited_ok
+
+# A version asked for wins over the one a dependency would bring.
+cpk uninstall cpk-test-app-extras cpk-test-app cpk-test-lib
+cpk install -f cpk-test-app cpk-test-lib#1.0-1
+check "install uses the version named for a dependency" version_is cpk-test-lib 1.0-1
+cpk uninstall cpk-test-app cpk-test-lib
+cpk install cpk-test-lib#1.0-1 cpk-test-lib#1.2-1
+check "install refuses two versions of a package" output_has "Asked for both cpk-test-lib 1.0-1 and cpk-test-lib 1.2-1"
+check "install of two versions of a package exits non-zero" exited_failed
 
 finish

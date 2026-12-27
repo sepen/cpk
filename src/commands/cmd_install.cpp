@@ -156,6 +156,7 @@ struct Step {
     std::string from;           // installed version, or "" to install it new
     bool local = false;         // spec is the path of a .cpk
     bool force = false;         // pkgadd -f: may overwrite files of other packages
+    bool requested = false;     // asked for, not only a dependency
     std::string source_dir;     // extracted port, with its scripts and README
     std::string package_file;   // the .pkg.tar.* in it
     std::string label() const { return name + " " + version; }
@@ -435,7 +436,7 @@ int install_packages(const std::vector<InstallRequest>& requests, const std::str
         std::vector<Step> added;
         bool ok = true;
         for (const auto& spec : plan) {
-            // --upgrade and --force apply to the requested package only.
+            // --upgrade and --force do not apply to dependencies.
             const bool primary = spec == request.spec;
             // Installed dependencies are skipped quietly; the requested
             // package goes on to resolve_step, which says it is already
@@ -449,11 +450,23 @@ int install_packages(const std::vector<InstallRequest>& requests, const std::str
             }
             if (resolved == Resolved::nothing) continue;
             step.force = request.force && primary;
+            step.requested = primary;
             bool repeated = false;
             for (const auto& other : added) repeated = repeated || other.name == step.name;
             if (repeated) continue;
             const auto it = planned.find(step.name);
             if (it != planned.end()) {
+                Step& other = steps[it->second];
+                if (primary) {
+                    // Also a dependency of an earlier request: what was asked
+                    // for it wins, unless both were asked for.
+                    if (other.requested && other.package != step.package) {
+                        print_error("Asked for both " + other.label() + " and " + step.label());
+                        ok = false;
+                        break;
+                    }
+                    other = step;
+                }
                 group.steps.push_back(it->second);
                 continue;
             }
@@ -551,16 +564,20 @@ int cmd_install(const std::vector<std::string>& args) {
     }
 
     std::vector<std::string> positional;
-    InstallRequest request;
+    InstallRequest request;  // the options apply to every package named
     parse_install_flags(args, positional, request.upgrade, request.no_deps, request.force);
     if (positional.empty()) {
         print_error("Package name or path to .cpk file is required");
         return 1;
     }
-    request.spec = positional[0];
+    std::vector<InstallRequest> requests;
+    for (const auto& spec : positional) {
+        request.spec = spec;
+        requests.push_back(request);
+    }
 
     const std::string command = command_line_of("install", args);
     SystemLock lock(command);
     if (!lock.held()) return 1;
-    return install_packages({ request }, command);
+    return install_packages(requests, command);
 }

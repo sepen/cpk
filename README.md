@@ -110,7 +110,7 @@ read the index and work as any user.
 | [`deps`](#deps) | Show a package's dependencies |
 | [`deptree`](#deptree) | Show the full dependency tree |
 | [`install`](#install), `add` | Install packages, dependencies first |
-| [`uninstall`](#uninstall), `del`, `rm` | Remove a package |
+| [`uninstall`](#uninstall), `del`, `rm` | Remove packages |
 | [`list`](#list) | List installed packages |
 | [`diff`](#diff) | Show installed packages with a newer version |
 | [`upgrade`](#upgrade) | Upgrade installed packages |
@@ -235,14 +235,16 @@ $ cpk deptree vim
 ### install
 
 ```
-sudo cpk install [-u|--upgrade] [-f|--force] [--no-deps] <package>
-sudo cpk install [-u|--upgrade] [-f|--force] [--no-deps] <path/to/package.cpk>
+sudo cpk install [-u|--upgrade] [-f|--force] [--no-deps] <package>...
+sudo cpk install [-u|--upgrade] [-f|--force] [--no-deps] <path/to/package.cpk>...
 ```
 
 `add` is the same command. `<package>` is a name (the newest version in the
 index) or `name#version-release` for a specific one.
 
-Installs the dependencies first, then the package. A dependency that an
+Installs the dependencies first, then the package. With several packages, one
+that cannot be installed is reported and left out, the others go on, and cpk
+exits with an error. A dependency that an
 installed package stands in for ([aliases](#package-aliases)) is not
 installed; one missing from the index is replaced by the package that
 stands in for it.
@@ -255,17 +257,17 @@ verified, nothing is installed. Then, for each package, it runs the port's
 port's `README`; if it is cut short, [run it
 again](#interrupted-installs-and-upgrades). Packages built for another architecture are refused.
 A package in [`cpk_build_list`](#packages-built-locally), or a dependency
-in it that is not installed yet, is never downloaded: cpk stops before
-installing anything and says to build it with `cpk build`.
+in it that is not installed yet, is never downloaded: cpk leaves the package
+out and says to build it with `cpk build`.
 
 | Option | Meaning |
 |---|---|
 | `-u`, `--upgrade` | Upgrade the package if it is already installed. With a bare name this never reinstalls the same version or downgrades; name the version, or give a `.cpk` file, to do that. |
 | `-f`, `--force` | Let the package overwrite files other packages own (`pkgadd -f`). |
-| `--no-deps` | Install only the named package. |
+| `--no-deps` | Install only the named packages. |
 
-`--upgrade` and `--force` apply to the named package only, never to the
-dependencies installed with it.
+The options apply to every package named; `--upgrade` and `--force` never
+to the dependencies installed with them.
 
 ```
 $ sudo cpk install vim
@@ -286,10 +288,11 @@ $ sudo cpk add u-boot-tools --force
 ### uninstall
 
 ```
-sudo cpk uninstall <package>
+sudo cpk uninstall <package>...
 ```
 
-`del` and `rm` are the same command. Removes the package with `pkgrm`.
+`del` and `rm` are the same command. Removes the packages with `pkgrm`. One
+that cannot be removed is reported and the others go on.
 
 ```
 $ sudo cpk uninstall vim

@@ -43,10 +43,10 @@ void print_help_info() {
 }
 
 void print_help_install() {
-    print_message("Usage: cpk install <package> [-u|--upgrade] [-f|--force] [--no-deps]");
-    print_message("       cpk install <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]");
-    print_message("       cpk add <package> [-u|--upgrade] [-f|--force] [--no-deps]");
-    print_message("       cpk add <path/to/package.cpk> [-u|--upgrade] [-f|--force] [--no-deps]");
+    print_message("Usage: cpk install <package>... [-u|--upgrade] [-f|--force] [--no-deps]");
+    print_message("       cpk install <path/to/package.cpk>... [-u|--upgrade] [-f|--force] [--no-deps]");
+    print_message("       cpk add <package>... [-u|--upgrade] [-f|--force] [--no-deps]");
+    print_message("       cpk add <path/to/package.cpk>... [-u|--upgrade] [-f|--force] [--no-deps]");
     print_message("\nDescription:");
     print_message("  Must be run as root");
     print_message("  Install or upgrade packages on the system");
@@ -55,13 +55,14 @@ void print_help_install() {
     print_message("\nArguments:");
     print_message("  <package>                Package name (from repository)");
     print_message("  <path/to/package.cpk>    Path to local .cpk file");
-    print_message("  -u, --upgrade            Upgrade the requested package if already installed");
-    print_message("  -f, --force              Let the requested package overwrite files owned by other");
+    print_message("  -u, --upgrade            Upgrade the named packages if already installed");
+    print_message("  -f, --force              Let the named packages overwrite files owned by other");
     print_message("                           packages (pkgadd -f)");
-    print_message("  --no-deps                Install only the named package (skip dependency tree)");
-    print_message("\n  --upgrade and --force apply to the named package, not to its dependencies");
+    print_message("  --no-deps                Install only the named packages (skip dependency tree)");
+    print_message("\n  --upgrade and --force apply to the named packages, not to their dependencies");
     print_message("\nExamples:");
     print_message("  cpk install vim");
+    print_message("  cpk install vim git tmux");
     print_message("  cpk install vim --no-deps");
     print_message("  cpk add vim -u");
     print_message("  cpk add u-boot-tools --force");
@@ -70,9 +71,9 @@ void print_help_install() {
 }
 
 void print_help_uninstall() {
-    print_message("Usage: cpk uninstall <package>");
-    print_message("       cpk del <package>");
-    print_message("       cpk rm <package>");
+    print_message("Usage: cpk uninstall <package>...");
+    print_message("       cpk del <package>...");
+    print_message("       cpk rm <package>...");
     print_message("\nDescription:");
     print_message("  Must be run as root");
     print_message("  Remove packages from the system");
@@ -82,7 +83,7 @@ void print_help_uninstall() {
     print_message("  del, rm                  Aliases for uninstall");
     print_message("\nExamples:");
     print_message("  cpk uninstall vim");
-    print_message("  cpk rm vim");
+    print_message("  cpk rm vim tmux");
     print_general_options();
 }
 
@@ -350,4 +351,9 @@ void print_help(const std::string& command) {
             print_general_options();
         }
     }
+}
+
+void print_unexpected_argument(const std::string& command, const std::string& argument) {
+    print_error("Unexpected argument for cpk " + command + ": " + argument);
+    print_message("Run 'cpk help " + command + "' to see how to use it");
 }

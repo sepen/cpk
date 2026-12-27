@@ -21,6 +21,15 @@ cpk install --no-deps cpk-test-lib
 cpk rm cpk-test-lib
 check "rm is an alias for uninstall" not_installed cpk-test-lib
 
+cpk install cpk-test-app
+cpk uninstall cpk-test-app cpk-test-lib cpk-test-app
+check "uninstall takes several packages" [ -z "$(pkginfo -i | grep '^cpk-test-')" ]
+check "uninstall of several packages exits 0" exited_ok
+cpk install cpk-test-lib
+cpk uninstall cpk-test-missing cpk-test-app cpk-test-lib
+check "uninstall goes on with the other packages" not_installed cpk-test-lib
+check "uninstall exits non-zero if a package could not be removed" exited_failed
+
 cpk uninstall cpk-test-missing
 check "uninstall reports unknown packages" output_has "No package named"
 check "uninstall of an unknown package exits non-zero" exited_failed

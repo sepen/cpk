@@ -61,8 +61,10 @@ again with \fB\-\->\fR instead of repeating its subtree. A dependency
 satisfied through an alias shows the package that provides it in
 parentheses, as in \fBmysql (mariadb)\fR.
 .TP
-.B install \fR[\fB\-u\fR|\fB\-\-upgrade\fR] [\fB\-f\fR|\fB\-\-force\fR] [\fB\-\-no\-deps\fR] \fIpackage\fR|\fIpath/to/package.cpk\fR
-Install a package, its dependencies first. A dependency that an installed
+.B install \fR[\fB\-u\fR|\fB\-\-upgrade\fR] [\fB\-f\fR|\fB\-\-force\fR] [\fB\-\-no\-deps\fR] \fIpackage\fR|\fIpath/to/package.cpk\fR ...
+Install packages, their dependencies first. One that cannot be installed is
+reported and left out, the others go on, and \fBcpk\fR exits with an error.
+A dependency that an installed
 package stands in for (see \fBPACKAGE ALIASES\fR) is not installed; one
 missing from the index is replaced by the package that stands in for it.
 \fIpackage\fR is a name (the
@@ -75,8 +77,8 @@ or verified, nothing is installed. Then, for each package, it runs the
 \fBpre\-install\fR script, calls \fBpkgadd\fR, runs \fBpost\-install\fR
 and prints the port's README (see \fBINTERRUPTIONS\fR). Packages built for another architecture are
 refused. A package in \fBcpk_build_list\fR, or a dependency in it that is
-not installed yet, is never downloaded: \fBcpk\fR stops before installing
-anything and says to build it with \fBbuild\fR.
+not installed yet, is never downloaded: \fBcpk\fR leaves the package out and
+says to build it with \fBbuild\fR.
 .RS
 .TP
 .BR \-u ", " \-\-upgrade
@@ -88,17 +90,18 @@ a \fB.cpk\fR file, to do that.
 Let the package overwrite files that other packages own (\fBpkgadd \-f\fR).
 .TP
 .B \-\-no\-deps
-Install only the named package.
+Install only the named packages.
 .PP
-\fB\-\-upgrade\fR and \fB\-\-force\fR apply to the named package only, never
-to the dependencies installed with it.
+The options apply to every package named; \fB\-\-upgrade\fR and
+\fB\-\-force\fR never to the dependencies installed with them.
 .RE
 .TP
 .B add
 Same as \fBinstall\fR.
 .TP
-.B uninstall \fIpackage\fR
-Remove a package with \fBpkgrm\fR. \fBdel\fR and \fBrm\fR are the same
+.B uninstall \fIpackage\fR ...
+Remove packages with \fBpkgrm\fR. One that cannot be removed is reported and
+the others go on. \fBdel\fR and \fBrm\fR are the same
 command.
 .TP
 .B list
