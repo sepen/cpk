@@ -1,5 +1,6 @@
 #include "../cpk.h"
 #include "../cpk_archive.h"
+#include "../help.h"
 #include "../installed.h"
 #include "../output.h"
 #include "../package_index.h"
@@ -37,6 +38,10 @@ int cmd_build(const std::vector<std::string>& args) {
     }
     if (positional.empty()) {
         print_error("Package name is required");
+        return 1;
+    }
+    if (positional.size() > 1) {
+        print_unexpected_argument("build", positional[1]);
         return 1;
     }
 
