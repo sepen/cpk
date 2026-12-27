@@ -1,4 +1,9 @@
 #include "../cpk.h"
+#include "../cpk_archive.h"
+#include "../output.h"
+#include "../package_index.h"
+#include "../process.h"
+#include "../signature.h"
 #include "../utils.h"
 #include "../fs_compat.h"
 #include <fstream>

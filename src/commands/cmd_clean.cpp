@@ -1,4 +1,6 @@
 #include "../cpk.h"
+#include "../output.h"
+#include "../process.h"
 #include "../utils.h"
 #include "../fs_compat.h"
 #include "../transaction.h"

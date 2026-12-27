@@ -113,7 +113,11 @@ am__dirstamp = $(am__leading_dot)dirstamp
 am_cpk_OBJECTS = src/cpk-cpk.$(OBJEXT) src/cpk-utils.$(OBJEXT) \
 	src/cpk-elf_deps.$(OBJEXT) src/cpk-transaction.$(OBJEXT) \
 	src/cpk-pkgfile.$(OBJEXT) src/cpk-cpk_info.$(OBJEXT) \
-	src/cpk-cpk_config.$(OBJEXT) \
+	src/cpk-cpk_config.$(OBJEXT) src/cpk-output.$(OBJEXT) \
+	src/cpk-help.$(OBJEXT) src/cpk-network.$(OBJEXT) \
+	src/cpk-process.$(OBJEXT) src/cpk-cpk_archive.$(OBJEXT) \
+	src/cpk-signature.$(OBJEXT) src/cpk-installed.$(OBJEXT) \
+	src/cpk-aliases.$(OBJEXT) src/cpk-package_index.$(OBJEXT) \
 	src/commands/cpk-cmd_update.$(OBJEXT) \
 	src/commands/cpk-cmd_info.$(OBJEXT) \
 	src/commands/cpk-cmd_deps.$(OBJEXT) \
@@ -148,9 +152,14 @@ am__v_at_1 =
 DEFAULT_INCLUDES = -I.@am__isrc@
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__maybe_remake_depfiles = depfiles
-am__depfiles_remade = src/$(DEPDIR)/cpk-cpk.Po \
+am__depfiles_remade = src/$(DEPDIR)/cpk-aliases.Po \
+	src/$(DEPDIR)/cpk-cpk.Po src/$(DEPDIR)/cpk-cpk_archive.Po \
 	src/$(DEPDIR)/cpk-cpk_config.Po src/$(DEPDIR)/cpk-cpk_info.Po \
-	src/$(DEPDIR)/cpk-elf_deps.Po src/$(DEPDIR)/cpk-pkgfile.Po \
+	src/$(DEPDIR)/cpk-elf_deps.Po src/$(DEPDIR)/cpk-help.Po \
+	src/$(DEPDIR)/cpk-installed.Po src/$(DEPDIR)/cpk-network.Po \
+	src/$(DEPDIR)/cpk-output.Po src/$(DEPDIR)/cpk-package_index.Po \
+	src/$(DEPDIR)/cpk-pkgfile.Po src/$(DEPDIR)/cpk-process.Po \
+	src/$(DEPDIR)/cpk-signature.Po \
 	src/$(DEPDIR)/cpk-transaction.Po src/$(DEPDIR)/cpk-utils.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_archive.Po \
 	src/commands/$(DEPDIR)/cpk-cmd_build.Po \
@@ -552,6 +561,9 @@ top_srcdir = @top_srcdir@
 AUTOMAKE_OPTIONS = subdir-objects
 cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp src/transaction.cpp \
               src/pkgfile.cpp src/cpk_info.cpp src/cpk_config.cpp \
+              src/output.cpp src/help.cpp src/network.cpp src/process.cpp \
+              src/cpk_archive.cpp src/signature.cpp src/installed.cpp src/aliases.cpp \
+              src/package_index.cpp \
               src/commands/cmd_update.cpp \
               src/commands/cmd_info.cpp \
               src/commands/cmd_deps.cpp \
@@ -572,6 +584,9 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp src/transaction.cpp \
 # All headers used by the tree must be listed so `make dist` includes them.
 noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h src/elf_deps.h src/transaction.h \
               src/pkgfile.h src/cpk_info.h src/cpk_config.h \
+              src/output.h src/help.h src/network.h src/process.h \
+              src/cpk_archive.h src/signature.h src/installed.h src/aliases.h \
+              src/package_index.h \
               src/commands/cmd_archive.h \
               src/commands/cmd_build.h \
               src/commands/cmd_clean.h \
@@ -743,6 +758,24 @@ src/cpk-cpk_info.$(OBJEXT): src/$(am__dirstamp) \
 	src/$(DEPDIR)/$(am__dirstamp)
 src/cpk-cpk_config.$(OBJEXT): src/$(am__dirstamp) \
 	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-output.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-help.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-network.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-process.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-cpk_archive.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-signature.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-installed.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-aliases.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/cpk-package_index.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
 src/commands/$(am__dirstamp):
 	@$(MKDIR_P) src/commands
 	@: >>src/commands/$(am__dirstamp)
@@ -795,11 +828,20 @@ mostlyclean-compile:
 distclean-compile:
 	-rm -f *.tab.c
 
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-aliases.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-cpk.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-cpk_archive.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-cpk_config.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-cpk_info.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-elf_deps.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-help.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-installed.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-network.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-output.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-package_index.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-pkgfile.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-process.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-signature.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-transaction.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/$(DEPDIR)/cpk-utils.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/commands/$(DEPDIR)/cpk-cmd_archive.Po@am__quote@ # am--include-marker
@@ -938,6 +980,132 @@ src/cpk-cpk_config.obj: src/cpk_config.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/cpk_config.cpp' object='src/cpk-cpk_config.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-cpk_config.obj `if test -f 'src/cpk_config.cpp'; then $(CYGPATH_W) 'src/cpk_config.cpp'; else $(CYGPATH_W) '$(srcdir)/src/cpk_config.cpp'; fi`
+
+src/cpk-output.o: src/output.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-output.o -MD -MP -MF src/$(DEPDIR)/cpk-output.Tpo -c -o src/cpk-output.o `test -f 'src/output.cpp' || echo '$(srcdir)/'`src/output.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-output.Tpo src/$(DEPDIR)/cpk-output.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/output.cpp' object='src/cpk-output.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-output.o `test -f 'src/output.cpp' || echo '$(srcdir)/'`src/output.cpp
+
+src/cpk-output.obj: src/output.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-output.obj -MD -MP -MF src/$(DEPDIR)/cpk-output.Tpo -c -o src/cpk-output.obj `if test -f 'src/output.cpp'; then $(CYGPATH_W) 'src/output.cpp'; else $(CYGPATH_W) '$(srcdir)/src/output.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-output.Tpo src/$(DEPDIR)/cpk-output.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/output.cpp' object='src/cpk-output.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-output.obj `if test -f 'src/output.cpp'; then $(CYGPATH_W) 'src/output.cpp'; else $(CYGPATH_W) '$(srcdir)/src/output.cpp'; fi`
+
+src/cpk-help.o: src/help.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-help.o -MD -MP -MF src/$(DEPDIR)/cpk-help.Tpo -c -o src/cpk-help.o `test -f 'src/help.cpp' || echo '$(srcdir)/'`src/help.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-help.Tpo src/$(DEPDIR)/cpk-help.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/help.cpp' object='src/cpk-help.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-help.o `test -f 'src/help.cpp' || echo '$(srcdir)/'`src/help.cpp
+
+src/cpk-help.obj: src/help.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-help.obj -MD -MP -MF src/$(DEPDIR)/cpk-help.Tpo -c -o src/cpk-help.obj `if test -f 'src/help.cpp'; then $(CYGPATH_W) 'src/help.cpp'; else $(CYGPATH_W) '$(srcdir)/src/help.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-help.Tpo src/$(DEPDIR)/cpk-help.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/help.cpp' object='src/cpk-help.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-help.obj `if test -f 'src/help.cpp'; then $(CYGPATH_W) 'src/help.cpp'; else $(CYGPATH_W) '$(srcdir)/src/help.cpp'; fi`
+
+src/cpk-network.o: src/network.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-network.o -MD -MP -MF src/$(DEPDIR)/cpk-network.Tpo -c -o src/cpk-network.o `test -f 'src/network.cpp' || echo '$(srcdir)/'`src/network.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-network.Tpo src/$(DEPDIR)/cpk-network.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/network.cpp' object='src/cpk-network.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-network.o `test -f 'src/network.cpp' || echo '$(srcdir)/'`src/network.cpp
+
+src/cpk-network.obj: src/network.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-network.obj -MD -MP -MF src/$(DEPDIR)/cpk-network.Tpo -c -o src/cpk-network.obj `if test -f 'src/network.cpp'; then $(CYGPATH_W) 'src/network.cpp'; else $(CYGPATH_W) '$(srcdir)/src/network.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-network.Tpo src/$(DEPDIR)/cpk-network.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/network.cpp' object='src/cpk-network.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-network.obj `if test -f 'src/network.cpp'; then $(CYGPATH_W) 'src/network.cpp'; else $(CYGPATH_W) '$(srcdir)/src/network.cpp'; fi`
+
+src/cpk-process.o: src/process.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-process.o -MD -MP -MF src/$(DEPDIR)/cpk-process.Tpo -c -o src/cpk-process.o `test -f 'src/process.cpp' || echo '$(srcdir)/'`src/process.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-process.Tpo src/$(DEPDIR)/cpk-process.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/process.cpp' object='src/cpk-process.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-process.o `test -f 'src/process.cpp' || echo '$(srcdir)/'`src/process.cpp
+
+src/cpk-process.obj: src/process.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-process.obj -MD -MP -MF src/$(DEPDIR)/cpk-process.Tpo -c -o src/cpk-process.obj `if test -f 'src/process.cpp'; then $(CYGPATH_W) 'src/process.cpp'; else $(CYGPATH_W) '$(srcdir)/src/process.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-process.Tpo src/$(DEPDIR)/cpk-process.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/process.cpp' object='src/cpk-process.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-process.obj `if test -f 'src/process.cpp'; then $(CYGPATH_W) 'src/process.cpp'; else $(CYGPATH_W) '$(srcdir)/src/process.cpp'; fi`
+
+src/cpk-cpk_archive.o: src/cpk_archive.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-cpk_archive.o -MD -MP -MF src/$(DEPDIR)/cpk-cpk_archive.Tpo -c -o src/cpk-cpk_archive.o `test -f 'src/cpk_archive.cpp' || echo '$(srcdir)/'`src/cpk_archive.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-cpk_archive.Tpo src/$(DEPDIR)/cpk-cpk_archive.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/cpk_archive.cpp' object='src/cpk-cpk_archive.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-cpk_archive.o `test -f 'src/cpk_archive.cpp' || echo '$(srcdir)/'`src/cpk_archive.cpp
+
+src/cpk-cpk_archive.obj: src/cpk_archive.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-cpk_archive.obj -MD -MP -MF src/$(DEPDIR)/cpk-cpk_archive.Tpo -c -o src/cpk-cpk_archive.obj `if test -f 'src/cpk_archive.cpp'; then $(CYGPATH_W) 'src/cpk_archive.cpp'; else $(CYGPATH_W) '$(srcdir)/src/cpk_archive.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-cpk_archive.Tpo src/$(DEPDIR)/cpk-cpk_archive.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/cpk_archive.cpp' object='src/cpk-cpk_archive.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-cpk_archive.obj `if test -f 'src/cpk_archive.cpp'; then $(CYGPATH_W) 'src/cpk_archive.cpp'; else $(CYGPATH_W) '$(srcdir)/src/cpk_archive.cpp'; fi`
+
+src/cpk-signature.o: src/signature.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-signature.o -MD -MP -MF src/$(DEPDIR)/cpk-signature.Tpo -c -o src/cpk-signature.o `test -f 'src/signature.cpp' || echo '$(srcdir)/'`src/signature.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-signature.Tpo src/$(DEPDIR)/cpk-signature.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/signature.cpp' object='src/cpk-signature.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-signature.o `test -f 'src/signature.cpp' || echo '$(srcdir)/'`src/signature.cpp
+
+src/cpk-signature.obj: src/signature.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-signature.obj -MD -MP -MF src/$(DEPDIR)/cpk-signature.Tpo -c -o src/cpk-signature.obj `if test -f 'src/signature.cpp'; then $(CYGPATH_W) 'src/signature.cpp'; else $(CYGPATH_W) '$(srcdir)/src/signature.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-signature.Tpo src/$(DEPDIR)/cpk-signature.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/signature.cpp' object='src/cpk-signature.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-signature.obj `if test -f 'src/signature.cpp'; then $(CYGPATH_W) 'src/signature.cpp'; else $(CYGPATH_W) '$(srcdir)/src/signature.cpp'; fi`
+
+src/cpk-installed.o: src/installed.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-installed.o -MD -MP -MF src/$(DEPDIR)/cpk-installed.Tpo -c -o src/cpk-installed.o `test -f 'src/installed.cpp' || echo '$(srcdir)/'`src/installed.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-installed.Tpo src/$(DEPDIR)/cpk-installed.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/installed.cpp' object='src/cpk-installed.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-installed.o `test -f 'src/installed.cpp' || echo '$(srcdir)/'`src/installed.cpp
+
+src/cpk-installed.obj: src/installed.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-installed.obj -MD -MP -MF src/$(DEPDIR)/cpk-installed.Tpo -c -o src/cpk-installed.obj `if test -f 'src/installed.cpp'; then $(CYGPATH_W) 'src/installed.cpp'; else $(CYGPATH_W) '$(srcdir)/src/installed.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-installed.Tpo src/$(DEPDIR)/cpk-installed.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/installed.cpp' object='src/cpk-installed.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-installed.obj `if test -f 'src/installed.cpp'; then $(CYGPATH_W) 'src/installed.cpp'; else $(CYGPATH_W) '$(srcdir)/src/installed.cpp'; fi`
+
+src/cpk-aliases.o: src/aliases.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-aliases.o -MD -MP -MF src/$(DEPDIR)/cpk-aliases.Tpo -c -o src/cpk-aliases.o `test -f 'src/aliases.cpp' || echo '$(srcdir)/'`src/aliases.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-aliases.Tpo src/$(DEPDIR)/cpk-aliases.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/aliases.cpp' object='src/cpk-aliases.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-aliases.o `test -f 'src/aliases.cpp' || echo '$(srcdir)/'`src/aliases.cpp
+
+src/cpk-aliases.obj: src/aliases.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-aliases.obj -MD -MP -MF src/$(DEPDIR)/cpk-aliases.Tpo -c -o src/cpk-aliases.obj `if test -f 'src/aliases.cpp'; then $(CYGPATH_W) 'src/aliases.cpp'; else $(CYGPATH_W) '$(srcdir)/src/aliases.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-aliases.Tpo src/$(DEPDIR)/cpk-aliases.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/aliases.cpp' object='src/cpk-aliases.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-aliases.obj `if test -f 'src/aliases.cpp'; then $(CYGPATH_W) 'src/aliases.cpp'; else $(CYGPATH_W) '$(srcdir)/src/aliases.cpp'; fi`
+
+src/cpk-package_index.o: src/package_index.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-package_index.o -MD -MP -MF src/$(DEPDIR)/cpk-package_index.Tpo -c -o src/cpk-package_index.o `test -f 'src/package_index.cpp' || echo '$(srcdir)/'`src/package_index.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-package_index.Tpo src/$(DEPDIR)/cpk-package_index.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/package_index.cpp' object='src/cpk-package_index.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-package_index.o `test -f 'src/package_index.cpp' || echo '$(srcdir)/'`src/package_index.cpp
+
+src/cpk-package_index.obj: src/package_index.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/cpk-package_index.obj -MD -MP -MF src/$(DEPDIR)/cpk-package_index.Tpo -c -o src/cpk-package_index.obj `if test -f 'src/package_index.cpp'; then $(CYGPATH_W) 'src/package_index.cpp'; else $(CYGPATH_W) '$(srcdir)/src/package_index.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/$(DEPDIR)/cpk-package_index.Tpo src/$(DEPDIR)/cpk-package_index.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_V_CXX)source='src/package_index.cpp' object='src/cpk-package_index.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o src/cpk-package_index.obj `if test -f 'src/package_index.cpp'; then $(CYGPATH_W) 'src/package_index.cpp'; else $(CYGPATH_W) '$(srcdir)/src/package_index.cpp'; fi`
 
 src/commands/cpk-cmd_update.o: src/commands/cmd_update.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(cpk_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT src/commands/cpk-cmd_update.o -MD -MP -MF src/commands/$(DEPDIR)/cpk-cmd_update.Tpo -c -o src/commands/cpk-cmd_update.o `test -f 'src/commands/cmd_update.cpp' || echo '$(srcdir)/'`src/commands/cmd_update.cpp
@@ -1917,11 +2085,20 @@ clean-am: clean-binPROGRAMS clean-generic mostlyclean-am
 
 distclean: distclean-am
 	-rm -f $(am__CONFIG_DISTCLEAN_FILES)
+	-rm -f src/$(DEPDIR)/cpk-aliases.Po
 	-rm -f src/$(DEPDIR)/cpk-cpk.Po
+	-rm -f src/$(DEPDIR)/cpk-cpk_archive.Po
 	-rm -f src/$(DEPDIR)/cpk-cpk_config.Po
 	-rm -f src/$(DEPDIR)/cpk-cpk_info.Po
 	-rm -f src/$(DEPDIR)/cpk-elf_deps.Po
+	-rm -f src/$(DEPDIR)/cpk-help.Po
+	-rm -f src/$(DEPDIR)/cpk-installed.Po
+	-rm -f src/$(DEPDIR)/cpk-network.Po
+	-rm -f src/$(DEPDIR)/cpk-output.Po
+	-rm -f src/$(DEPDIR)/cpk-package_index.Po
 	-rm -f src/$(DEPDIR)/cpk-pkgfile.Po
+	-rm -f src/$(DEPDIR)/cpk-process.Po
+	-rm -f src/$(DEPDIR)/cpk-signature.Po
 	-rm -f src/$(DEPDIR)/cpk-transaction.Po
 	-rm -f src/$(DEPDIR)/cpk-utils.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_archive.Po
@@ -1988,11 +2165,20 @@ installcheck-am:
 maintainer-clean: maintainer-clean-am
 	-rm -f $(am__CONFIG_DISTCLEAN_FILES)
 	-rm -rf $(top_srcdir)/autom4te.cache
+	-rm -f src/$(DEPDIR)/cpk-aliases.Po
 	-rm -f src/$(DEPDIR)/cpk-cpk.Po
+	-rm -f src/$(DEPDIR)/cpk-cpk_archive.Po
 	-rm -f src/$(DEPDIR)/cpk-cpk_config.Po
 	-rm -f src/$(DEPDIR)/cpk-cpk_info.Po
 	-rm -f src/$(DEPDIR)/cpk-elf_deps.Po
+	-rm -f src/$(DEPDIR)/cpk-help.Po
+	-rm -f src/$(DEPDIR)/cpk-installed.Po
+	-rm -f src/$(DEPDIR)/cpk-network.Po
+	-rm -f src/$(DEPDIR)/cpk-output.Po
+	-rm -f src/$(DEPDIR)/cpk-package_index.Po
 	-rm -f src/$(DEPDIR)/cpk-pkgfile.Po
+	-rm -f src/$(DEPDIR)/cpk-process.Po
+	-rm -f src/$(DEPDIR)/cpk-signature.Po
 	-rm -f src/$(DEPDIR)/cpk-transaction.Po
 	-rm -f src/$(DEPDIR)/cpk-utils.Po
 	-rm -f src/commands/$(DEPDIR)/cpk-cmd_archive.Po

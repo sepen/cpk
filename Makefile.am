@@ -4,6 +4,9 @@ bin_PROGRAMS = cpk
 
 cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp src/transaction.cpp \
               src/pkgfile.cpp src/cpk_info.cpp src/cpk_config.cpp \
+              src/output.cpp src/help.cpp src/network.cpp src/process.cpp \
+              src/cpk_archive.cpp src/signature.cpp src/installed.cpp src/aliases.cpp \
+              src/package_index.cpp \
               src/commands/cmd_update.cpp \
               src/commands/cmd_info.cpp \
               src/commands/cmd_deps.cpp \
@@ -23,6 +26,9 @@ cpk_SOURCES = src/cpk.cpp src/utils.cpp src/elf_deps.cpp src/transaction.cpp \
 # All headers used by the tree must be listed so `make dist` includes them.
 noinst_HEADERS = src/cpk.h src/utils.h src/fs_compat.h src/elf_deps.h src/transaction.h \
               src/pkgfile.h src/cpk_info.h src/cpk_config.h \
+              src/output.h src/help.h src/network.h src/process.h \
+              src/cpk_archive.h src/signature.h src/installed.h src/aliases.h \
+              src/package_index.h \
               src/commands/cmd_archive.h \
               src/commands/cmd_build.h \
               src/commands/cmd_clean.h \
