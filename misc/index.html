@@ -297,6 +297,21 @@
     }
     .note { color: var(--text-muted); font-size: 13px; padding: 8px 16px; }
 
+    .arch-info {
+      font-size: 13px;
+      color: var(--text-soft);
+      text-align: left;
+      padding: 10px 2px;
+      border-bottom: 1px solid var(--border);
+    }
+    .arch-info summary { cursor: pointer; color: var(--text-label); }
+    .arch-info summary:hover { color: var(--accent); }
+    .arch-info table { border-collapse: collapse; margin: 10px 0 6px; }
+    .arch-info th, .arch-info td { border: 1px solid var(--border); padding: 6px 12px; text-align: left; }
+    .arch-info th { background: var(--bg-card); color: var(--text); font-weight: 600; }
+    .arch-info tr.selected td { background: var(--bg-card); color: var(--text); }
+    .arch-info code { font-size: 12px; }
+
     .pagination {
       margin-top: 18px;
       padding-top: 16px;
@@ -825,6 +840,24 @@
     </section>
   </template>
 
+  <details class="arch-info" id="archInfo">
+    <summary id="archSummary">Architectures and compiler flags</summary>
+    <table>
+      <thead>
+        <tr><th>Arch</th><th>CPU</th><th>CPU flags</th></tr>
+      </thead>
+      <tbody>
+        <tr data-arch="x86_64"><td>x86_64</td><td>64-bit PC</td><td>none</td></tr>
+        <tr data-arch="i686"><td>i686</td><td>32-bit PC</td><td><code>-march=i686 -m32</code></td></tr>
+        <tr data-arch="ppc64"><td>ppc64</td><td>64-bit PowerPC</td><td><code>-m64 -mcpu=powerpc64 -mabi=elfv1</code></td></tr>
+        <tr data-arch="arm64"><td>arm64</td><td>ARMv8</td><td><code>-march=armv8-a</code></td></tr>
+        <tr data-arch="armhf"><td>armhf</td><td>ARMv7 with VFPv3</td><td><code>-march=armv7-a -mfloat-abi=hard -mfpu=vfpv3</code></td></tr>
+        <tr data-arch="armhf-efikamx"><td>armhf-efikamx</td><td>ARMv7 with VFPv3-D16</td><td><code>-march=armv7-a -mfloat-abi=hard -mfpu=vfpv3-d16</code></td></tr>
+        <tr data-arch="armhf-imapx200"><td>armhf-imapx200</td><td>ARMv6 with VFP</td><td><code>-march=armv6 -mfloat-abi=hard -mfpu=vfp</code></td></tr>
+      </tbody>
+    </table>
+  </details>
+
   <div id="results">
     <noscript>
       <table class="noscript-panel-frame" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
@@ -893,6 +926,7 @@
   - Edit `versions` and the Version &lt;select&gt; options to match the server (e.g. 3.7, 3.8, ...)
   - Search UI template is in `.page-content` (`#search-controls-template`); keep its &lt;select&gt; options in sync with `versions` / `arches`.
   - Keep the &lt;noscript&gt; block inside `#results` (directory &lt;ul&gt;) in sync with `versions` / `arches`.
+  - Keep the rows of `#archInfo` (CPU and compiler flags) in sync with `arches`.
   - Script will try to fetch: `${version}/${arch}/CPKINDEX`
   - It collects filenames from those CPKINDEX files and builds a searchable index.
 */
@@ -1070,10 +1104,26 @@ function renderCurrentPage() {
 }
 
 // Build the result list based on filters (resets to page 1)
+// Show the CPU and flags of the chosen architecture without opening the table.
+const ARCH_SUMMARY = document.getElementById("archSummary").textContent;
+function showArchInfo(arch) {
+  let text = ARCH_SUMMARY;
+  document.querySelectorAll("#archInfo tr[data-arch]").forEach(row => {
+    const selected = row.dataset.arch === arch;
+    row.classList.toggle("selected", selected);
+    if (selected) {
+      const [name, cpu, flags] = [...row.cells].map(c => c.textContent);
+      text = `${name}: ${cpu}, CPU flags: ${flags}`;
+    }
+  });
+  document.getElementById("archSummary").textContent = text;
+}
+
 function applyFilters() {
   const nameFilter = document.getElementById("searchName").value.trim().toLowerCase();
   const versionFilter = document.getElementById("versionSelect").value;
   const archFilter = document.getElementById("archSelect").value;
+  showArchInfo(archFilter);
 
   filteredView = allPackages.filter(p => {
     const matchesName = !nameFilter || p.name.toLowerCase().includes(nameFilter);
