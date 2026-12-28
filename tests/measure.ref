@@ -1,0 +1,9 @@
+# Times of tests/measure.sh: name, command, milliseconds of one run.
+# arm64: Apple M4, sepen/crux-multiarch 3.8 container.
+arm64 version 0.82
+arm64 list 1.12
+arm64 search-pkg1 1.20
+arm64 deptree-small 1.46
+arm64 deptree-large 1.88
+arm64 diff 1.47
+arm64 upgrade 1.51

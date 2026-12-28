@@ -121,6 +121,23 @@ CI (`.github/workflows/ci.yml`) builds and installs cpk in the same image and
 runs the suite against the installed cpk on every pull request and every push
 to `main`.
 
+### Measuring speed
+
+`tests/measure.sh` times a few commands on one core, against an index and a
+package database made up for it, and compares them with the times saved in
+`tests/measure.ref`. It only reports: nothing fails for being slow.
+
+```shell
+tests/measure.sh                       # compare with this architecture's times
+tests/measure.sh --save efikamx        # save this machine's times as efikamx
+tests/measure.sh efikamx               # compare with them later
+CPK=/usr/bin/cpk tests/measure.sh      # time an installed cpk
+```
+
+Times are only comparable on the same machine, so save them under a name of
+its own on each board. Run it as root to time `upgrade` too.
+
+
 ### Building ports
 
 Start a new CRUX container using your preferred container engine (e.g., CONTAINER_ENGINE=podman):
