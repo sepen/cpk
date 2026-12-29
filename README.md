@@ -1,7 +1,14 @@
 # cpk — CRUX Package Keeper
 
-Install, build and upgrade CRUX packages from a binary repository, keeping
-each package's port (Pkgfile, scripts, README, signature) with it.
+**CRUX containers in seconds, without compiling.**
+
+cpk installs, builds and upgrades CRUX packages from a binary repository,
+keeping each package's port (Pkgfile, scripts, README, signature) with it.
+
+```dockerfile
+FROM docker.io/sepen/crux-multiarch
+RUN cpk update && cpk install git && cpk clean
+```
 
 ```
 cpk [options] <command> [arguments]
@@ -9,6 +16,7 @@ cpk help [<command>]
 ```
 
 **Contents:** [Why cpk](#why-cpk) ·
+[CRUX in containers](#crux-in-containers) ·
 [Build once, install everywhere](#build-once-install-everywhere) ·
 [Install](#install-cpk) · [Quick start](#quick-start) ·
 [Commands](#commands) · [Options](#options) ·
@@ -21,10 +29,14 @@ cpk help [<command>]
 
 ## Why cpk
 
-CRUX builds its packages from ports, which suits a system you maintain but
-not a container started from an image and thrown away. cpk closes part of
-that gap: it distributes packages built from CRUX ports, so a container can
-`cpk install` what it needs instead of compiling it.
+cpk is the tool I was missing to work with CRUX containers. CRUX builds its
+packages from ports, which suits a system you maintain, but not a container
+started from an image and thrown away: nobody wants to wait for a compiler
+every time. With cpk the container downloads packages already built from
+those same ports, and is ready in seconds.
+
+It is just as useful on a real machine, above all a slow one: compile on
+another and [install the result](#build-once-install-everywhere).
 
 Each `.cpk` also carries its port, so the package can be rebuilt, or changed
 and rebuilt, from what was downloaded, with no separate source package.
@@ -47,6 +59,31 @@ and rebuilt, from what was downloaded, with no separate source package.
 
 pkgutils (`pkgadd`, `pkgrm`, `pkgmk`) does the actual work, and cpk reads
 its package database to know what is installed.
+
+
+## CRUX in containers
+
+The [sepen/crux-multiarch](https://hub.docker.com/r/sepen/crux-multiarch)
+image comes with cpk, set up for its architecture. To try something and
+throw it away:
+
+```sh
+podman run --rm -it docker.io/sepen/crux-multiarch bash
+cpk update
+cpk install git
+```
+
+To keep it, make an image with the `Dockerfile` at the top of this page:
+`cpk clean` leaves the downloaded packages out of it. It all works the same
+with Docker.
+
+The `3.7` and `3.8` tags are CRUX as released, without cpk:
+[install it](#install-cpk) first.
+
+Not every architecture has every package;
+[cpk.user.ninja](https://cpk.user.ninja/) lists what there is for each. If
+yours lacks one, for example on an ARM computer, `--platform linux/amd64`
+runs or builds the x86_64 image instead, emulated.
 
 
 ## Build once, install everywhere
