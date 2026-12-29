@@ -39,3 +39,35 @@ jobs:
       - name: Show test logs
         if: failure()
         run: cat tests/*.log
+
+  # Builds only: the test suite needs CRUX.
+  build:
+    name: build (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: musl, clang
+            image: alpine:3.24
+            packages: apk add build-base clang pkgconf curl-dev libarchive-dev
+            configure: CXX=clang++
+          - name: cross, armhf
+            image: debian:stable
+            packages: >-
+              dpkg --add-architecture armhf && apt-get update &&
+              apt-get install -y make pkg-config g++-arm-linux-gnueabihf
+              libarchive-dev:armhf libcurl4-openssl-dev:armhf
+            configure: --host=arm-linux-gnueabihf
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the compiler and libraries
+        run: ${{ matrix.packages }}
+
+      - name: Build
+        run: |
+          touch aclocal.m4 configure Makefile.in
+          ./configure --prefix=/usr ${{ matrix.configure }}
+          make -j"$(nproc)"
