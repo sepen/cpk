@@ -20,6 +20,24 @@ make
 After changing `configure.ac` or `Makefile.am`, regenerate them with
 `autoreconf -fi` (needs autoconf and automake) and commit the results.
 
+It builds with GCC 7 or newer and with clang, against glibc or musl.
+
+### Cross compiling
+
+Pass the target to `configure`. For example, for armhf on Debian:
+```shell
+sudo dpkg --add-architecture armhf
+sudo apt update
+sudo apt install pkg-config g++-arm-linux-gnueabihf \
+    libarchive-dev:armhf libcurl4-openssl-dev:armhf
+./configure --host=arm-linux-gnueabihf
+make
+```
+
+`configure` finds the libraries with `arm-linux-gnueabihf-pkg-config`. With a
+toolchain that lacks it, set `PKG_CONFIG_LIBDIR` to the `pkgconfig` directory
+of the target's libraries.
+
 
 ## Working with CRUX Containers
 
