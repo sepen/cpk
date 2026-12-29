@@ -1,6 +1,6 @@
 # configure.ac
 
-AC_INIT([cpk], [0.7], [sepen@crux-arm.nu])
+AC_INIT([cpk], [0.8], [sepen@crux-arm.nu])
 AM_INIT_AUTOMAKE([foreign -Wall -Werror])
 AC_PROG_CXX
 AC_PROG_INSTALL

@@ -25,7 +25,7 @@
 #include <sstream>
 #include <system_error>
 
-const std::string CPK_VERSION = "0.7";
+const std::string CPK_VERSION = "0.8";
 
 const std::string CPK_INDEX_FILE = "CPKINDEX";
 const std::string CPK_SIGNATURE_FILE = "CPKSIGNATURE";
